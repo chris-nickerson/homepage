@@ -9,6 +9,8 @@ export interface AircraftSound {
   releasing?: boolean;
   engineDistance?: number;
   enginePan?: number;
+  /** Radial speed toward the listener in m/s. The chase camera travels with the aircraft. */
+  closingSpeed?: number;
   water: boolean;
   throttle: number;
   exposure: number;
@@ -141,10 +143,10 @@ export function createAircraftAudio(ctx: BaseAudioContext, out: AudioNode) {
     };
   }
 
-  let previous: AircraftSound | undefined;
+  let wasOnWater: boolean | undefined;
   return {
     pause() {
-      previous = undefined;
+      wasOnWater = undefined;
     },
     update(speed: number, flight: AircraftSound, now = ctx.currentTime) {
       const {
@@ -152,6 +154,7 @@ export function createAircraftAudio(ctx: BaseAudioContext, out: AudioNode) {
         sink = 0,
         engineDistance = 130,
         enginePan = 0,
+        closingSpeed = 0,
         loadFactor = 1,
         stall = 0,
         water,
@@ -161,14 +164,6 @@ export function createAircraftAudio(ctx: BaseAudioContext, out: AudioNode) {
         throttle,
       } = flight;
       const id = flight.aircraftId ?? (jet ? "kestrel" : "survey");
-      const elapsed = time - (previous?.time ?? time);
-      const closingSpeed =
-        previous?.aircraftId === flight.aircraftId &&
-        elapsed > 0.02 &&
-        elapsed < 1
-          ? ((previous?.engineDistance ?? engineDistance) - engineDistance) /
-            elapsed
-          : 0;
       const doppler = 343 / (343 - 62 * Math.tanh(closingSpeed / 62));
       const near = Math.min(1.12, 225 / (90 + engineDistance));
       const pan = enginePan * 0.76;
@@ -226,8 +221,8 @@ export function createAircraftAudio(ctx: BaseAudioContext, out: AudioNode) {
         1 + 0.16 * flow,
         pan,
       );
-      if (previous && !previous.water && water) splash(now, sink, near);
-      previous = flight;
+      if (wasOnWater === false && water) splash(now, sink, near);
+      wasOnWater = water;
     },
   };
 }

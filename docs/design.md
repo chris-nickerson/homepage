@@ -14,7 +14,7 @@ Reduced motion keeps the eclipse still and opens the simulation paused. Sound st
 
 `Simulation.create` builds the inlet in steps and yields to the page between them (`startup.ts`), so a tap on **Get to know me** during startup is handled at once. It also compiles shader programs before the first frame and polls them between steps, which lets drivers with parallel compilation do that work off the main thread. Three.js keys a program on its render target and on whether shadows are enabled, so each scene is compiled into the target it draws into, and the inlet is compiled with shadows both on and off.
 
-The shadow map and the materials seen on the water are also prepared at startup. Otherwise their allocation lands in the first frame after the floats touch down, which is the moment a hitch is most visible.
+The sky panorama loads while the inlet is built. If it arrives in time, the first lighting bake uses it directly. A slower connection gets the procedural sky until the image arrives. The shadow map and the materials seen on the water are also prepared at startup so the first touchdown stays smooth.
 
 ## Flight, landing and the camera
 
@@ -28,7 +28,7 @@ On a practice approach the camera follows the path over the water, so the berth 
 
 On contact, `Flight` switches to buoyancy and water drag. Bank and pitch affect when the floats touch. The sink rate controls the spray and splash. As the floats lift clear on takeoff, the nose turns gradually into the airflow. **Fly in** uses a separate guided approach from 190 m away so the story opens in about six seconds.
 
-**Flyby** puts the camera ahead and to one side of the aircraft for one pass. The engine sound follows the change in distance to the camera. Press **R** to return to the chase view early.
+**Flyby** puts the camera ahead and to one side of the aircraft for one pass. The pitch shift follows the aircraft’s velocity toward that fixed listener. Returning to the chase camera or opening the map cannot trigger a false change in pitch. Press **R** to return to the chase view early.
 
 ## One wind field
 
@@ -56,7 +56,8 @@ The bow is drawn on a column of rain that stays on the far side of the inlet fro
 
 - Clouds and rain render at reduced resolution and are composited with four depth-aware taps against the full-resolution scene, so mountain edges stay sharp.
 - The near clip plane is 8 m, comfortably inside the chase camera's distance, to keep depth precision for distant shorelines.
-- Terrain is split into tiles that share one index buffer and have their own culling bounds. A higher-detail patch is built around the destination of each visit.
+- Equal-size terrain tiles share an index buffer unless the tile omits hidden lake bed. The original height grid still drives the shoreline and flower placement. A higher-detail patch is built around the destination of each visit.
+- The same surface heights determine when a ridge cuts off the sunbeams. Each reflection mirrors the camera’s bank, and a camera cut refreshes the water immediately.
 - Pixel ratio adapts to frame time and, where the browser exposes it, GPU timer queries (`adaptive-quality.ts`).
 
 ## Assets

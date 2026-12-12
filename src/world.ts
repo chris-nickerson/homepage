@@ -1,20 +1,24 @@
 import * as T from "three";
 import { createWaveSlopeTexture } from "./wave-slopes";
 import { createHeadwall } from "./headwall";
-import { inletMoon, inletSun, stormOpening } from "./atmosphere";
+import {
+  inletMoon,
+  inletSun,
+  stormOpening,
+  sunlightVisibility,
+} from "./atmosphere";
 import {
   fbm,
   seededRandom,
   terrainHeight,
-  terrainMeshHeight,
   WORLD_SIZE,
   riverCenter,
 } from "./terrain";
 import { GRID, Watershed } from "./hydrology";
 import { canopyFootprints, createCanopy, createNearCanopy } from "./forest";
-import { terrainTiles } from "./render-geometry";
+import { gridHeight, omitLakeBed, terrainTiles } from "./render-geometry";
 import { createShoreDetail } from "./shore-detail";
-import { landscapeMap, forestCover } from "./landscape";
+import { landscapeMap, canPlantTree } from "./landscape";
 import {
   cirqueShelter,
   graniteRelief,
@@ -33,7 +37,10 @@ export async function createWorld(
   pause: () => Promise<void>,
 ) {
   const sun = inletSun;
-  scene.add(createHeadwall(sun, low));
+  const waterSize = 40000;
+  const headwall = createHeadwall(sun, low);
+  omitLakeBed(headwall.geometry, waterSize);
+  scene.add(headwall);
   scene.fog = new T.FogExp2(0x9ba8af, 0.000024);
   const { map: landscape, wind } = landscapeMap(sun, seed);
   await pause();
@@ -85,6 +92,7 @@ export async function createWorld(
     shadeAlpineSurface(shader, {
       uLandscape: { value: landscape },
       uSun: { value: sun },
+      uNight: night,
       uLandTime: landTime,
       uDetailCenter: detailCenter,
       uDetailRadius: detailRadius,
@@ -118,6 +126,8 @@ export async function createWorld(
   );
   geometry.computeVertexNormals();
   const terrain = terrainTiles(geometry, material, low ? 50 : 80);
+  for (const tile of terrain.children as T.Mesh[])
+    omitLakeBed(tile.geometry, waterSize);
   scene.add(terrain);
   const coast = shoreline(geometry, detailCenter, detailRadius);
   scene.add(coast);
@@ -143,12 +153,14 @@ export async function createWorld(
     );
   }
   farGeo.computeVertexNormals();
+  omitLakeBed(farGeo, waterSize);
   const far = new T.Mesh(farGeo, material);
   scene.add(far);
   await pause();
   // Spatial batches let every camera (including reflections and shadows) reject unseen forest.
   const random = seededRandom(937);
   const treeCount = low ? 22000 : 82000;
+  const landmarks = Object.values(places);
   const locations: { x: number; y: number; z: number; h: number; r: number }[] =
     [];
   for (let i = 0; i < treeCount * 10 && locations.length < treeCount; i++) {
@@ -156,14 +168,8 @@ export async function createWorld(
       z = (random() - 0.5) * 12500,
       y = terrainHeight(x, z);
     if (y < 12 || y > 1050) continue;
-    if (
-      Object.values(places).some((p) => (x - p.x) ** 2 + (z - p.z) ** 2 < 9500)
-    )
-      continue;
-    const slope =
-      Math.abs(terrainHeight(x + 12, z) - y) +
-      Math.abs(terrainHeight(x, z + 12) - y);
-    if (random() > forestCover(x, z, y, slope / 17)) continue;
+    if (landmarks.some((p) => (x - p.x) ** 2 + (z - p.z) ** 2 < 9500)) continue;
+    if (!canPlantTree(x, z, y, random())) continue;
     locations.push({ x, y, z, h: 18 + random() * 23, r: 5 + random() * 6.5 });
     if (locations.length % 8192 === 0) await pause();
   }
@@ -359,11 +365,14 @@ export async function createWorld(
     youngForest.instanceMatrix.needsUpdate = true;
   }
   let patch: T.Group | undefined, patchCoast: T.Mesh | undefined;
-  const coarse = (x: number, z: number) =>
-    terrainMeshHeight(x, z, geometry.parameters.widthSegments, (i) =>
-      positions.getY(i),
-    );
+  const coarse = gridHeight(geometry);
   let surfaceHeight = coarse;
+  const upstream = gridHeight(headwall.geometry, -Infinity);
+  const distant = gridHeight(farGeo);
+  const skylineHeight = (x: number, z: number) =>
+    Math.max(Math.abs(x), Math.abs(z)) <= WORLD_SIZE / 2
+      ? surfaceHeight(x, z)
+      : Math.max(upstream(x, z), distant(x, z));
   const patchMaterial = material.clone();
   patchMaterial.customProgramCacheKey = material.customProgramCacheKey;
   patchMaterial.onBeforeCompile = (shader, renderer) => {
@@ -411,14 +420,17 @@ export async function createWorld(
       ground.receiveShadow = true;
       patch = new T.Group().add(ground);
     }
+    for (const tile of patch.children as T.Mesh[])
+      omitLakeBed(tile.geometry, waterSize);
     scene.add(patch);
     patchCoast = shoreline(g, detailCenter, detailRadius, true);
     scene.add(patchCoast);
     detailCenter.value.set(x, z);
     detailRadius.value = size * 0.5 - 0.2;
+    const detail = gridHeight(g);
     surfaceHeight = (xx, zz) =>
       Math.max(Math.abs(xx - x), Math.abs(zz - z)) < detailRadius.value
-        ? terrainMeshHeight(xx - x, zz - z, segments, (i) => a.getY(i), size)
+        ? detail(xx, zz)
         : coarse(xx, zz);
   }
   createShoreDetail(scene);
@@ -450,7 +462,7 @@ export async function createWorld(
       uWakeHeading: { value: 0 },
     },
   });
-  const water = new T.Mesh(new T.PlaneGeometry(40000, 40000), waterMat);
+  const water = new T.Mesh(new T.PlaneGeometry(waterSize, waterSize), waterMat);
   water.rotation.x = -Math.PI / 2;
   water.position.y = 0.2;
   water.receiveShadow = true;
@@ -470,7 +482,8 @@ export async function createWorld(
     const direction = reflectDirection;
     camera.getWorldDirection(direction);
     direction.y = -direction.y;
-    reflectedCamera.up.set(0, -1, 0);
+    reflectedCamera.up.setFromMatrixColumn(camera.matrixWorld, 1);
+    reflectedCamera.up.y *= -1;
     reflectedCamera.lookAt(
       reflectTarget.copy(reflectedCamera.position).add(direction),
     );
@@ -535,6 +548,8 @@ export async function createWorld(
     reflect,
     focus,
     surfaceHeight: (x: number, z: number) => surfaceHeight(x, z),
+    sunVisibility: (eye: T.Vector3) =>
+      sunlightVisibility(eye, skylineHeight, farGeo.parameters.width / 2),
     setWake: (
       x: number,
       z: number,

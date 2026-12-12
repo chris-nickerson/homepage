@@ -588,16 +588,6 @@
       aria-labelledby="places-heading"
     >
       <div class="sheet-tools">
-        <button
-          id="guide-switch"
-          aria-controls="story-map"
-          aria-expanded="false"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <use href="./icons.svg#map"></use>
-          </svg>
-          <span>Show map</span>
-        </button>
         <button class="close" aria-label="Close Meet Chris">
           Close
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -664,35 +654,6 @@
           </article>
         </div>
       </div>
-      <nav id="story-map" aria-label="Read a story from the map">
-        <div class="map-plot">
-          <svg viewBox="0 0 1280 800" aria-hidden="true">
-            <use href="#chart-relief"></use>
-            <use href="#chart-course"></use>
-            <g transform="translate(791 454) rotate(-75)" fill="currentColor">
-              <use
-                href="./icons.svg#flight"
-                width="34"
-                height="34"
-                x="-17"
-                y="-17"
-              ></use>
-            </g>
-          </svg>
-        </div>
-        <div class="map-north" aria-hidden="true">
-          N
-          <svg viewBox="0 0 36 48">
-            <path
-              d="M18 1 32 43 18 33 4 43Z"
-              fill="none"
-              stroke="currentColor"
-            />
-            <path d="M18 1 32 43 18 33Z" fill="currentColor" />
-          </svg>
-        </div>
-        <i aria-hidden="true">After Rain</i>
-      </nav>
     </dialog>
     <template id="trip-photos">
       <section class="trip-photos" aria-label="Travel photos">

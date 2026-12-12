@@ -53,6 +53,45 @@ test("the aircraft moves on every displayed frame at 60, 120 and 144 Hz", async 
   });
 });
 
+test("instruments keep time and engine pitch follows the pass through camera cuts", async ({
+  page,
+}) => {
+  await startProbe(page);
+  await installClock(page);
+  const result = await page.evaluate(() => {
+    const { probe: sim, step } = window as unknown as {
+      probe: any;
+      step: (hz: number) => void;
+    };
+    sim.render = () => {};
+    sim.setPilot(true);
+    let ticks = 0;
+    sim.onInstruments = () => ticks++;
+    for (let i = 0; i < 60 * 20; i++) step(60);
+    const cadence = ticks;
+    sim.toggleFlyby();
+    const inbound = sim.soundPosition().closingSpeed;
+    for (let i = 0; i < 60 * 3; i++) step(60);
+    const outbound = sim.soundPosition().closingSpeed;
+    sim.resetView();
+    const chase = sim.soundPosition().closingSpeed;
+    sim.setMap(true);
+    step(60);
+    return {
+      cadence,
+      inbound,
+      outbound,
+      chase,
+      map: sim.soundPosition().closingSpeed,
+    };
+  });
+  expect(Math.abs(result.cadence - 600)).toBeLessThanOrEqual(1);
+  expect(result.inbound).toBeGreaterThan(20);
+  expect(result.outbound).toBeLessThan(-10);
+  expect(result.chase).toBe(0);
+  expect(result.map).toBe(0);
+});
+
 test("a cut draws the aircraft at its new place on the first frame", async ({
   page,
 }) => {

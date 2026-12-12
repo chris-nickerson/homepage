@@ -1,8 +1,28 @@
 import { Vector3 } from "three";
+import { smoothstep, WORLD_SIZE } from "./terrain";
 
 export const inletSun = new Vector3(-0.14, 0.17, -1).normalize();
 
 export const inletMoon = new Vector3(-0.065, 0.245, -1).normalize();
+
+/** Fraction of the sun's angular halo that clears the ridgeline. */
+export function sunlightVisibility(
+  eye: Vector3,
+  height: (x: number, z: number) => number,
+  edge = WORLD_SIZE / 2,
+) {
+  const radius = 0.028;
+  let clearance = radius;
+  for (let t = 16; ; t += Math.min(96, 14 + t * 0.026)) {
+    const x = eye.x + t * inletSun.x;
+    const z = eye.z + t * inletSun.z;
+    if (Math.abs(x) > edge || Math.abs(z) > edge) break;
+    const slope = (eye.y - height(x, z)) / t + inletSun.y;
+    if (slope <= -radius) return 0;
+    clearance = Math.min(clearance, slope);
+  }
+  return smoothstep(-radius, radius, clearance);
+}
 
 export const stormOpening = `
 float sunlightAt(vec3 point, vec3 sun, float time) {

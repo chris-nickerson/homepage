@@ -3,28 +3,38 @@ import * as T from "three";
 import { groves } from "./rainrun";
 import { terrainHeight, fbm, smoothstep, WORLD_SIZE } from "./terrain";
 
-// The same envelope colours the understory and places the trees.
-export function forestCover(x: number, z: number, y: number, slope: number) {
-  const clearing = groves.reduce(
-    (amount, g) =>
-      Math.min(
-        amount,
-        smoothstep(
-          g.radius * 0.92,
-          g.radius * 1.32,
-          Math.hypot(x - g.x, z - g.z),
-        ),
-      ),
-    1,
-  );
+function forestDensity(x: number, z: number, y: number) {
+  let clearing = 1;
+  for (const g of groves) {
+    const edge = g.radius * 1.32;
+    if (Math.abs(x - g.x) >= edge || Math.abs(z - g.z) >= edge) continue;
+    clearing = Math.min(
+      clearing,
+      smoothstep(g.radius * 0.92, edge, Math.hypot(x - g.x, z - g.z)),
+    );
+  }
   const patches = fbm(x * 0.0021 + 71, z * 0.0021 - 19, 3);
   return (
-    clearing *
-    smoothstep(0.27, 0.61, patches) *
-    (1 - smoothstep(540, 1040, y)) *
-    (1 - smoothstep(0.24, 0.64, slope)) *
-    smoothstep(6, 35, y)
+    clearing * smoothstep(0.27, 0.61, patches) * (1 - smoothstep(540, 1040, y))
   );
+}
+
+function coverOnSlope(density: number, y: number, slope: number) {
+  return density * (1 - smoothstep(0.24, 0.64, slope)) * smoothstep(6, 35, y);
+}
+
+export function forestCover(x: number, z: number, y: number, slope: number) {
+  return coverOnSlope(forestDensity(x, z, y), y, slope);
+}
+
+export function canPlantTree(x: number, z: number, y: number, roll: number) {
+  const density = forestDensity(x, z, y);
+  // Slope can only lower the density. Skip both terrain probes for rejected trees.
+  if (roll > density) return false;
+  const slope =
+    Math.abs(terrainHeight(x + 12, z) - y) +
+    Math.abs(terrainHeight(x, z + 12) - y);
+  return roll <= coverOnSlope(density, y, slope / 17);
 }
 
 /** A CPU-baked map of sun shelter, forest cover and depth, plus wind exposure from `ValleyWind`.

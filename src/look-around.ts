@@ -1,5 +1,8 @@
 import { clamp } from "./terrain";
 
+const FOLLOW_RATE = 14;
+const FLING_DECAY = 10;
+
 /** Dragging the scene orbits the chase camera around the aircraft and tilts it. Letting go
  * mid-swipe flings the orbit, which then coasts to a stop. */
 export class LookAround {
@@ -74,18 +77,24 @@ export class LookAround {
   drag(yaw: number, tilt: number, seconds: number) {
     this.yawTarget += yaw;
     this.tiltTarget = clamp(this.tiltTarget + tilt, -0.12, 0.65);
-    this.velocity = clamp(yaw / Math.max(0.016, seconds), -1.5, 1.5);
+    this.velocity = clamp(yaw / Math.max(0.001, seconds), -1.5, 1.5);
   }
 
-  /** Advances any fling and eases the view toward its target; `instant` jumps there. */
+  /** Advances the fling and eases the view toward its target. `instant` jumps there. */
   update(dt: number, still: boolean, instant: boolean) {
-    if (!this.dragging && !still) {
-      this.yawTarget += this.velocity * dt;
-      this.velocity *= Math.exp(-dt * 10);
-    }
-    const ease = instant ? 1 : 1 - Math.exp(-dt * 14);
+    const ease = instant ? 1 : 1 - Math.exp(-dt * FOLLOW_RATE);
     this.yaw += (this.yawTarget - this.yaw) * ease;
     this.tilt += (this.tiltTarget - this.tilt) * ease;
+    if (!this.dragging && !still && this.velocity) {
+      const decay = Math.exp(-dt * FLING_DECAY);
+      const coast = (this.velocity * (1 - decay)) / FLING_DECAY;
+      this.yawTarget += coast;
+      this.yaw += instant
+        ? coast
+        : (FOLLOW_RATE * coast - this.velocity * ease) /
+          (FOLLOW_RATE - FLING_DECAY);
+      this.velocity *= decay;
+    }
   }
 
   /** Swings back behind the aircraft by the shorter way round. */

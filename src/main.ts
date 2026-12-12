@@ -204,7 +204,10 @@ $("skip").addEventListener("click", (event) => {
   openDialog("about");
   $("about-heading").focus();
 });
-function updateUI() {
+function setText(el: Element, value: string) {
+  if (el.textContent !== value) el.textContent = value;
+}
+function updateUI(refreshInstruments = true) {
   const flight = sim?.flight,
     arrival = sim?.arrival,
     map = !!sim?.map,
@@ -214,20 +217,28 @@ function updateUI() {
   experience.classList.toggle("piloting", pilot);
   experience.classList.toggle("map-view", map);
   experience.classList.toggle("planting", !!sim?.trackingFlowers);
-  (document.querySelector(".introduction") as HTMLElement).inert = pilot;
-  $("pilot-help").hidden = !pilot;
-  $("touch-controls").hidden = !pilot || map;
-  $("fly").querySelector("span")!.textContent = pilot
-    ? "You’re flying"
-    : "Go flying";
-  $("watershed-panel").hidden = !map;
+  document.querySelector(".introduction")!.toggleAttribute("inert", pilot);
+  $("pilot-help").toggleAttribute("hidden", !pilot);
+  $("touch-controls").toggleAttribute("hidden", !pilot || map);
+  setText(
+    $("fly").querySelector("span")!,
+    pilot ? "You’re flying" : "Go flying",
+  );
+  $("watershed-panel").toggleAttribute("hidden", !map);
   $("view").setAttribute("aria-pressed", String(map));
-  $("view").querySelector("span")!.textContent = map
-    ? "Back to flight"
-    : "Watershed";
-  $("place-panel").hidden = !arrival || arrival.stage === "approach";
-  $("autopilot").hidden = arrival ? arrival.stage !== "approach" : !pilot;
-  $("autopilot").textContent = arrival ? "Back to the sky" : "Let it fly";
+  setText(
+    $("view").querySelector("span")!,
+    map ? "Back to flight" : "Watershed",
+  );
+  $("place-panel").toggleAttribute(
+    "hidden",
+    !arrival || arrival.stage === "approach",
+  );
+  $("autopilot").toggleAttribute(
+    "hidden",
+    arrival ? arrival.stage !== "approach" : !pilot,
+  );
+  setText($("autopilot"), arrival ? "Back to the sky" : "Let it fly");
   experience.classList.toggle("on-water", landed);
   experience.classList.toggle(
     "settled-water",
@@ -241,13 +252,18 @@ function updateUI() {
     "landing-approach",
     !!sim?.manualApproach && !landed,
   );
-  $("reset-view").hidden = !sim?.lookingAround;
-  $("flyby").hidden = !sim?.canFlyby || sim.lookingAround || sim.paused;
+  $("reset-view").toggleAttribute("hidden", !sim?.lookingAround);
+  $("flyby").toggleAttribute(
+    "hidden",
+    !sim?.canFlyby || sim.lookingAround || sim.paused,
+  );
   $("flyby").setAttribute("aria-pressed", String(!!sim?.flyby));
-  $("flyby").querySelector("b")!.textContent = sim?.flyby ? "Chase" : "Flyby";
-  $("pilot-power").hidden = !!arrival || map || !pilot;
-  $("landing-panel").hidden =
-    !!arrival || map || (!landed && !sim?.manualApproach);
+  setText($("flyby").querySelector("b")!, sim?.flyby ? "Chase" : "Flyby");
+  $("pilot-power").toggleAttribute("hidden", !!arrival || map || !pilot);
+  $("landing-panel").toggleAttribute(
+    "hidden",
+    !!arrival || map || (!landed && !sim?.manualApproach),
+  );
   updateRainUI();
   const paused = !!sim?.paused,
     releasing = !!sim?.releaseRequested;
@@ -257,50 +273,66 @@ function updateUI() {
     "aria-label",
     paused ? "Resume simulation" : "Pause simulation",
   );
-  $("pause").querySelector("span")!.textContent = paused ? "Resume" : "Pause";
+  setText($("pause").querySelector("span")!, paused ? "Resume" : "Pause");
   $("water").setAttribute("aria-pressed", String(releasing));
-  $("water").querySelector("span")!.textContent = flight?.jet
-    ? releasing
-      ? "Dropping flowers"
-      : "Drop flowers"
-    : releasing
-      ? "Water flowing"
-      : "Release water";
+  setText(
+    $("water").querySelector("span")!,
+    flight?.jet
+      ? releasing
+        ? "Dropping flowers"
+        : "Drop flowers"
+      : releasing
+        ? "Water flowing"
+        : "Release water",
+  );
   if (!sim || !flight) return;
   if (document.activeElement !== $("throttle"))
     $<HTMLInputElement>("throttle").value = String(
       Math.round(flight.throttle * 100),
     );
-  $("power-value").textContent = `${Math.round(flight.throttle * 100)}%`;
-  $("takeoff").hidden = !landed;
+  setText($("power-value"), `${Math.round(flight.throttle * 100)}%`);
+  $("takeoff").toggleAttribute("hidden", !landed);
   $<HTMLButtonElement>("takeoff").disabled = flight.takingOff;
-  $("takeoff").textContent = flight.takingOff ? "Gathering speed…" : "Take off";
+  setText($("takeoff"), flight.takingOff ? "Gathering speed…" : "Take off");
   const nearby = sim.nearestLandingPlace();
-  $("landing-story").hidden = !landed || !nearby || flight.speed > 12;
-  $("landing-story").textContent = nearby
-    ? placeContent[nearby].action
-    : "Read the story";
-  $("landing-kicker").textContent = landed
-    ? nearby
-      ? placeContent[nearby].title
-      : "The inlet"
-    : "Your approach · " + placeContent[sim.manualApproach ?? "memory"].title;
-  $("landing-title").textContent = landed
-    ? flight.takingOff
-      ? "Back to the sky."
-      : "On the water."
-    : "Set it down gently.";
-  $("landing-guidance").textContent = landed
-    ? flight.shoreBlocked
-      ? "Shallow water ahead. Steer back toward the inlet."
-      : flight.takingOff
-        ? "Full power. Let the floats run, then lift away."
-        : matchMedia("(pointer: coarse)").matches
-          ? "Power idled. Use the stick to steer."
-          : "Use A / D to steer. Add power to taxi."
-    : flight.position.y < 26
-      ? "Gently lift the nose. Let the floats meet the water."
-      : "Keep the wings level. Ease the nose down toward the open water.";
+  $("landing-story").toggleAttribute(
+    "hidden",
+    !landed || !nearby || flight.speed > 12,
+  );
+  setText(
+    $("landing-story"),
+    nearby ? placeContent[nearby].action : "Read the story",
+  );
+  setText(
+    $("landing-kicker"),
+    landed
+      ? nearby
+        ? placeContent[nearby].title
+        : "The inlet"
+      : "Your approach · " + placeContent[sim.manualApproach ?? "memory"].title,
+  );
+  setText(
+    $("landing-title"),
+    landed
+      ? flight.takingOff
+        ? "Back to the sky."
+        : "On the water."
+      : "Set it down gently.",
+  );
+  setText(
+    $("landing-guidance"),
+    landed
+      ? flight.shoreBlocked
+        ? "Shallow water ahead. Steer back toward the inlet."
+        : flight.takingOff
+          ? "Full power. Let the floats run, then lift away."
+          : matchMedia("(pointer: coarse)").matches
+            ? "Power idled. Use the stick to steer."
+            : "Use A / D to steer. Add power to taxi."
+      : flight.position.y < 26
+        ? "Gently lift the nose. Let the floats meet the water."
+        : "Keep the wings level. Ease the nose down toward the open water.",
+  );
   if (landed && flight.landingCount !== announcedLanding) {
     announcedLanding = flight.landingCount;
     const sink = flight.touchdownSink.toFixed(1);
@@ -308,36 +340,50 @@ function updateUI() {
       `${flight.touchdownSink < 1.5 ? "Soft landing" : flight.touchdownSink < 3 ? "Nice landing" : "On the floats"} · ${sink} m/s at touchdown`,
     );
   }
-  $("speed-label").textContent = flight.onWater ? "Water speed" : "Airspeed";
-  updateInstruments(sim);
-  $("world-status").textContent = arrival
-    ? arrival.stage === "approach"
-      ? "On final approach · " + placeContent[arrival.place].title
-      : "On the water · " + placeContent[arrival.place].title
-    : landed
-      ? flight.takingOff
-        ? "Taking off · you can still steer"
-        : "On the water · you have the controls"
-      : sim.paused
-        ? "Paused"
-        : map
-          ? "Watershed map"
-          : !flight.assisted
-            ? flight.stall > 0.24
-              ? "Ease the stick forward"
-              : "You have the controls"
-            : "Automatic flight";
-  $("watered").textContent = sim.watershed.wateredCells.toString();
-  $("flower-metric").hidden = !flight.jet && !sim.bloomCount;
-  $("flowers").textContent = sim.bloomCount.toLocaleString();
-  $("released").textContent = Math.round(
-    sim.watershed.delivered,
-  ).toLocaleString();
-  $("persistence-note").textContent = sim.storageAvailable
-    ? "Soil moisture is saved on this device."
-    : "This browser can’t save soil moisture between visits.";
-  $("performance").textContent =
-    `${sim.paused ? "Paused" : Math.round(sim.fps) + " fps"} · ${sim.world.treeCount.toLocaleString()} trees · ${sim.renderer.getPixelRatio().toFixed(2)}× render scale`;
+  setText($("speed-label"), flight.onWater ? "Water speed" : "Airspeed");
+  if (refreshInstruments) updateInstruments(sim);
+  setText(
+    $("world-status"),
+    arrival
+      ? arrival.stage === "approach"
+        ? "On final approach · " + placeContent[arrival.place].title
+        : "On the water · " + placeContent[arrival.place].title
+      : landed
+        ? flight.takingOff
+          ? "Taking off · you can still steer"
+          : "On the water · you have the controls"
+        : sim.paused
+          ? "Paused"
+          : map
+            ? "Watershed map"
+            : !flight.assisted
+              ? flight.stall > 0.24
+                ? "Ease the stick forward"
+                : "You have the controls"
+              : "Automatic flight",
+  );
+  if (map) {
+    setText($("watered"), sim.watershed.wateredCells.toString());
+    $("flower-metric").toggleAttribute(
+      "hidden",
+      !flight.jet && !sim.bloomCount,
+    );
+    setText($("flowers"), sim.bloomCount.toLocaleString());
+    setText(
+      $("released"),
+      Math.round(sim.watershed.delivered).toLocaleString(),
+    );
+    setText(
+      $("persistence-note"),
+      sim.storageAvailable
+        ? "Soil moisture is saved on this device."
+        : "This browser can’t save soil moisture between visits.",
+    );
+  }
+  setText(
+    $("performance"),
+    `${sim.paused ? "Paused" : Math.round(sim.fps) + " fps"} · ${sim.world.treeCount.toLocaleString()} trees · ${sim.renderer.getPixelRatio().toFixed(2)}× render scale`,
+  );
 }
 function updateInstruments(simulation: Simulation) {
   const { flight, presentation } = simulation;
@@ -349,17 +395,13 @@ function updateInstruments(simulation: Simulation) {
       simulation.soundPosition(),
     );
   if (simulation.map || simulation.arrival) return;
-  const set = (id: string, value: string) => {
-    const el = $(id);
-    if (el.textContent !== value) el.textContent = value;
-  };
-  set("altitude", String(Math.round(presentation.position.y)));
-  set("airspeed", String(Math.round(speed * 1.94384)));
+  setText($("altitude"), String(Math.round(presentation.position.y)));
+  setText($("airspeed"), String(Math.round(speed * 1.94384)));
   $("compass-needle").style.transform = `rotate(${presentation.heading}rad)`;
   if (flight.assisted) return;
   const vertical = Math.round(flight.velocity.y);
-  set("vertical-speed", (vertical > 0 ? "+" : "") + vertical);
-  set("load-factor", flight.loadFactor.toFixed(1));
+  setText($("vertical-speed"), (vertical > 0 ? "+" : "") + vertical);
+  setText($("load-factor"), flight.loadFactor.toFixed(1));
   $("horizon-roll").style.transform = `rotate(${presentation.bank}rad)`;
   $("horizon-pitch").style.transform =
     `translateY(${Math.max(-22, Math.min(22, presentation.pitch * 52))}px)`;
@@ -750,7 +792,7 @@ requestAnimationFrame(() =>
       sim = started;
       experience.classList.add("flight-ready");
       showAircraft();
-      sim.onUpdate = updateUI;
+      sim.onUpdate = () => updateUI(false);
       sim.onInstruments = updateInstruments;
       setFlightAvailable(true);
       if (dialogSession || (reduced.matches && !sim.paused))

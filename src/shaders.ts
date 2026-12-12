@@ -41,16 +41,16 @@ vec3 aurora(float az,float el,float drift,float layer) {
   float hem=.204+.097*layer+.076*sin(4.6*fold-.55)
            +.033*sin(12.*fold+drift)+.016*sin(32.*fold-drift*.5);
   float h=el-hem;
-  float stream=phase+h*(.14+.18*sin(5.*fold))+.035*sin(7.*fold-el*4.);
-  float strands=.38+.37*curtainNoise(stream*91.+drift)
-                       +.25*curtainNoise(stream*337.-drift);
+  float stream=phase+h*(.12+.26*sin(5.*fold))+.035*sin(7.*fold-el*4.);
+  float strands=.24+.46*curtainNoise(stream*91.+drift)
+                       +.30*curtainNoise(stream*337.-drift);
   float folds=curtainNoise(17.*fold+drift*.26);
-  float width=.055+.14*folds;
-  float sheet=smoothstep(-.021,.017,h)*exp(-max(h,0.)/width);
-  float rim=exp(-abs(h)*68.);
-  vec3 glow=mix(vec3(.065,3.08,.90),vec3(1.16,.28,1.8),
-                smoothstep(.005,.16,h+layer*.048));
-  return (glow*sheet+vec3(.47,1.15,.70)*rim)*strands*(.35+1.26*folds);
+  float width=.047+.148*folds;
+  float sheet=smoothstep(-.018,.013,h)*exp(-max(h,0.)/width);
+  float rim=exp(-abs(h)*112.);
+  vec3 glow=mix(vec3(.032,4.05,1.08),vec3(1.86,.18,2.38),
+                smoothstep(.014,.183,h+layer*.052));
+  return (glow*sheet+vec3(.63,1.62,.73)*rim)*strands*(.31+1.37*folds);
 }
 vec3 nightRadiance(vec3 d, float time, vec3 cloud, float ready) {
   float az=atan(d.x,-d.z), el=asin(clamp(d.y,-1.,1.));
@@ -65,12 +65,17 @@ vec3 nightRadiance(vec3 d, float time, vec3 cloud, float ready) {
     sky+=light*north*opening;
   }
   float radius=length(d-uMoon);
-  float disc=1.-smoothstep(.013,.0145,radius);
-  vec3 normal=(d-uMoon)/.014;
-  normal-=uMoon*sqrt(max(0.,1.-dot(normal,normal)));
-  float lit=smoothstep(-.06,.44,dot(normal,normalize(vec3(.74,.54,.52))));
-  sky=mix(sky,vec3(1.18,1.12,1.)*(.24+3.25*lit)*opening,disc);
-  sky+=vec3(.66,.84,1.)*(.87*exp(-radius*56.)+.21*exp(-radius*11.))*opening;
+  float feather=max(.00075,.60*fwidth(radius));
+  if(radius<.014+feather){
+    float disc=1.-smoothstep(.014-feather,.014+feather,radius);
+    vec3 normal=(d-uMoon)/.014;
+    normal-=uMoon*sqrt(max(0.,1.-dot(normal,normal)));
+    float lit=dot(normal,normalize(vec3(.74,.54,.52)));
+    float maria=curtainNoise(dot(normal.xy,vec2(4.3,1.8))+curtainNoise(normal.y*6.));
+    float albedo=mix(.76,1.2,smoothstep(.2,.74,maria));
+    sky=mix(sky,vec3(1.18,1.12,1.)*(.15+3.5*smoothstep(-.08,.6,lit)*albedo)*opening,disc);
+  }
+  sky+=vec3(.63,.81,1.)*(1.12*exp(-radius*62.)+.22*exp(-radius*11.))*opening;
   return sky;
 }
 `;
@@ -145,11 +150,11 @@ void main() {
    col = mix(col, vec3(.14,.24,.32), smoothstep(.86,1.,d.y));
    float discDistance = length(d - uSun);
    float solarDisc = 1. - smoothstep(.007, .009, discDistance);
-   float glare = 2.30*exp(-discDistance*43.) + .46*exp(-discDistance*15.) + .10*rim;
+   float glare = 2.76*exp(-discDistance*44.) + .54*exp(-discDistance*15.) + .10*rim;
    if(discDistance>.007&&discDistance<.095) {
      float angle=atan(bearing.x,d.y-uSun.y);
-     float star=pow(abs(cos(5.*angle+.74)),64.);
-     glare+=star*(1.-smoothstep(.007,.095,discDistance))*.29;
+     float star=pow(abs(cos(5.*angle+.74)),96.);
+     glare+=star*(1.-smoothstep(.007,.095,discDistance))*.51;
    }
    col += vec3(1.,.66,.26) * (solarDisc*7.+glare);
    col = mix(horizon, col, smoothstep(-.095,.018,d.y));
@@ -222,7 +227,7 @@ void main() {
   vec2 swell = texture2D(uWaves, (warped-vec2(2.3,.36)*uTime)/180.).rg - .5;
   vec2 chop = texture2D(uWaves, (warped+vec2(-1.47,.43)*uTime)/54.).ba - .5;
   vec2 ripple = texture2D(uWaves, (q+vec2(-.83,-.21)*uTime)/15.).rg - .5;
-  vec2 slope = (.19*swell + .25*chop + .22*ripple) * energy;
+  vec2 slope = (.20*swell + .215*chop + .17*ripple) * energy;
   vec2 worldSlope = wind*slope.x + crossWind*slope.y;
   vec3 normal = normalize(vec3(-worldSlope.x, 1., -worldSlope.y));
   vec3 eye = cameraPosition-vWorld;
@@ -236,9 +241,9 @@ void main() {
   vec4 bendClip = uTextureMatrix * vec4(bendRay,0.);
   vec2 offset = (bendClip.xy - uv*bendClip.w) /
                 max(.25,vReflect.w/distanceToEye + bendClip.w);
-  float bend = mix(.20,.33,smoothstep(2.,38.,depth));
+  float bend = mix(.19,.315,smoothstep(2.,38.,depth));
   uv += offset * bend;
-  float rough = (.0025 + .022*smoothstep(.8,34.,footprint)) * energy;
+  float rough = (.0028 + .018*smoothstep(.8,34.,footprint)) * energy;
   vec2 blur = vec2(rough*.72,rough);
   vec3 reflected = texture2D(uReflection,clamp(uv,.002,.998)).rgb*.4
     + texture2D(uReflection,clamp(uv + blur,.002,.998)).rgb*.2
@@ -272,13 +277,15 @@ void main() {
   float illumination = getShadowMask();
   if (uNight < .5) illumination *= (1.-land.r)*(.28+.72*sunlightAt(vWorld,uSun,uTime));
   float silt = noise2(p*.0016 + fetch*1.25);
-  vec3 basin = mix(vec3(.002,.024,.069),vec3(.004,.178,.173),silt);
+  vec3 basin = mix(vec3(.002,.020,.056),vec3(.003,.15,.147),silt);
   vec3 gravel = mix(vec3(.015,.285,.25),vec3(.092,.54,.39),fetch);
   vec3 base = mix(basin,gravel,shelf)*(mix(.51,1.,illumination));
-  float bedLight = exp(-.20*depth/max(.48,view.y));
-  vec2 fold = 13.*(ripple + .34*chop.yx);
-  float caustic = exp(-min(fold.x*fold.x,fold.y*fold.y))*smoothstep(-.09,.23,swell.y-.4*chop.x);
-  base += vec3(.15,.34,.25)*caustic*bedLight*illumination*(1.-smoothstep(1.,4.,footprint));
+  if (depth < 35. && footprint < 4.) {
+    float bedLight = exp(-.20*depth/max(.48,view.y));
+    vec2 fold = 13.*(ripple + .34*chop.yx);
+    float caustic = exp(-min(fold.x*fold.x,fold.y*fold.y))*smoothstep(-.09,.23,swell.y-.4*chop.x);
+    base += vec3(.15,.34,.25)*caustic*bedLight*illumination*(1.-smoothstep(1.,4.,footprint));
+  }
   vec3 col = mix(base,reflected,fresnel*uReflectReady);
   float skyScatter = energy * (.12+.18*gust) * (1.-.4*fresnel);
   col = mix(col,vec3(.065,.26,.32)*mix(.53,1.,illumination),skyScatter);
@@ -286,11 +293,14 @@ void main() {
 
   vec3 keyLight = uNight > .5 ? uMoon : uSun;
   vec3 halfV = normalize(view+keyLight);
-  float spread = .0011 + .0032*energy + .004*smoothstep(.5,18.,footprint);
-  float slopeError = (1.-max(0.,dot(halfV,normal)))/spread;
-  vec3 glint = mix(vec3(3.1,1.84,.76),vec3(1.,1.43,1.84),uNight);
-  float sparkle=exp(-18.*slopeError)*smoothstep(.04,.29,abs(ripple.y-chop.x));
-  col += glint*(.76*exp(-2.*slopeError)+4.8*sparkle)*illumination;
+  float error = max(0.,1.-dot(halfV,normal));
+  if(error<.06){
+    float spread = .0011 + .0032*energy + .004*smoothstep(.5,18.,footprint);
+    float slopeError = error/spread;
+    vec3 glint = mix(vec3(3.6,1.87,.64),vec3(1.,1.43,1.87),uNight);
+    float sparkle=exp(-17.*slopeError)*smoothstep(.035,.26,abs(ripple.y-chop.x));
+    col += glint*(.75*exp(-2.25*slopeError)+4.65*sparkle+.054*exp(-.34*slopeError))*illumination;
+  }
 
   #if NUM_SPOT_LIGHTS > 0
     vec3 eyePoint = (viewMatrix*vec4(vWorld,1.)).xyz;
