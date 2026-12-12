@@ -23,6 +23,22 @@ test("a still frame does not coast", () => {
   assert.ok(Math.abs(look.yaw - 0.2) < 1e-6);
 });
 
+test("an equal release speed gives the same orbit at any display rate", () => {
+  function coast(hz: number) {
+    const look = new LookAround();
+    look.drag(0.4 - 1 / hz, 0, 1);
+    look.drag(1 / hz, 0, 1 / hz);
+    look.update(0, true, true);
+    for (let frame = 0; frame < hz / 6; frame++)
+      look.update(1 / hz, false, false);
+    return look.yaw;
+  }
+  const expected = coast(60);
+  assert.ok(expected > 0.45 && expected < 0.5);
+  for (const hz of [24, 30, 90, 120, 144])
+    assert.ok(Math.abs(coast(hz) - expected) < 1e-10, `${hz} Hz`);
+});
+
 test("tilt stops above and below the aircraft", () => {
   const look = new LookAround();
   look.drag(0, 5, 1);

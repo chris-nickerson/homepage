@@ -112,7 +112,7 @@ const declarations = `
 uniform sampler2D uLandscape, uShelter, uGranite, uCanopy, uMoisture;
 uniform vec3 uSun;
 uniform vec2 uDetailCenter;
-uniform float uLandTime, uDetailRadius, uIsDetail, uSurvey, uWorldSize;
+uniform float uLandTime, uDetailRadius, uIsDetail, uSurvey, uWorldSize, uNight;
 ${stormOpening}
 ${noiseGLSL}
 ${slopeNormalGLSL}
@@ -188,6 +188,9 @@ const color = `
   ground = mix(ground,firn,snow);
 
   float rockCoverage = exposedRock * (1.-snow);
+  float crown = smoothstep(1120.,2210.,p.y+170.*(scree-.5));
+  float rim = smoothstep(-.32,.31,dot(face,uSun))*(1.-woodland.r);
+  float ridge = crown*rim*(1.-.66*shelter);
   float littoral = (1.-smoothstep(2.,15.,p.y))*(.42+.26*scree);
   ground = mix(ground,vec3(.114,.121,.104),littoral);
   float clearing = sunlightAt(p,uSun,uLandTime) * (1.-woodland.r*.76);
@@ -215,6 +218,7 @@ type AlpineUniforms = Record<
   | "uCanopy"
   | "uMoisture"
   | "uSun"
+  | "uNight"
   | "uDetailCenter"
   | "uLandTime"
   | "uDetailRadius"
@@ -248,6 +252,8 @@ export function shadeAlpineSurface(
   float patchRegion = max(abs(p.x-uDetailCenter.x), abs(p.z-uDetailCenter.y));
   if ((uIsDetail < .5 && patchRegion < uDetailRadius) ||
       (uIsDetail > .5 && patchRegion >= uDetailRadius)) discard;
+  vec3 bounce = mix(vec3(.95,.34,.12), vec3(.19,.54,.95), uNight);
+  outgoingLight += bounce * ridge * (.16+.68*snow);
   #include <opaque_fragment>
 `,
       );

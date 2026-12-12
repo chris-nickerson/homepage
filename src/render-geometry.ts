@@ -1,4 +1,64 @@
 import * as T from "three";
+import { terrainMeshHeight } from "./terrain";
+
+/** The XZ grid clamps to its edges unless an outside height is supplied. */
+export function gridHeight(geometry: T.PlaneGeometry, outside?: number) {
+  const { width, height, widthSegments, heightSegments } = geometry.parameters;
+  const points = geometry.getAttribute("position");
+  const centerX = points.getX(0) + width / 2;
+  const centerZ = points.getZ(0) + height / 2;
+  const y = (i: number) => points.getY(i);
+  return (x: number, z: number) => {
+    x -= centerX;
+    z -= centerZ;
+    if (
+      outside !== undefined &&
+      (Math.abs(x) > width / 2 || Math.abs(z) > height / 2)
+    )
+      return outside;
+    return terrainMeshHeight(
+      x,
+      z,
+      widthSegments,
+      y,
+      width,
+      height,
+      heightSegments,
+    );
+  };
+}
+
+/** Trim an indexed grid inside the square of opaque water, keeping the top
+ * 16 m for shallow reflections. Other tiles sharing the index stay intact.
+ */
+export function omitLakeBed(geometry: T.BufferGeometry, waterSize: number) {
+  const reflectionMargin = 16;
+  const positions = geometry.getAttribute("position");
+  const index = geometry.getIndex()!.array;
+  const submerged = (i: number) =>
+    positions.getY(i) < -reflectionMargin &&
+    Math.abs(positions.getX(i)) < waterSize / 2 &&
+    Math.abs(positions.getZ(i)) < waterSize / 2;
+  let visible: typeof index | undefined;
+  let count = 0;
+  for (let i = 0; i < index.length; i += 3) {
+    const a = index[i],
+      b = index[i + 1],
+      c = index[i + 2];
+    if (submerged(a) && submerged(b) && submerged(c)) {
+      visible ??= index.slice();
+      continue;
+    }
+    if (visible) {
+      visible[count] = a;
+      visible[count + 1] = b;
+      visible[count + 2] = c;
+    }
+    count += 3;
+  }
+  if (visible)
+    geometry.setIndex(new T.BufferAttribute(visible.subarray(0, count), 1));
+}
 
 /** Split an indexed height grid without changing a single vertex or normal.
  * Border vertices are copied from the parent, preserving continuous lighting.

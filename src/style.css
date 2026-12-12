@@ -56,6 +56,10 @@ button {
   background: none;
   padding: 0;
   touch-action: manipulation;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
 }
 button:disabled {
   cursor: wait;
@@ -91,7 +95,6 @@ button svg,
   --edge: clamp(32px, 4.1vw, 86px);
   position: relative;
   height: 100svh;
-  min-height: 560px;
   width: 100%;
   overflow: hidden;
   isolation: isolate;
@@ -112,10 +115,10 @@ button svg,
     #041c22d9
   );
 }
-.piloting.kestrel :is(.instruments, .pilot-help, .pilot-power, .bottom-bar) {
+:is(.instruments, .pilot-help, .pilot-power, .bottom-bar) {
   text-shadow:
-    0 1px 4px #071921,
-    0 1px 12px #071921;
+    0 1px 3px #071921cc,
+    0 1px 11px #07192199;
 }
 #scene canvas {
   display: block;
@@ -223,12 +226,13 @@ button svg,
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(
-    #091c29aa,
+    #071c2bbd,
+    #0a1d2838 12%,
     #101b240d 21%,
     transparent 36%,
     transparent 52%,
     #06202655 75%,
-    #041c22cc 100%
+    #03191fee 100%
   );
 }
 .site-header {
@@ -265,6 +269,7 @@ button svg,
   margin-top: 2px;
   color: #f4f1e4de;
   font-size: 13px;
+  text-wrap: balance;
 }
 .site-header nav {
   display: flex;
@@ -274,12 +279,22 @@ button svg,
   font-weight: 500;
 }
 .site-header nav button {
+  position: relative;
   white-space: nowrap;
   padding: 12px 0;
-  border-bottom: 1px solid transparent;
 }
-.site-header nav button:enabled:is(:hover, :focus-visible) {
-  border-color: currentColor;
+.site-header nav button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 6px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.site-header nav button:enabled:is(:hover, :focus-visible)::after {
+  transform: scaleX(1);
 }
 .source-link {
   display: flex;
@@ -292,7 +307,9 @@ button svg,
   padding: 10px 17px;
   font-size: 13px;
   background: #172b3638;
-  transition: background 180ms;
+  transition:
+    background-color 180ms,
+    border-color 180ms;
 }
 .source-link svg {
   width: 18px;
@@ -300,11 +317,12 @@ button svg,
 }
 .source-link:is(:hover, :focus-visible) {
   background: #142c36aa;
+  border-color: currentColor;
 }
 .world-caption {
   position: absolute;
   top: 131px;
-  left: 46px;
+  left: var(--edge);
   font-size: 12px;
   display: flex;
   align-items: center;
@@ -313,7 +331,6 @@ button svg,
   background: #182e2dbd;
   backdrop-filter: blur(7px);
   padding: 7px 10px;
-  margin-left: -10px;
   border-radius: 999px;
   text-shadow: 0 1px 10px rgba(12, 31, 33, 0.45);
 }
@@ -322,15 +339,16 @@ button svg,
   width: 5px;
   flex: none;
   border-radius: 50%;
-  background: #d6dfb4;
+  background: #dceeb5;
+  box-shadow: 0 0 6px #cdeea47d;
 }
 .introduction {
   position: absolute;
   bottom: max(152px, 16.5svh);
   left: var(--edge);
   transition:
-    opacity 0.35s,
-    transform 0.35s;
+    opacity 280ms ease-out,
+    transform 340ms cubic-bezier(0.2, 0.8, 0.3, 1);
   pointer-events: none;
   isolation: isolate;
 }
@@ -348,12 +366,14 @@ button svg,
 }
 .small-intro {
   font: italic 34px/1 var(--display);
-  margin: 0 0 4px;
+  margin: 0 0 5px;
+  text-shadow: 0 1px 9px #041d2380;
 }
 .introduction h1 {
   font: 400 clamp(106px, min(12.5vw, 20svh), 215px) / 0.92 var(--display);
   letter-spacing: -0.04em;
-  margin: 0 0 26px -0.035em;
+  margin: 0 0 0.115em -0.035em;
+  text-shadow: 0 3px 26px #04222842;
 }
 #hero-name {
   font-weight: inherit;
@@ -367,7 +387,8 @@ button svg,
   max-width: 21em;
   line-height: 1.5;
   letter-spacing: -0.015em;
-  text-shadow: 0 1px 6px #041d239c;
+  text-shadow: 0 1px 5px #041d23bf;
+  text-wrap: balance;
 }
 .intro-copy span {
   display: block;
@@ -381,6 +402,22 @@ button svg,
   pointer-events: auto;
   border-radius: 999px;
   font-weight: 600;
+  box-shadow: 0 2px 7px #041d2329;
+  transition:
+    background-color 180ms,
+    border-color 180ms,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .hero-actions button:enabled:hover {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-actions button:enabled:active {
+    transform: scale(0.97);
+    transition-duration: 70ms;
+  }
 }
 .hero-actions button svg {
   width: 18px;
@@ -405,6 +442,7 @@ button svg,
 }
 .flight-invitation:enabled:is(:hover, :focus-visible) {
   background: #132a32cc;
+  border-color: currentColor;
 }
 .flight-invitation:enabled:is(:hover, :focus-visible) svg {
   transform: translate(2px, -2px);
@@ -428,10 +466,10 @@ button svg,
 }
 .instruments {
   position: absolute;
-  right: 47px;
+  right: var(--edge);
   bottom: 149px;
   display: flex;
-  gap: 24px;
+  gap: 20px;
   align-items: center;
   font-variant-numeric: tabular-nums;
   opacity: 0;
@@ -440,10 +478,11 @@ button svg,
 }
 .instruments > div > span {
   font-size: 12px;
-  color: rgba(255, 255, 245, 0.65);
+  color: #fffff5dc;
 }
 .instruments p {
   margin: 7px 0 0;
+  min-width: 4em;
   display: flex;
   align-items: baseline;
   gap: 6px;
@@ -455,7 +494,7 @@ button svg,
 }
 .instruments small {
   font-size: 12px;
-  opacity: 0.6;
+  opacity: 0.82;
 }
 .instrument-rule {
   height: 43px;
@@ -466,7 +505,7 @@ button svg,
   position: relative;
   width: 50px;
   height: 50px;
-  margin-left: 15px;
+  margin-left: 8px;
 }
 .compass svg {
   fill: none;
@@ -514,6 +553,7 @@ button svg,
   min-height: 40px;
   justify-content: center;
   white-space: nowrap;
+  text-shadow: inherit;
 }
 .bottom-bar button:is([aria-pressed="true"], :enabled:hover) {
   color: #f7c69d;
@@ -604,7 +644,7 @@ button[aria-pressed="true"] .icon-on {
 .pilot-help {
   position: absolute;
   bottom: 107px;
-  left: 45px;
+  left: var(--edge);
   display: flex;
   gap: 23px;
   font-size: 12px;
@@ -624,7 +664,6 @@ kbd {
 .piloting .introduction {
   opacity: 0;
   transform: translateY(12px);
-  visibility: hidden;
 }
 .piloting .instruments {
   bottom: 130px;
@@ -740,6 +779,26 @@ kbd {
   color: var(--field-ink);
   background: var(--field-paper);
   box-shadow: -20px 0 100px rgba(4, 24, 24, 0.15);
+  overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    transition:
+      opacity 160ms,
+      translate 230ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .sheet[open]::backdrop {
+    transition: opacity 160ms;
+  }
+  @starting-style {
+    .sheet[open] {
+      opacity: 0;
+      translate: 20px;
+    }
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
 }
 .sheet::backdrop {
   background: rgba(12, 35, 36, 0.38);
@@ -794,11 +853,13 @@ kbd {
   letter-spacing: -0.025em;
   line-height: 1.05;
   margin: 0 0 28px;
+  text-wrap: balance;
 }
 .sheet .bio {
   font-size: 19px;
   line-height: 1.6;
   letter-spacing: -0.3px;
+  text-wrap: pretty;
 }
 .sheet .bio a {
   color: inherit;
@@ -856,6 +917,13 @@ kbd {
   border: 1px solid var(--field-line);
   border-radius: 50%;
   color: var(--field-accent);
+  transition:
+    background-color 180ms,
+    color 180ms;
+}
+.contact-links a:is(:hover, :focus-visible) svg {
+  background: var(--field-accent);
+  color: var(--field-paper);
 }
 .contact-links a:is(:hover, :focus-visible) svg {
   border-color: currentColor;
@@ -947,15 +1015,17 @@ html:not(.profile-ready) .introduction {
   display: none;
 }
 @media (min-width: 961px) and (min-height: 651px) {
+  #experience {
+    --readout-bottom: max(115px, 16.5svh);
+  }
   .flight-ready:not(.piloting, .map-view, .visiting) .instruments {
     opacity: 1;
-    right: var(--edge);
-    bottom: max(152px, 16.5svh);
+    bottom: var(--readout-bottom);
   }
   .flight-ready:not(.piloting, .map-view, .visiting) .world-caption {
     top: auto;
     left: auto;
-    bottom: max(222px, calc(16.5svh + 70px));
+    bottom: calc(var(--readout-bottom) + 79px);
     right: var(--edge);
     padding: 0;
     backdrop-filter: none;
@@ -972,6 +1042,17 @@ html:not(.profile-ready) .introduction {
   .world-tools,
   .quiet-controls {
     gap: 12px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1199px) {
+  .instruments {
+    gap: 13px;
+  }
+  .instruments strong {
+    font-size: 24px;
+  }
+  #experience:not(.piloting) .compass {
+    display: none;
   }
 }
 @media (max-width: 800px) {
@@ -1001,7 +1082,6 @@ html:not(.profile-ready) .introduction {
     display: none;
   }
   .world-caption {
-    left: 27px;
     top: 111px;
   }
   .introduction {
@@ -1106,6 +1186,7 @@ html:not(.profile-ready) .introduction {
   }
   .instruments p {
     margin: 4px 0 0;
+    min-width: 3em;
   }
   .instruments > div > span {
     font-size: 10px;
@@ -1130,7 +1211,7 @@ html:not(.profile-ready) .introduction {
   }
   .bottom-bar button {
     font-size: 11px;
-    gap: 6px;
+    gap: 5px;
     min-width: 36px;
   }
   .bottom-bar button svg {
@@ -1156,7 +1237,8 @@ html:not(.profile-ready) .introduction {
     width: 110px;
     height: 110px;
     border: 1px solid rgba(255, 255, 240, 0.4);
-    background: rgba(23, 50, 45, 0.15);
+    background: radial-gradient(#0c292e36, #0b202d75);
+    box-shadow: inset 0 0 0 4px #10292733;
     border-radius: 50%;
     touch-action: none;
     pointer-events: auto;
@@ -1187,7 +1269,9 @@ html:not(.profile-ready) .introduction {
     top: 39px;
     width: 30px;
     height: 30px;
-    background: rgba(238, 238, 220, 0.65);
+    background: #fff8e6de;
+    z-index: 1;
+    box-shadow: 0 2px 7px #09212355;
     border: 1px solid #eaeada;
     border-radius: 50%;
   }
@@ -1197,9 +1281,16 @@ html:not(.profile-ready) .introduction {
     width: 66px;
     height: 66px;
     font-size: 12px;
-    background: rgba(23, 50, 45, 0.15);
+    background: #0b2b335c;
+    box-shadow: inset 0 0 0 4px #10292733;
+    text-shadow: 0 1px 4px #0a2227;
     pointer-events: auto;
     touch-action: none;
+  }
+  #touch-water:active,
+  #joystick:active {
+    background-color: #113d4baa;
+    border-color: #fffae7;
   }
   .reset-view span {
     display: none;
@@ -1422,15 +1513,16 @@ html:not(.profile-ready) .introduction {
   align-self: flex-start;
 }
 .place-list h3 {
-  font-size: 21px;
-  font-weight: 400;
+  font: 400 30px/1.12 var(--display);
   margin: 0 0 9px;
   letter-spacing: -0.5px;
 }
 .place-list p {
-  font-size: 13px;
-  color: #607367;
-  margin: 0 0 18px;
+  font-size: 14px;
+  color: var(--field-muted);
+  line-height: 1.45;
+  margin: 0 0 14px;
+  text-wrap: pretty;
 }
 .place-actions {
   display: flex;
@@ -1497,16 +1589,15 @@ html:not(.profile-ready) .introduction {
     height: 52px;
   }
   .place-list h3 {
-    font-size: 22px;
+    font-size: 25px;
   }
   .place-list p {
-    font-size: 12px;
+    font-size: 13px;
   }
   .place-actions {
     gap: 13px;
   }
   .world-caption {
-    left: 23px;
     font-size: 11px;
     top: 99px;
   }
@@ -1515,9 +1606,6 @@ html:not(.profile-ready) .introduction {
   }
 }
 @media (max-height: 500px) {
-  #experience {
-    min-height: 100svh;
-  }
   .site-header {
     top: 13px;
     left: 24px;
@@ -1623,9 +1711,20 @@ html:not(.profile-ready) .introduction {
     bottom: 60px;
   }
 }
+@media (min-width: 561px) and (max-height: 380px),
+  (min-width: 561px) and (min-height: 501px) and (max-height: 560px) {
+  #experience:not(.piloting, .visiting) .world-caption {
+    left: auto;
+    right: var(--edge);
+    top: 20svh;
+  }
+}
 .site-header nav,
 .identity {
-  text-shadow: 0 1px 3px rgba(5, 23, 25, 0.6);
+  text-shadow: 0 1px 4px #051719bb;
+}
+.site-header nav button {
+  text-shadow: inherit;
 }
 @media (max-width: 560px), (max-height: 500px) and (max-width: 960px) {
   .watershed-panel {
@@ -1926,8 +2025,8 @@ html:not(.profile-ready) .introduction {
 }
 .reset-view {
   position: absolute;
-  right: 45px;
-  top: 128px;
+  right: var(--edge);
+  top: 131px;
   padding: 10px 13px;
   background: rgba(16, 39, 38, 0.65);
   border: 1px solid rgba(240, 242, 224, 0.2);
@@ -1943,7 +2042,7 @@ html:not(.profile-ready) .introduction {
 }
 .pilot-power {
   position: absolute;
-  right: 46px;
+  right: var(--edge);
   bottom: 205px;
   width: 150px;
 }
@@ -1952,14 +2051,20 @@ html:not(.profile-ready) .introduction {
   justify-content: space-between;
   font-size: 12px;
   text-shadow: 0 1px 4px #15352d;
+  font-variant-numeric: tabular-nums;
 }
 .pilot-power input {
   appearance: none;
+  margin: 0;
   width: 100%;
   height: 28px;
   background: transparent;
   cursor: pointer;
   touch-action: none;
+}
+.pilot-power input:focus-visible {
+  outline: 2px solid var(--flight-accent);
+  outline-offset: 3px;
 }
 .pilot-power input::-webkit-slider-runnable-track {
   height: 3px;
@@ -1989,7 +2094,7 @@ html:not(.profile-ready) .introduction {
 }
 .landing-panel {
   position: absolute;
-  left: 45px;
+  left: var(--edge);
   top: 195px;
   max-width: 320px;
   padding: 20px 23px;
@@ -2041,7 +2146,7 @@ html:not(.profile-ready) .introduction {
 @media (max-width: 800px) {
   .reset-view {
     right: 26px;
-    top: 159px;
+    top: 111px;
   }
   .landing-panel {
     left: 26px;
@@ -2054,7 +2159,7 @@ html:not(.profile-ready) .introduction {
 @media (max-width: 560px) {
   .reset-view {
     right: 23px;
-    top: 143px;
+    top: 99px;
     font-size: 12px;
     padding: 9px 12px;
   }
@@ -2212,17 +2317,30 @@ html:not(.profile-ready) .introduction {
   display: block;
   margin: 0 0 5px;
 }
-@media (min-width: 801px) and (min-height: 621px) {
-  .piloting.kestrel:not(.on-water, .landing-approach) .instruments {
-    top: 139px;
+@media (min-width: 801px) and (min-height: 501px) and (pointer: fine) {
+  .piloting:not(.on-water, .rain-running, .landing-approach) .scrim::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto auto;
+    width: 570px;
+    height: 370px;
+    background: radial-gradient(
+      ellipse 75% 45% at 67% 46%,
+      #061c2a79,
+      transparent
+    );
+  }
+  .piloting:not(.on-water, .rain-running, .landing-approach) .instruments {
+    top: 124px;
     bottom: auto;
   }
-  .piloting.kestrel:not(.on-water, .landing-approach) .pilot-power {
-    top: 215px;
+  .piloting:not(.on-water, .rain-running, .landing-approach) .pilot-power {
+    top: 204px;
     bottom: auto;
   }
-  .piloting.kestrel .reset-view {
-    top: 275px;
+  .piloting:not(.on-water, .rain-running, .landing-approach) .reset-view {
+    top: 204px;
+    right: calc(var(--edge) + 174px);
   }
 }
 @media (max-width: 800px) {
@@ -2396,8 +2514,9 @@ html:not(.profile-ready) .introduction {
   padding-top: 12px;
 }
 .hangar-intro {
-  margin: 0 0 26px;
+  margin: 0 0 20px;
   color: #526859;
+  text-wrap: pretty;
 }
 #hangar-options {
   display: grid;
@@ -2417,12 +2536,14 @@ html:not(.profile-ready) .introduction {
   text-align: left;
   overflow: hidden;
   transition:
-    border-color 0.25s,
-    background 0.25s;
+    border-color 180ms,
+    background-color 180ms,
+    box-shadow 180ms;
 }
 #hangar-options button:is(:hover, :focus-visible) {
   background: #fffdf7;
   border-color: #808f80;
+  box-shadow: 0 5px 13px #182e2d13;
 }
 #hangar-options [data-aircraft="kestrel"] {
   background-color: #ffe8d7;
@@ -2440,6 +2561,7 @@ html:not(.profile-ready) .introduction {
   width: 100%;
   height: auto;
   display: block;
+  filter: drop-shadow(0 4px 3px #263e342a);
   transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 #hangar-options button:is(:hover, :focus-visible) img {
@@ -2474,6 +2596,7 @@ html:not(.profile-ready) .introduction {
   font-size: 14px;
   line-height: 1.45;
   color: #52685a;
+  text-wrap: pretty;
 }
 @media (min-width: 561px) and (min-height: 685px) {
   #hangar-options {
@@ -2489,6 +2612,11 @@ html:not(.profile-ready) .introduction {
   #hangar-options img {
     height: clamp(112px, 17svh, 160px);
     object-fit: contain;
+  }
+  #hangar-options button::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 45%;
     background-image: radial-gradient(#47584322 0.8px, transparent 0.9px);
     background-size: 10px 10px;
     mask-image: linear-gradient(black 85%, transparent);
@@ -2514,18 +2642,73 @@ html:not(.profile-ready) .introduction {
   }
 }
 @media (max-width: 560px) {
+  .hangar-sheet .sheet-inner {
+    padding: 8px 18px 16px;
+  }
+  .hangar-intro {
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
   #hangar-options button {
     gap: 8px;
     min-height: 110px;
   }
   #hangar-options strong {
-    font-size: 17px;
+    font: 400 24px/1.1 var(--display);
   }
   #hangar-options small {
     font-size: 13px;
   }
 }
+@media (max-width: 560px) and (max-height: 710px),
+  (min-width: 561px) and (max-height: 684px) {
+  .hangar-sheet .sheet-inner {
+    padding: 0 14px 8px;
+  }
+  .hangar-sheet h2 {
+    margin-bottom: 5px;
+    font-size: 36px;
+  }
+  .hangar-intro {
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  #hangar-options {
+    gap: 7px;
+  }
+  #hangar-options button {
+    min-height: clamp(91px, 16svh, 108px);
+    grid-template-columns: 35% 1fr;
+  }
+  #hangar-options span {
+    padding: 7px 9px 7px 0;
+  }
+  #hangar-options strong {
+    font: 400 21px/1.1 var(--display);
+  }
+  #hangar-options small {
+    font-size: 12px;
+    line-height: 1.32;
+    margin-top: 4px;
+  }
+}
+@media (min-width: 561px) and (max-height: 684px) {
+  .hangar-sheet {
+    width: min(100%, 720px);
+    --sheet-toolbar-height: 52px;
+  }
+  #hangar-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #hangar-options button {
+    gap: 7px;
+    min-height: clamp(91px, 27svh, 135px);
+  }
+}
 @media (max-width: 385px) {
+  #experience {
+    --edge: 15px;
+  }
   .bottom-bar {
     left: 13px;
     right: 13px;
@@ -2539,8 +2722,19 @@ html:not(.profile-ready) .introduction {
   }
 }
 @media (max-width: 365px) {
-  #experience {
-    --edge: 15px;
+  .bottom-bar {
+    left: 6px;
+    right: 6px;
+  }
+  #night-flight {
+    padding-inline: 5px;
+    gap: 3px;
+  }
+  .identity {
+    gap: 4px;
+  }
+  .identity .mark {
+    width: 26px;
   }
   .site-header nav {
     gap: 9px;
@@ -2549,9 +2743,6 @@ html:not(.profile-ready) .introduction {
   .quiet-controls,
   .world-tools {
     gap: 0;
-  }
-  #hangar-options button {
-    grid-template-columns: 40% 1fr;
   }
   #hangar-options span {
     padding-right: 9px;
@@ -2648,8 +2839,10 @@ html:not(.profile-ready) .introduction {
       0 1px 5px #071921,
       0 1px 12px #071921;
   }
-  #experience.piloting .reset-view {
+  #experience.piloting :is(.world-caption, .reset-view) {
     top: clamp(105px, 14svh, 130px);
+  }
+  #experience.piloting .reset-view {
     right: var(--stick-edge);
   }
   .piloting .toast {
@@ -2670,7 +2863,7 @@ html:not(.profile-ready) .introduction {
   #experience.piloting .pilot-power {
     bottom: 72px;
   }
-  .piloting .world-caption,
+  #experience.piloting .world-caption,
   #experience.piloting .reset-view,
   .piloting .toast {
     top: 68px;

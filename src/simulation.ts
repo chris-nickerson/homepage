@@ -117,7 +117,7 @@ export class Simulation {
   elapsed = 0;
   onUpdate?: (s: Simulation) => void;
   onInstruments?: (s: Simulation) => void;
-  private instrumentsAt = -Infinity;
+  private instrumentTick = -1;
   private lifetime = new AbortController();
   private frame = 0;
   private last = 0;
@@ -127,6 +127,8 @@ export class Simulation {
   private uiClock = 0;
   private readonly framing = new CameraFraming(this.camera);
   private readonly look = new LookAround();
+  private readonly listenerRight = new T.Vector3();
+  private readonly soundOffset = new T.Vector3();
   private surfaceMix = 0;
   private readonly adaptiveQuality = new AdaptiveQuality();
   private route!: T.Line;
@@ -152,7 +154,7 @@ export class Simulation {
   // Three's setSize leaves a depth texture at its old size. If the water samples the reflection's
   // depth before the reflection is drawn again, three uploads it at that size, and the reflection's
   // framebuffer is then incomplete. Drawing the reflection first sizes it from the target.
-  private reflectionResized = false;
+  private refreshReflection = false;
   private readonly cloudScene = new T.Scene();
   private screenScene = new T.Scene();
   private screenCamera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -175,7 +177,9 @@ export class Simulation {
       (navigator.hardwareConcurrency || 8) <= 4;
     this.paused = reduced;
     this.renderer = new T.WebGLRenderer({
-      antialias: !this.low,
+      // Only the final full-screen quad draws directly to the canvas.
+      antialias: false,
+      depth: false,
       alpha: false,
       powerPreference: "high-performance",
     });
@@ -186,6 +190,7 @@ export class Simulation {
     try {
       const gl = this.renderer.getContext() as WebGL2RenderingContext;
       this.renderMetrics = new RenderMetrics(gl);
+      this.loadPanorama();
       // Half-float sample counts can differ from the default framebuffer's capabilities.
       const samples = Array.from(
         gl.getInternalformatParameter(
@@ -215,6 +220,7 @@ export class Simulation {
         uCameraWorld: { value: this.camera.matrixWorld },
         uCamera: { value: this.camera.position },
         uSun: { value: inletSun },
+        uSunVisibility: { value: 1 },
         uNight: { value: 0 },
         uTime: { value: 0 },
       };
@@ -262,22 +268,9 @@ export class Simulation {
       this.scene.add(this.migration.birds.mesh);
       if (this.migration.wakes) this.scene.add(this.migration.wakes.mesh);
       await this.yieldUnlessStopped();
+      if (this.panorama) setInletSkyPanorama(this.world.sky, this.panorama);
       this.useEnvironment();
       this.scene.environmentIntensity = 0.8;
-      new T.TextureLoader().load(
-        new URL("./storm-sky.webp", import.meta.url).href,
-        (panorama) => {
-          if (this.lifetime.signal.aborted) {
-            panorama.dispose();
-            return;
-          }
-          this.panorama = panorama;
-          setInletSkyPanorama(this.world.sky, panorama);
-          this.releaseEnvironments();
-          this.useEnvironment();
-          if (this.paused && this.ready) this.render();
-        },
-      );
       this.scene.add(this.aircraft.root);
       await this.yieldUnlessStopped();
       this.landmarks = createPlaces(this.scene);
@@ -482,17 +475,16 @@ export class Simulation {
   resize = () => {
     const w = this.host.clientWidth,
       h = this.host.clientHeight;
-    const sizeChanged = !this.renderer
-      .getSize(new T.Vector2())
-      .equals(new T.Vector2(w, h));
+    const size = this.renderer.getSize(new T.Vector2());
+    const sizeChanged = size.x !== w || size.y !== h;
     this.camera.aspect = w / h;
     this.camera.fov = w < 600 ? 62 : 49;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
-    const size = this.renderer.getDrawingBufferSize(new T.Vector2());
+    this.renderer.getDrawingBufferSize(size);
     this.opaqueTarget.setSize(size.x, size.y);
     this.world.resizeReflection(size.x, size.y);
-    this.reflectionResized = true;
+    this.refreshReflection = true;
     const scale = this.low || this.quality === "low" ? 0.5 : 0.6;
     this.cloudTarget.setSize(
       Math.ceil(size.x * scale),
@@ -768,6 +760,7 @@ export class Simulation {
     this.updateAircraft(0);
   }
   private updateCamera(dt: number, instant = false) {
+    if (instant) this.refreshReflection = true;
     const p = this.presentation.position;
     const { look } = this;
     look.update(dt, this.paused, instant);
@@ -796,6 +789,7 @@ export class Simulation {
     if (passing) {
       if (this.framing.pass(p, this.elapsed, this.host.clientHeight)) return;
       instant = true;
+      this.refreshReflection = true;
       this.framing.lens(
         this.host.clientWidth,
         0,
@@ -849,6 +843,10 @@ export class Simulation {
   }
   private render(prepareLanding = false) {
     this.renderMetrics.begin();
+    if (this.marker.visible) {
+      const { x, z } = this.presentation.position;
+      this.marker.position.set(x, Math.max(0, terrainHeight(x, z)) + 15, z);
+    }
     const shadowStrength =
       prepareLanding || this.arrival || this.flight.onWater
         ? 1
@@ -866,10 +864,14 @@ export class Simulation {
           this.presentation.bank,
           this.night,
           this.flowerView,
+          this.flight.wind,
         );
     }
     this.groves.update(this.elapsed, this.flight.jet);
     this.screenMaterial.uniforms.uTime.value = visualTime;
+    if (!this.night)
+      this.screenMaterial.uniforms.uSunVisibility.value =
+        this.world.sunVisibility(this.camera.position);
     this.migration.update(visualTime);
     this.whale.update(visualTime, this.presentation.position);
     this.world.updateSun(this.presentation.position);
@@ -895,10 +897,10 @@ export class Simulation {
     if (
       this.frames % (this.low || this.quality === "low" ? 3 : 2) === 0 ||
       this.paused ||
-      this.reflectionResized
+      this.refreshReflection
     ) {
       this.world.reflect(this.renderer, this.camera);
-      this.reflectionResized = false;
+      this.refreshReflection = false;
     }
     this.renderer.setRenderTarget(this.opaqueTarget);
     this.renderer.render(this.scene, this.camera);
@@ -942,21 +944,11 @@ export class Simulation {
       this.aircraft.root.position.copy(this.presentation.position);
       this.aircraft.root.quaternion.copy(this.presentation.quaternion);
       this.updateAircraft(delta);
-      this.marker.position.set(
-        this.presentation.position.x,
-        Math.max(
-          terrainHeight(
-            this.presentation.position.x,
-            this.presentation.position.z,
-          ) + 15,
-          15,
-        ),
-        this.presentation.position.z,
-      );
       this.updateCamera(delta);
       this.render();
-      if (this.elapsed - this.instrumentsAt >= 1 / 30) {
-        this.instrumentsAt = this.elapsed;
+      const tick = Math.floor(Math.round(this.elapsed * 60) / 2);
+      if (tick !== this.instrumentTick) {
+        this.instrumentTick = tick;
         this.onInstruments?.(this);
       }
       this.frames++;
@@ -1003,15 +995,22 @@ export class Simulation {
     };
   }
   soundPosition() {
-    const delta = this.migration.caller.clone().sub(this.presentation.position);
-    const distance = delta.length();
-    const right = new T.Vector3().setFromMatrixColumn(
+    const right = this.listenerRight.setFromMatrixColumn(
       this.camera.matrixWorld,
       0,
     );
-    const towardEngine = this.presentation.position
-      .clone()
-      .sub(this.camera.position);
+    const delta = this.soundOffset.subVectors(
+      this.migration.caller,
+      this.presentation.position,
+    );
+    const distance = delta.length();
+    const pan = delta.dot(right) / Math.max(1, distance);
+    const towardEngine = this.soundOffset.subVectors(
+      this.presentation.position,
+      this.camera.position,
+    );
+    const engineDistance = towardEngine.length();
+    towardEngine.normalize();
     return {
       aircraftId: this.aircraftId,
       bank: this.flight.bank,
@@ -1019,10 +1018,11 @@ export class Simulation {
       loadFactor: this.flight.loadFactor,
       stall: this.flight.stall,
       releasing: this.releasing,
-      engineDistance: towardEngine.length(),
-      enginePan: towardEngine.normalize().dot(right),
+      engineDistance,
+      enginePan: towardEngine.dot(right),
+      closingSpeed: this.flyby ? -this.flight.velocity.dot(towardEngine) : 0,
       distance,
-      pan: delta.dot(right) / Math.max(1, distance),
+      pan,
       time: this.elapsed,
       jet: this.flight.jet,
       flowers: this.bloomCount,
@@ -1031,6 +1031,24 @@ export class Simulation {
       water: this.flight.onWater,
       throttle: this.flight.power,
     };
+  }
+  private loadPanorama() {
+    new T.TextureLoader().load(
+      new URL("./storm-sky.webp", import.meta.url).href,
+      (panorama) => {
+        if (this.lifetime.signal.aborted) {
+          panorama.dispose();
+          return;
+        }
+        this.panorama = panorama;
+        if (!this.scene.environment) return;
+        setInletSkyPanorama(this.world.sky, panorama);
+        this.releaseEnvironments();
+        this.useEnvironment();
+        this.refreshReflection = true;
+        if (this.paused && this.ready) this.render();
+      },
+    );
   }
   private releaseEnvironments() {
     for (const target of this.environments.values()) target.dispose();
@@ -1047,6 +1065,7 @@ export class Simulation {
   setNight(value: boolean) {
     if (value === this.night) return;
     this.night = value;
+    this.refreshReflection = true;
     this.updateAircraft(0);
     this.screenMaterial.uniforms.uNight.value = Number(value);
     this.world.setNight(value);

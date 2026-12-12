@@ -8,7 +8,7 @@ const stride = positionsPerPair * 3;
 
 export class WingVapor {
   private readonly positions = new Float32Array(samples * stride);
-  private readonly times = new Float32Array(samples * positionsPerPair);
+  private readonly history = new Float32Array(samples * stride);
   private readonly position = new T.BufferAttribute(this.positions, 3).setUsage(
     T.DynamicDrawUsage,
   );
@@ -17,7 +17,7 @@ export class WingVapor {
     this.directions,
     3,
   ).setUsage(T.DynamicDrawUsage);
-  private readonly time = new T.BufferAttribute(this.times, 1).setUsage(
+  private readonly emission = new T.BufferAttribute(this.history, 3).setUsage(
     T.DynamicDrawUsage,
   );
   private readonly tip = new T.Vector3();
@@ -28,23 +28,27 @@ export class WingVapor {
     side: T.DoubleSide,
     uniforms: {
       now: { value: 0 },
-      strength: { value: 0 },
+      wind: { value: new T.Vector3() },
       night: { value: 0 },
-      bloom: { value: 0 },
     },
     vertexShader: `
-      attribute float birth;
+      attribute vec3 emission;
       attribute vec3 tangentLine;
       uniform float now;
-      varying vec2 trail;
+      uniform vec3 wind;
+      varying vec4 trail;
       void main() {
+        float birth = emission.x;
         float age = max(0., now - birth);
         float t = age / ${lifetime};
-        trail = vec2(uv.x, t);
-        vec4 p = modelViewMatrix * vec4(position, 1.);
+        trail = vec4(uv.x, t, emission.yz);
         float spin = age * 5. + birth * 1.5;
         float curl = t * (1. + t * 3.);
-        p.xy += vec2(uv.y * cos(spin), sin(spin) - .8) * curl;
+        vec3 drift = wind * age;
+        vec2 across = tangentLine.zx * vec2(1., -1.);
+        drift.xz += across * (uv.y * cos(spin) * curl / max(.001, length(across)));
+        drift.y += (sin(spin) - .8) * curl;
+        vec4 p = modelViewMatrix * vec4(position + drift, 1.);
         vec3 d = mat3(viewMatrix) * tangentLine;
         vec2 axis = d.xy - p.xy * (d.z / min(-1., p.z));
         vec2 side = vec2(axis.y, -axis.x) / max(.001, length(axis));
@@ -53,11 +57,12 @@ export class WingVapor {
         gl_Position = projectionMatrix * p;
       }`,
     fragmentShader: `
-      uniform float night, strength, bloom;
-      varying vec2 trail;
+      uniform float night;
+      varying vec4 trail;
       void main() {
         float x = trail.x;
         float t = trail.y;
+        float strength = trail.z, bloom = trail.w;
         float mist = exp(-4.5*x*x) + .52 * exp(-32.*x*x);
         float alpha = mist * strength * smoothstep(0., .035, t) * pow(max(0., 1.-t), 2.);
         vec3 ice = mix(vec3(1.2, 1.1, .98), vec3(.18, .74, 1.4), night);
@@ -67,7 +72,7 @@ export class WingVapor {
   });
   private readonly mesh: T.Mesh;
   private count = 0;
-  private last = -Infinity;
+  private tick = -1;
 
   constructor(scene: T.Scene) {
     const geometry = new T.BufferGeometry();
@@ -83,7 +88,7 @@ export class WingVapor {
     geometry.setIndex(indices);
     geometry.setAttribute("position", this.position);
     geometry.setAttribute("tangentLine", this.direction);
-    geometry.setAttribute("birth", this.time);
+    geometry.setAttribute("emission", this.emission);
     geometry.setAttribute("uv", new T.Float32BufferAttribute(edges, 2));
     this.material.forceSinglePass = true;
     this.mesh = new T.Mesh(geometry, this.material);
@@ -95,7 +100,7 @@ export class WingVapor {
   clear() {
     this.mesh.visible = false;
     this.count = 0;
-    this.last = -Infinity;
+    this.tick = -1;
   }
 
   update(
@@ -104,12 +109,14 @@ export class WingVapor {
     bank: number,
     night: boolean,
     bloom: number,
+    wind: T.Vector3,
   ) {
-    if (now - this.last >= 1 / 30) {
+    const tick = Math.floor(now * 30);
+    if (tick !== this.tick) {
       this.positions.copyWithin(stride, 0);
       this.directions.copyWithin(stride, 0);
-      this.times.copyWithin(positionsPerPair, 0);
-      this.last = now;
+      this.history.copyWithin(stride, 0);
+      this.tick = tick;
       this.count = Math.min(this.count + 1, samples);
       this.mesh.geometry.setDrawRange(0, 12 * (this.count - 1));
     }
@@ -128,16 +135,17 @@ export class WingVapor {
         this.tangent.toArray(this.directions, i * 6 + 3);
       }
     }
-    this.times.fill(now, 0, positionsPerPair);
-    this.time.needsUpdate =
+    const strength = 0.17 + 0.16 * Math.abs(bank) + 0.05 * bloom;
+    for (let i = 0; i < positionsPerPair; i++)
+      this.emission.setXYZ(i, now, strength, bloom);
+    this.emission.needsUpdate =
       this.position.needsUpdate =
       this.direction.needsUpdate =
         true;
     const u = this.material.uniforms;
     u.now.value = now;
-    u.strength.value = 0.17 + 0.16 * Math.abs(bank) + 0.05 * bloom;
+    u.wind.value.copy(wind);
     u.night.value = Number(night);
-    u.bloom.value = bloom;
     this.mesh.visible = this.count > 1;
   }
 }

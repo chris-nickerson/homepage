@@ -3,6 +3,9 @@ import type { Flight } from "./flight";
 /** Spray thrown up by the floats. It is visual only and never reaches the watershed. */
 export class SurfaceSpray {
   private positions = new Float32Array(420 * 3);
+  private readonly buffer = new T.BufferAttribute(this.positions, 3).setUsage(
+    T.DynamicDrawUsage,
+  );
   private velocities = new Float32Array(420 * 3);
   private life = new Float32Array(420);
   private cursor = 0;
@@ -12,7 +15,8 @@ export class SurfaceSpray {
   constructor(scene: T.Scene) {
     this.positions.fill(-10000);
     const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.BufferAttribute(this.positions, 3));
+    g.setAttribute("position", this.buffer);
+    g.setDrawRange(0, 0);
     this.mesh = new T.Points(
       g,
       new T.ShaderMaterial({
@@ -25,12 +29,13 @@ export class SurfaceSpray {
       }),
     );
     this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
     scene.add(this.mesh);
   }
   clear() {
-    this.life.fill(0);
-    this.positions.fill(-10000);
-    this.mesh.geometry.getAttribute("position").needsUpdate = true;
+    this.cursor = 0;
+    this.mesh.geometry.setDrawRange(0, 0);
+    this.mesh.visible = false;
     this.clock = 0;
     this.wasWet = false;
   }
@@ -39,11 +44,12 @@ export class SurfaceSpray {
     if (wet && !this.wasWet) this.clock += 64 + 145 * impact;
     this.wasWet = wet;
     if (wet && f.speed > 2) this.clock += dt * Math.min(208, f.speed * 6);
+    if (!this.cursor && this.clock < 1) return;
     const c = Math.cos(f.heading),
       s = Math.sin(f.heading);
     while (this.clock >= 1) {
       this.clock--;
-      const i = this.cursor++ % 420,
+      const i = this.cursor++ % this.life.length,
         j = i * 3,
         side = i % 2 ? 1 : -1,
         stern = 1 + Math.random() * 6,
@@ -57,7 +63,9 @@ export class SurfaceSpray {
       this.velocities[j + 2] = f.velocity.z * 0.35 + side * s * fan;
       this.life[i] = 1.1;
     }
-    for (let i = 0; i < 420; i++)
+    let end = 0;
+    const limit = Math.min(this.cursor, this.life.length);
+    for (let i = 0; i < limit; i++)
       if (this.life[i] > 0) {
         const j = i * 3;
         this.life[i] -= dt;
@@ -67,8 +75,16 @@ export class SurfaceSpray {
         if (this.positions[j + 1] < 0 || this.life[i] <= 0) {
           this.life[i] = 0;
           this.positions[j + 1] = -10000;
-        }
+        } else end = i + 1;
       }
-    this.mesh.geometry.getAttribute("position").needsUpdate = true;
+    this.mesh.geometry.setDrawRange(0, end);
+    this.mesh.visible = end > 0;
+    if (!end) {
+      this.cursor = 0;
+      return;
+    }
+    this.buffer.clearUpdateRanges();
+    this.buffer.addUpdateRange(0, end * 3);
+    this.buffer.needsUpdate = true;
   }
 }

@@ -6,8 +6,47 @@ import { shoreline } from "../src/shore";
 import { Runoff } from "../src/weather";
 import { cirqueShelter } from "../src/alpine-surface";
 import { canopyFootprints } from "../src/forest";
-import { WORLD_SIZE } from "../src/terrain";
-import { terrainTiles } from "../src/render-geometry";
+import { seededRandom, terrainHeight, WORLD_SIZE } from "../src/terrain";
+import { canPlantTree, forestCover } from "../src/landscape";
+import { omitLakeBed, terrainTiles } from "../src/render-geometry";
+
+test("skipping slope probes preserves seeded tree placement and clearing edges", () => {
+  const random = seededRandom(937);
+  for (let i = 0; i < 5000; i++) {
+    const x = i % 2 ? -900 + random() * 170 : (random() - 0.5) * 11500;
+    const z = i % 2 ? 2400 : (random() - 0.5) * 12500;
+    const y = terrainHeight(x, z);
+    const roll = random();
+    const slope =
+      Math.abs(terrainHeight(x + 12, z) - y) +
+      Math.abs(terrainHeight(x, z + 12) - y);
+    assert.equal(
+      canPlantTree(x, z, y, roll),
+      roll <= forestCover(x, z, y, slope / 17),
+    );
+  }
+});
+
+test("lake bed culling keeps the shoreline and leaves neighbouring tiles intact", () => {
+  const grid = new T.PlaneGeometry(4, 2, 2, 1);
+  grid.rotateX(-Math.PI / 2);
+  grid.translate(0, -38, 0);
+  const [left, right] = terrainTiles(grid, new T.MeshBasicMaterial(), 1)
+    .children as T.Mesh[];
+  const indices = right.geometry.getIndex()!;
+  assert.equal(left.geometry.getIndex(), indices);
+  const positions = left.geometry.getAttribute("position");
+  positions.setY(0, -1);
+  omitLakeBed(left.geometry, 10);
+  assert.deepEqual([...left.geometry.getIndex()!.array], [0, 2, 1]);
+  assert.equal(positions.getY(3), -38);
+  assert.equal(right.geometry.getIndex(), indices);
+  assert.deepEqual([...indices.array], [0, 2, 1, 2, 3, 1]);
+  omitLakeBed(right.geometry, 3);
+  assert.equal(right.geometry.getIndex(), indices);
+  omitLakeBed(right.geometry, 10);
+  assert.equal(right.geometry.getIndex()!.count, 0);
+});
 
 test("spatial terrain tiles preserve every source triangle and border normal, including partial tiles", () => {
   const source = new T.PlaneGeometry(37, 23, 7, 5);

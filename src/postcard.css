@@ -38,6 +38,7 @@
   margin: auto;
   max-width: 100%;
   max-height: max(120px, 98svh - 160px);
+  box-shadow: 0 12px 24px #00151742;
 }
 #postcard-message {
   margin: 0;

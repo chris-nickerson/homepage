@@ -44,6 +44,10 @@ export function predictWaterImpact(
 /** A bounded buffer of ballistic drops. A drop that reaches the ground or the sea reports where. */
 export class WaterRelease {
   private positions = new Float32Array(DROPS * 3).fill(HIDDEN);
+  private readonly buffer = new T.BufferAttribute(this.positions, 3).setUsage(
+    T.DynamicDrawUsage,
+  );
+  private readonly nozzle = new T.Vector3();
   private velocities = new Float32Array(DROPS * 3);
   private life = new Float32Array(DROPS);
   private cursor = 0;
@@ -54,7 +58,8 @@ export class WaterRelease {
     private onImpact: (x: number, z: number) => void,
   ) {
     const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.BufferAttribute(this.positions, 3));
+    g.setAttribute("position", this.buffer);
+    g.setDrawRange(0, 0);
     this.mesh = new T.Points(
       g,
       new T.ShaderMaterial({
@@ -65,6 +70,7 @@ export class WaterRelease {
       }),
     );
     this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
     scene.add(this.mesh);
   }
   emit(dt: number, f: Flight) {
@@ -73,12 +79,11 @@ export class WaterRelease {
       this.emission--;
       const i = this.cursor++ % DROPS,
         j = i * 3;
-      const p = new T.Vector3((Math.random() - 0.5) * 20, NOZZLE.y, NOZZLE.z)
+      this.nozzle
+        .set((Math.random() - 0.5) * 20, NOZZLE.y, NOZZLE.z)
         .applyQuaternion(f.quaternion)
-        .add(f.position);
-      this.positions[j] = p.x;
-      this.positions[j + 1] = p.y;
-      this.positions[j + 2] = p.z;
+        .add(f.position)
+        .toArray(this.positions, j);
       this.velocities[j] =
         f.velocity.x * CARRIED_VELOCITY + (Math.random() - 0.5) * 4;
       this.velocities[j + 1] = -SINK - Math.random() * SINK_SPREAD;
@@ -88,7 +93,10 @@ export class WaterRelease {
     }
   }
   update(dt: number, wind: T.Vector3) {
-    for (let i = 0; i < DROPS; i++) {
+    if (!this.cursor) return;
+    let end = 0;
+    const limit = Math.min(this.cursor, DROPS);
+    for (let i = 0; i < limit; i++) {
       if (this.life[i] <= 0) continue;
       const j = i * 3;
       this.life[i] -= dt;
@@ -106,13 +114,22 @@ export class WaterRelease {
         this.life[i] = 0;
       }
       if (this.life[i] <= 0) this.positions[j + 1] = HIDDEN;
+      else end = i + 1;
     }
-    this.mesh.geometry.getAttribute("position").needsUpdate = true;
+    this.mesh.geometry.setDrawRange(0, end);
+    this.mesh.visible = end > 0;
+    if (!end) {
+      this.cursor = 0;
+      return;
+    }
+    this.buffer.clearUpdateRanges();
+    this.buffer.addUpdateRange(0, end * 3);
+    this.buffer.needsUpdate = true;
   }
   clear() {
     this.emission = 0;
-    this.life.fill(0);
-    this.positions.fill(HIDDEN);
-    this.mesh.geometry.getAttribute("position").needsUpdate = true;
+    this.cursor = 0;
+    this.mesh.geometry.setDrawRange(0, 0);
+    this.mesh.visible = false;
   }
 }

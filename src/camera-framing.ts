@@ -12,6 +12,11 @@ export class CameraFraming {
   private readonly aim = new Vector3();
   private readonly target = new Vector3();
   private readonly offset = new Vector3();
+  private readonly chaseEye = new Vector3();
+  private readonly chaseAim = new Vector3();
+  private bearing = 0;
+  private mapBlend = 0;
+  private terrainLift = 0;
 
   private readonly passEye = new Vector3();
   private readonly passTrack = new Vector3();
@@ -210,20 +215,45 @@ export class CameraFraming {
       offset.set(portrait ? -10 : -52, 38 + tilt * 100, portrait ? 185 : 125),
       surfaceMix,
     );
-    eye.applyAxisAngle(vertical, -heading).add(position);
-    eye.y = Math.max(eye.y, terrainHeight(eye.x, eye.z) + 25);
     aim.lerp(
       offset.set(0, 6, -35),
       Math.max(surfaceMix, clamp((tilt - 0.12) / 0.35, 0, 1)),
     );
-    aim.applyAxisAngle(vertical, -heading).add(position);
-    // The landscape test matches the phone strip media query in style.css.
-    const panelCoversAircraft = portrait || (height <= 500 && width <= 960);
+    const turn = heading - this.bearing;
+    this.bearing += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease;
+    this.chaseEye.lerp(eye, ease);
+    this.chaseAim.lerp(aim, ease);
+    eye
+      .copy(this.chaseEye)
+      .applyAxisAngle(vertical, -this.bearing)
+      .add(position);
+    aim
+      .copy(this.chaseAim)
+      .applyAxisAngle(vertical, -this.bearing)
+      .add(position);
+    this.clearTerrain(position, ease);
+    // Match the landscape .watershed-panel breakpoint so the strip clears the aircraft.
+    const phoneStrip = height <= 500 && width <= 960;
     offset.set(position.x + 300, 0, position.z - 200);
-    if (panelCoversAircraft) offset.add(mapPullback);
-    aim.lerp(offset, mapMix);
-    eye.lerp(offset.add(mapOffset), mapMix);
-    this.apply(ease);
+    if (portrait || phoneStrip) offset.add(mapPullback);
+    this.mapBlend = MathUtils.lerp(this.mapBlend, mapMix, ease);
+    aim.lerp(offset, this.mapBlend);
+    eye.lerp(offset.add(mapOffset), this.mapBlend);
+    this.apply(1);
+  }
+
+  private clearTerrain(position: Vector3, ease: number) {
+    const { eye, aim } = this;
+    this.terrainLift = Math.max(
+      this.terrainLift * (1 - ease),
+      terrainHeight(eye.x, eye.z) + 25 - eye.y,
+    );
+    if (this.terrainLift > 0.001) {
+      const toPlane = Math.hypot(position.x - eye.x, position.z - eye.z);
+      const toTarget = Math.hypot(aim.x - eye.x, aim.z - eye.z);
+      eye.y += this.terrainLift;
+      aim.y += this.terrainLift * (1 - toTarget / Math.max(toPlane, 1));
+    }
   }
 
   private frameFlowers(
