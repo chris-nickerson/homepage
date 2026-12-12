@@ -1,6 +1,12 @@
 # After Rain
 
-The source of [chrisnickerson.dev](https://chrisnickerson.dev), Chris Nickerson's portfolio. The page opens over an alpine inlet with a floatplane flying through it. **Get to know me** leads to three short stories; **Go flying** hands you the controls. You can land on the water, water the hillsides from the air, or fly at night.
+The source of [chrisnickerson.dev](https://chrisnickerson.dev), Chris Nickerson's portfolio. The page opens over an alpine inlet. **Get to know me** leads to three short stories. **Go flying** hands you the controls.
+
+Try the same turn in the Survey Biplane and Marlin Twin. The biplane banks quickly, while the heavier twin takes longer to roll. In free flight, turn on sound and tap **Flyby** or press **V** to hear the plane go past.
+
+Open **?** and choose **Practice a water landing** to start on final approach to the dock. Lift the nose gently just above the water. To go around, raise power past 60% before touchdown.
+
+The three floatplanes water the hillsides. Choose **Kestrel Bloom** in the **Hangar** to fly a jet that plants wildflowers on land and lilies on water. Hold **Space** or **Bloom** for a short pass, or toggle **Drop flowers** for a continuous trail. For a challenge, open **?** and choose **Try a flower run**.
 
 ![The inlet at the opening of the page](docs/inlet.webp)
 
@@ -37,7 +43,8 @@ The browser tests render the inlet on the GPU, so they run locally rather than i
 - `index.html` holds every element of the page, the workshop stories and the no-JavaScript copy. The biography and links are in `src/profile.ts`.
 - `src/main.ts` runs the page: dialogs, controls, and `updateUI`, which redraws the panels from the simulation about three times a second. `tests/page-contract.test.ts` checks that the ids and data attributes the code and the browser tests look up exist.
 - `src/simulation.ts` builds the inlet without blocking the page, then steps the physics at a fixed 60 Hz and renders each frame.
-- `src/flight.ts` is manual and automatic flight, including landing on and taking off from the water. `src/arrival.ts` is the guided approach to a berth.
+- `src/flight.ts` is manual and automatic flight, including landing on and taking off from the water. `src/aerodynamics.ts` defines each aircraft’s performance. `src/arrival.ts` is the guided approach to a berth.
+- `src/kestrel.ts` builds the jet. `src/flowers.ts` tracks falling petals and roots each plant on the rendered surface. The shaders in `src/flower-materials.ts` animate growth.
 - `src/terrain.ts` defines the height of the land. `src/world.ts` builds the terrain, forest, water and sky from it.
 - `src/hydrology.ts` moves water across the watershed, and `src/watershed-store.ts` saves it in `localStorage`.
 - `src/rainbow.ts` computes the rainbow's colours; `src/shower.ts` and `src/shaders.ts` draw it.

@@ -359,6 +359,11 @@ export async function createWorld(
     youngForest.instanceMatrix.needsUpdate = true;
   }
   let patch: T.Group | undefined, patchCoast: T.Mesh | undefined;
+  const coarse = (x: number, z: number) =>
+    terrainMeshHeight(x, z, geometry.parameters.widthSegments, (i) =>
+      positions.getY(i),
+    );
+  let surfaceHeight = coarse;
   const patchMaterial = material.clone();
   patchMaterial.customProgramCacheKey = material.customProgramCacheKey;
   patchMaterial.onBeforeCompile = (shader, renderer) => {
@@ -366,6 +371,7 @@ export async function createWorld(
     shader.uniforms.uIsDetail.value = 1;
   };
   function focus(x?: number, z?: number) {
+    surfaceHeight = coarse;
     if (patchCoast) {
       scene.remove(patchCoast);
       patchCoast.geometry.dispose();
@@ -387,9 +393,6 @@ export async function createWorld(
     g.rotateX(-Math.PI / 2);
     g.translate(x, 0, z);
     const a = g.getAttribute("position");
-    const count = low ? 300 : 640;
-    const coarse = (x: number, z: number) =>
-      terrainMeshHeight(x, z, count, (i) => positions.getY(i));
     for (let i = 0; i < a.count; i++) {
       const xx = a.getX(i),
         zz = a.getZ(i),
@@ -413,6 +416,10 @@ export async function createWorld(
     scene.add(patchCoast);
     detailCenter.value.set(x, z);
     detailRadius.value = size * 0.5 - 0.2;
+    surfaceHeight = (xx, zz) =>
+      Math.max(Math.abs(xx - x), Math.abs(zz - z)) < detailRadius.value
+        ? terrainMeshHeight(xx - x, zz - z, segments, (i) => a.getY(i), size)
+        : coarse(xx, zz);
   }
   createShoreDetail(scene);
   await pause();
@@ -527,6 +534,7 @@ export async function createWorld(
     update,
     reflect,
     focus,
+    surfaceHeight: (x: number, z: number) => surfaceHeight(x, z),
     setWake: (
       x: number,
       z: number,

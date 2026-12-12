@@ -1,11 +1,12 @@
+import { createAircraftAudio, type AircraftSound } from "./aircraft-audio";
+
 export class Soundscape {
   private ctx?: AudioContext;
   private master?: GainNode;
-  private engine?: OscillatorNode;
-  private filter?: BiquadFilterNode;
-  private windGain?: GainNode;
-  private motorGain?: GainNode;
-  private waterNoise?: GainNode;
+  private aircraft?: ReturnType<typeof createAircraftAudio>;
+  private suspendTimer?: number;
+  private lastBloom = -Infinity;
+  private flowers = 0;
   private nextCall = 3;
   enabled = false;
   async toggle() {
@@ -14,42 +15,10 @@ export class Soundscape {
       const gain = (this.master = ctx.createGain());
       gain.gain.value = 0;
       gain.connect(ctx.destination);
-      const buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate),
-        data = buffer.getChannelData(0);
-      let brown = 0;
-      for (let i = 0; i < data.length; i++) {
-        brown = (brown + Math.random() * 0.04 - 0.02) / 1.02;
-        data[i] = brown * 3;
-      }
-      const wind = ctx.createBufferSource();
-      wind.buffer = buffer;
-      wind.loop = true;
-      const filter = (this.filter = ctx.createBiquadFilter());
-      filter.type = "lowpass";
-      filter.frequency.value = 650;
-      wind.connect(filter);
-      this.windGain = ctx.createGain();
-      filter.connect(this.windGain).connect(gain);
-      const wash = ctx.createBiquadFilter();
-      wash.type = "bandpass";
-      wash.frequency.value = 880;
-      wash.Q.value = 0.7;
-      this.waterNoise = ctx.createGain();
-      this.waterNoise.gain.value = 0;
-      wind.connect(wash).connect(this.waterNoise).connect(gain);
-      wind.start();
-      const motor = (this.engine = ctx.createOscillator());
-      motor.type = "sawtooth";
-      motor.frequency.value = 45;
-      const motorFilter = ctx.createBiquadFilter();
-      motorFilter.type = "lowpass";
-      motorFilter.frequency.value = 145;
-      const motorGain = (this.motorGain = ctx.createGain());
-      motorGain.gain.value = 0.045;
-      motor.connect(motorFilter).connect(motorGain).connect(gain);
-      motor.start();
+      this.aircraft = createAircraftAudio(ctx, gain);
     }
     const ctx = this.ctx;
+    clearTimeout(this.suspendTimer);
     try {
       await ctx.resume();
     } catch (error) {
@@ -61,26 +30,37 @@ export class Soundscape {
     this.master!.gain.setTargetAtTime(
       this.enabled ? 0.22 : 0,
       this.ctx.currentTime,
-      0.5,
+      this.enabled ? 0.28 : 0.04,
     );
+    if (!this.enabled) {
+      this.suspendTimer = window.setTimeout(() => {
+        if (this.ctx === ctx && !this.enabled) void ctx.suspend();
+      }, 320);
+    }
     return this.enabled;
   }
   stop() {
     this.enabled = false;
+    clearTimeout(this.suspendTimer);
     void this.ctx?.close();
     this.ctx = undefined;
+    this.aircraft = undefined;
+    this.master = undefined;
   }
   groveReached() {
+    this.chime([523.25, 659.25, 783.99], 0.1);
+  }
+  private chime(notes: number[], volume: number) {
     if (!this.ctx || !this.enabled) return;
     const now = this.ctx.currentTime;
-    for (const [i, hz] of [523.25, 659.25, 783.99].entries()) {
+    for (const [i, hz] of notes.entries()) {
       const note = this.ctx.createOscillator(),
         envelope = this.ctx.createGain();
       note.type = "sine";
       note.frequency.value = hz;
       const at = now + i * 0.13;
       envelope.gain.setValueAtTime(0, at);
-      envelope.gain.linearRampToValueAtTime(0.1, at + 0.035);
+      envelope.gain.linearRampToValueAtTime(volume, at + 0.035);
       envelope.gain.exponentialRampToValueAtTime(0.0001, at + 1.3);
       note.connect(envelope).connect(this.master!);
       note.start(at);
@@ -142,52 +122,33 @@ export class Soundscape {
   update(
     speed: number,
     paused: boolean,
-    surface?: {
-      water: boolean;
-      throttle: number;
-      exposure: number;
+    surface?: AircraftSound & {
       distance: number;
       pan: number;
-      time: number;
+      flowers: number;
+      challenge: boolean;
     },
   ) {
+    const previousCount = this.flowers;
+    if (surface) this.flowers = surface.flowers;
     if (!this.ctx) return;
     if (surface && this.enabled && !paused) {
-      this.windGain!.gain.setTargetAtTime(
-        surface.water
-          ? 0.19 + 0.46 * surface.exposure + 0.28 * Math.min(1, speed / 18)
-          : 1,
-        this.ctx.currentTime,
-        0.6,
-      );
+      const { jet, flowers, time } = surface;
+      this.aircraft!.update(speed, surface);
+      if (jet && !surface.challenge && flowers > previousCount) {
+        if (time - this.lastBloom > 2)
+          this.chime([784, 1174.66, 1318.51], 0.048);
+        this.lastBloom = time;
+      }
       this.trumpet(surface.distance, surface.pan, surface.time);
-      this.motorGain!.gain.setTargetAtTime(
-        surface.water ? surface.throttle * 0.045 : 0.045,
-        this.ctx.currentTime,
-        0.35,
-      );
-      this.waterNoise!.gain.setTargetAtTime(
-        surface.water
-          ? (0.15 + surface.exposure * 2) * Math.min(1, speed / 18)
-          : 0,
-        this.ctx.currentTime,
-        0.3,
-      );
+    } else if (paused || !this.enabled) {
+      this.aircraft!.pause();
     }
-    this.engine!.frequency.setTargetAtTime(
-      30 + speed * 0.38,
-      this.ctx.currentTime,
-      0.3,
-    );
-    this.filter!.frequency.setTargetAtTime(
-      300 + speed * 7,
-      this.ctx.currentTime,
-      0.3,
-    );
+    const active = this.enabled && !paused;
     this.master!.gain.setTargetAtTime(
-      this.enabled && !paused ? 0.22 : 0,
+      active ? 0.22 : 0,
       this.ctx.currentTime,
-      0.3,
+      active ? 0.28 : 0.04,
     );
   }
 }

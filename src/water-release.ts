@@ -1,17 +1,16 @@
 import * as T from "three";
+import { AIRFRAME_SCALE, NOZZLE_HEIGHT } from "./airframe";
 import type { Flight } from "./flight";
 import { terrainHeight } from "./terrain";
 
-// The falling drops and the aiming mark share these numbers. A test holds the
-// mark to where the drops land.
-const NOZZLE = { y: -2.2, z: 3 };
+const NOZZLE = { y: NOZZLE_HEIGHT * AIRFRAME_SCALE, z: 3 };
 const CARRIED_VELOCITY = 0.65;
 const SINK = 5;
 const SINK_SPREAD = 3;
 const WIND_DRAG = 0.15;
 const GRAVITY = 9.81;
 const DROPS = 2800;
-const DROPS_PER_SECOND = 230;
+export const DROPS_PER_SECOND = 230;
 const HIDDEN = -100000;
 
 const surface = (x: number, z: number) => Math.max(0, terrainHeight(x, z));
@@ -111,7 +110,9 @@ export class WaterRelease {
     this.mesh.geometry.getAttribute("position").needsUpdate = true;
   }
   clear() {
+    this.emission = 0;
     this.life.fill(0);
     this.positions.fill(HIDDEN);
+    this.mesh.geometry.getAttribute("position").needsUpdate = true;
   }
 }

@@ -1,5 +1,23 @@
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/dm-sans.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif-italic.woff2") format("woff2");
+  font-style: italic;
+  font-display: swap;
+}
 :root {
-  font-family: Arial, Helvetica, sans-serif;
+  --display: "Instrument Serif", Georgia, serif;
+  font-family: "DM Sans", Arial, sans-serif;
   color: #f5f4e9;
   background: #25484a;
   font-synthesis: none;
@@ -8,7 +26,7 @@
   font-size: 16px;
   --ink: #223a37;
   --line: rgba(249, 248, 232, 0.25);
-  --flight-accent: #f3b788;
+  --flight-accent: #ffb28a;
   --field-paper: #f3efe4;
   --field-ink: #243930;
   --field-muted: #506057;
@@ -70,6 +88,7 @@ button svg,
   display: none !important;
 }
 #experience {
+  --edge: clamp(32px, 4.1vw, 86px);
   position: relative;
   height: 100svh;
   min-height: 560px;
@@ -83,6 +102,20 @@ button svg,
   position: absolute;
   inset: 0;
   z-index: -2;
+}
+.piloting.kestrel .scrim {
+  background: linear-gradient(
+    #061923ac,
+    transparent 23%,
+    transparent 69%,
+    #061c2599 94%,
+    #041c22d9
+  );
+}
+.piloting.kestrel :is(.instruments, .pilot-help, .pilot-power, .bottom-bar) {
+  text-shadow:
+    0 1px 4px #071921,
+    0 1px 12px #071921;
 }
 #scene canvas {
   display: block;
@@ -190,19 +223,19 @@ button svg,
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(
-    180deg,
-    rgba(12, 32, 36, 0.51),
-    rgba(12, 32, 36, 0.15) 17%,
-    transparent 31%,
-    transparent 50%,
-    rgba(10, 30, 31, 0.68) 100%
+    #091c29aa,
+    #101b240d 21%,
+    transparent 36%,
+    transparent 52%,
+    #06202655 75%,
+    #041c22cc 100%
   );
 }
 .site-header {
   position: absolute;
-  top: 35px;
-  left: 43px;
-  right: 43px;
+  top: 32px;
+  left: var(--edge);
+  right: var(--edge);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -210,26 +243,35 @@ button svg,
 .identity {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   text-align: left;
 }
-.mark {
-  width: 35px;
-  height: 35px;
-  object-fit: contain;
-  flex-shrink: 0;
+.identity .mark {
+  width: 50px;
+  height: 42px;
+  transition: transform 320ms ease;
+}
+.identity:is(:hover, :focus-visible) .mark {
+  transform: rotate(-10deg) translateY(-3px);
 }
 .identity strong {
   font-size: 18px;
-  font-weight: 500;
+  font-weight: 600;
   display: block;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.035em;
+}
+.identity .role {
+  display: block;
+  margin-top: 2px;
+  color: #f4f1e4de;
+  font-size: 13px;
 }
 .site-header nav {
   display: flex;
-  gap: 28px;
+  gap: clamp(18px, 2.4vw, 40px);
   align-items: center;
   font-size: 14px;
+  font-weight: 500;
 }
 .site-header nav button {
   white-space: nowrap;
@@ -238,6 +280,26 @@ button svg,
 }
 .site-header nav button:enabled:is(:hover, :focus-visible) {
   border-color: currentColor;
+}
+.source-link {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid #fff8de6b;
+  border-radius: 999px;
+  padding: 10px 17px;
+  font-size: 13px;
+  background: #172b3638;
+  transition: background 180ms;
+}
+.source-link svg {
+  width: 18px;
+  height: 18px;
+}
+.source-link:is(:hover, :focus-visible) {
+  background: #142c36aa;
 }
 .world-caption {
   position: absolute;
@@ -264,8 +326,8 @@ button svg,
 }
 .introduction {
   position: absolute;
-  bottom: 132px;
-  left: 45px;
+  bottom: max(152px, 16.5svh);
+  left: var(--edge);
   transition:
     opacity 0.35s,
     transform 0.35s;
@@ -276,100 +338,83 @@ button svg,
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -40px -105px -30px -48px;
-  background: linear-gradient(90deg, #0a2025a6, #0a202568 62%, transparent);
-  mask-image: linear-gradient(transparent, #000 18%, #000 80%, transparent);
-}
-.source-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 40px;
-  margin-top: 14px;
-  padding: 0 11px 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: #182e2df2;
-  color: #f5f4e9;
-  font-size: 12px;
-  font-weight: 500;
-  text-decoration: none;
-  pointer-events: auto;
-  transition:
-    background-color 160ms ease-out,
-    border-color 160ms ease-out;
-}
-.source-link:is(:hover, :focus-visible) {
-  background-color: #29423d;
-  border-color: var(--flight-accent);
-}
-.source-icon {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #f5f4e914;
-  color: #ffd1ad;
-}
-.source-link svg {
-  width: 15px;
-  height: 15px;
-}
-.source-link > svg {
-  width: 13px;
-  height: 13px;
-  color: #d7dfc9;
-}
-@media (max-height: 500px) and (min-width: 561px) {
-  .introduction .hero-actions {
-    display: inline-flex;
-    vertical-align: middle;
-  }
-  .source-link {
-    margin: 0 0 0 16px;
-    vertical-align: middle;
-  }
+  inset: -26% -40% -22% calc(-1 * var(--edge));
+  background: radial-gradient(
+    ellipse 85% 67% at 16% 57%,
+    #091c20c4,
+    #091c208c 43%,
+    transparent 90%
+  );
 }
 .small-intro {
-  font-size: 14px;
-  margin: 0 0 17px;
-  letter-spacing: 0.015em;
+  font: italic 34px/1 var(--display);
+  margin: 0 0 4px;
 }
 .introduction h1 {
-  font-size: clamp(64px, 7.6vw, 116px);
-  line-height: 0.92;
-  letter-spacing: -7px;
-  font-weight: 400;
-  margin: 0 0 21px;
+  font: 400 clamp(106px, min(12.5vw, 20svh), 215px) / 0.92 var(--display);
+  letter-spacing: -0.04em;
+  margin: 0 0 26px -0.035em;
+}
+#hero-name {
+  font-weight: inherit;
 }
 .introduction h1 span {
-  color: #e7ad8b;
+  color: var(--flight-accent);
 }
 .intro-copy {
-  font-size: 17px;
-  font-weight: 400;
-  margin: 0 0 31px;
-  color: #f2f0e4;
-  max-width: 340px;
+  font-size: clamp(17px, 1.25vw, 20px);
+  margin: 0 0 32px;
+  max-width: 21em;
   line-height: 1.5;
+  letter-spacing: -0.015em;
+  text-shadow: 0 1px 6px #041d239c;
+}
+.intro-copy span {
+  display: block;
 }
 .hero-actions {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
+}
+.hero-actions button {
+  pointer-events: auto;
+  border-radius: 999px;
+  font-weight: 600;
 }
 .hero-actions button svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex: none;
+  transition: transform 240ms ease;
+}
+.hero-actions .primary:is(:hover, :focus-visible) svg {
+  transform: translateX(3px);
+}
+.flight-invitation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  padding: 0 21px;
+  min-height: 50px;
+  border: 1px solid #fff7e59c;
+  background: #132a3280;
+  backdrop-filter: blur(6px);
+  transition: background 200ms;
+}
+.flight-invitation:enabled:is(:hover, :focus-visible) {
+  background: #132a32cc;
+}
+.flight-invitation:enabled:is(:hover, :focus-visible) svg {
+  transform: translate(2px, -2px);
 }
 .primary {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  background: #efeee1;
+  background: #fff7e7;
   color: var(--ink);
   border-radius: 6px;
   padding: 16px 22px;
@@ -445,10 +490,10 @@ button svg,
 }
 .bottom-bar {
   position: absolute;
-  bottom: 30px;
-  left: 45px;
-  right: 45px;
-  padding-top: 22px;
+  bottom: 25px;
+  left: var(--edge);
+  right: var(--edge);
+  padding-top: 20px;
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
@@ -458,14 +503,17 @@ button svg,
 .quiet-controls {
   display: flex;
   align-items: center;
-  gap: 25px;
+  gap: clamp(15px, 1.6vw, 25px);
 }
 .bottom-bar button {
   display: flex;
   align-items: center;
   gap: 9px;
   font-size: 13px;
-  min-height: 30px;
+  font-weight: 500;
+  min-height: 40px;
+  justify-content: center;
+  white-space: nowrap;
 }
 .bottom-bar button:is([aria-pressed="true"], :enabled:hover) {
   color: #f7c69d;
@@ -476,7 +524,10 @@ button svg,
   background: var(--line);
 }
 .quiet-controls {
-  gap: 24px;
+  gap: clamp(14px, 1.6vw, 24px);
+}
+.quiet-controls button {
+  min-width: 28px;
 }
 .quiet-controls svg {
   width: 18px;
@@ -510,6 +561,24 @@ button[aria-pressed="true"] .icon-off {
 button[aria-pressed="true"] .icon-on {
   display: inline;
 }
+.kestrel #water svg {
+  color: #ffc7a7;
+  fill: #ff784727;
+  transition: transform 0.45s;
+}
+.kestrel #water[aria-pressed="true"] svg {
+  transform: rotate(72deg);
+  color: #ffecd9;
+  fill: #e86b53;
+}
+.kestrel #touch-water {
+  background: #702a27ae;
+  border-color: #ffc6a4;
+  font-weight: 600;
+}
+.kestrel #touch-water:active {
+  background: #a33420;
+}
 .toast {
   position: absolute;
   bottom: 96px;
@@ -528,6 +597,9 @@ button[aria-pressed="true"] .icon-on {
 }
 .toast.visible {
   opacity: 1;
+}
+.piloting:has(.toast.visible) .pilot-help {
+  visibility: hidden;
 }
 .pilot-help {
   position: absolute;
@@ -584,6 +656,9 @@ kbd {
   display: flex;
   gap: 35px;
   margin: 26px 0;
+}
+.map-metrics:has(#flower-metric:not([hidden])) {
+  gap: 18px;
 }
 .map-metrics strong {
   display: block;
@@ -713,10 +788,10 @@ kbd {
   margin: 10px 0 13px;
 }
 .sheet h2 {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--display);
   font-weight: 400;
-  font-size: 53px;
-  letter-spacing: -0.055em;
+  font-size: 60px;
+  letter-spacing: -0.025em;
   line-height: 1.05;
   margin: 0 0 28px;
 }
@@ -871,50 +946,69 @@ html:not(.profile-ready) .introduction {
 .fallback-mode .instruments {
   display: none;
 }
-@media (min-width: 1700px) {
-  .introduction {
-    bottom: 17vh;
+@media (min-width: 961px) and (min-height: 651px) {
+  .flight-ready:not(.piloting, .map-view, .visiting) .instruments {
+    opacity: 1;
+    right: var(--edge);
+    bottom: max(152px, 16.5svh);
   }
-  .instruments {
-    bottom: 19vh;
+  .flight-ready:not(.piloting, .map-view, .visiting) .world-caption {
+    top: auto;
+    left: auto;
+    bottom: max(222px, calc(16.5svh + 70px));
+    right: var(--edge);
+    padding: 0;
+    backdrop-filter: none;
+    background: none;
   }
-  .site-header {
-    top: 45px;
+}
+@media (max-width: 960px) {
+  .quiet-controls button span {
+    display: none;
   }
-  .world-caption {
-    top: 145px;
+  .bottom-bar button {
+    font-size: 12px;
+  }
+  .world-tools,
+  .quiet-controls {
+    gap: 12px;
   }
 }
 @media (max-width: 800px) {
+  #experience {
+    --edge: 26px;
+  }
   .site-header {
-    top: 25px;
-    left: 25px;
-    right: 25px;
+    top: 22px;
   }
   .identity {
     gap: 10px;
   }
   .identity strong {
-    font-size: 17px;
+    font-size: 16px;
   }
-  .mark {
-    width: 28px;
+  .identity .mark {
+    width: 38px;
     height: 32px;
   }
   .site-header nav {
-    font-size: 12px;
+    font-size: 13px;
+  }
+  .source-link {
+    padding: 10px;
+  }
+  .source-link span {
+    display: none;
   }
   .world-caption {
     left: 27px;
     top: 111px;
   }
   .introduction {
-    left: 26px;
-    bottom: 148px;
+    bottom: 125px;
   }
   .introduction h1 {
-    font-size: 85px;
-    letter-spacing: -5px;
+    font-size: 110px;
   }
   .instruments {
     right: 27px;
@@ -931,21 +1025,7 @@ html:not(.profile-ready) .introduction {
     font-size: 11px;
   }
   .bottom-bar {
-    left: 26px;
-    right: 26px;
-    bottom: 24px;
-  }
-  .quiet-controls {
-    gap: 17px;
-  }
-  .quiet-controls button span {
-    display: none;
-  }
-  .world-tools {
-    gap: 15px;
-  }
-  .bottom-bar button {
-    font-size: 12px;
+    bottom: 20px;
   }
   .pilot-help {
     left: 26px;
@@ -964,44 +1044,60 @@ html:not(.profile-ready) .introduction {
     padding: 20px 35px 35px;
   }
 }
+@media (max-width: 680px) {
+  .source-link,
+  .identity strong span {
+    display: none;
+  }
+  .world-tools button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .world-tools .divider {
+    display: none;
+  }
+  .world-tools button {
+    min-width: 36px;
+  }
+}
 @media (max-width: 560px) {
+  #experience {
+    --edge: 22px;
+  }
   .site-header {
-    top: 21px;
-    left: 20px;
-    right: 20px;
+    top: 17px;
   }
-  .identity strong {
-    font-size: 16px;
-  }
-  .mark {
-    width: 22px;
+  .identity .mark {
+    width: 32px;
   }
   .identity {
     gap: 7px;
   }
   .introduction {
-    left: 23px;
-    bottom: 156px;
+    bottom: 110px;
+    right: var(--edge);
   }
   .small-intro {
-    font-size: 12px;
-    margin-bottom: 15px;
+    font-size: 25px;
+    margin-bottom: 3px;
   }
   .introduction h1 {
-    font-size: 74px;
-    letter-spacing: -4.5px;
-    margin-bottom: 15px;
+    font-size: clamp(84px, 13svh, 125px);
+    margin-bottom: 18px;
   }
   .intro-copy {
     font-size: 15px;
-    margin-bottom: 23px;
-    max-width: 270px;
+    margin-bottom: 22px;
   }
-  .primary {
-    padding: 13px 17px;
+  .primary,
+  .flight-invitation {
+    padding: 12px 17px;
     min-height: 46px;
     font-size: 13px;
-    gap: 9px;
+    gap: 8px;
   }
   .instruments {
     right: 23px;
@@ -1025,36 +1121,24 @@ html:not(.profile-ready) .introduction {
     height: 26px;
   }
   .bottom-bar {
-    left: 23px;
-    right: 23px;
     padding-top: 8px;
     bottom: 14px;
   }
+  .quiet-controls,
   .world-tools {
-    gap: 11px;
-  }
-  .world-tools .divider {
-    display: none;
+    gap: 4px;
   }
   .bottom-bar button {
     font-size: 11px;
     gap: 6px;
-    min-height: 40px;
+    min-width: 36px;
   }
   .bottom-bar button svg {
-    width: 17px;
-    height: 17px;
+    width: 19px;
+    height: 19px;
   }
-  .quiet-controls {
-    gap: 7px;
-  }
-  #water span {
-    font-size: 0;
-  }
-  #water span::after {
-    content: "Spray";
-    font-size: 11px;
-  }
+}
+@media (max-width: 560px), (pointer: coarse) {
   .pilot-help {
     display: none;
   }
@@ -1117,6 +1201,11 @@ html:not(.profile-ready) .introduction {
     pointer-events: auto;
     touch-action: none;
   }
+  .reset-view span {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
   .piloting .instruments {
     bottom: 255px;
   }
@@ -1127,6 +1216,10 @@ html:not(.profile-ready) .introduction {
     width: max-content;
     max-width: 90%;
     text-align: center;
+  }
+  .piloting .toast {
+    bottom: 68px;
+    padding: 6px 12px;
   }
   .watershed-panel {
     left: 23px;
@@ -1374,21 +1467,11 @@ html:not(.profile-ready) .introduction {
 #story-visit {
   margin-top: 25px;
 }
-.quiet-controls button {
-  min-width: 28px;
-  min-height: 40px;
-}
-.identity span span {
-  display: block;
-  margin-top: 5px;
-  opacity: 0.8;
-  font-size: 12px;
-}
 @media (max-width: 560px) {
   .site-header nav {
-    gap: 14px;
+    gap: 15px;
   }
-  .identity span span {
+  .identity .role {
     font-size: 10px;
   }
   .place-panel {
@@ -1450,8 +1533,7 @@ html:not(.profile-ready) .introduction {
     left: 25px;
   }
   .introduction h1 {
-    font-size: 55px;
-    letter-spacing: -3px;
+    font-size: 65px;
     margin-bottom: 10px;
   }
   .small-intro {
@@ -1461,7 +1543,8 @@ html:not(.profile-ready) .introduction {
     font-size: 13px;
     margin-bottom: 13px;
   }
-  .primary {
+  .primary,
+  .flight-invitation {
     padding: 10px 16px;
     min-height: 37px;
     font-size: 12px;
@@ -1483,6 +1566,9 @@ html:not(.profile-ready) .introduction {
   .pilot-help {
     bottom: 82px;
     left: 25px;
+    gap: 8px 12px;
+    max-width: calc(100% - 320px);
+    flex-wrap: wrap;
   }
   .place-panel {
     left: 25px;
@@ -1587,13 +1673,11 @@ html:not(.profile-ready) .introduction {
     max-width: calc(100% - 50px);
   }
 }
-.rain-invitation {
-  margin: 18px 0 28px;
-  padding: 3px 0;
-  color: #243d35;
-  text-align: left;
-  font-size: 14px;
-  line-height: 1.4;
+.flight-lessons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 18px;
 }
 .rain-diagram {
   width: 100%;
@@ -1753,9 +1837,6 @@ html:not(.profile-ready) .introduction {
   }
 }
 @media (max-width: 560px) {
-  .rain-invitation {
-    font-size: 13px;
-  }
   .rain-panel h2 {
     font-size: 20px;
     margin: 8px 0 6px;
@@ -1977,9 +2058,6 @@ html:not(.profile-ready) .introduction {
     font-size: 12px;
     padding: 9px 12px;
   }
-  .reset-view span {
-    display: none;
-  }
   .landing-panel {
     left: 23px;
     top: 149px;
@@ -2035,7 +2113,7 @@ html:not(.profile-ready) .introduction {
     display: none;
   }
 }
-@media (max-height: 650px) and (max-width: 560px) {
+@media (max-height: 689px) and (max-width: 560px) {
   .landing-panel {
     top: 87px !important;
     padding: 11px 15px;
@@ -2055,12 +2133,24 @@ html:not(.profile-ready) .introduction {
   .landing-approach .pilot-power {
     bottom: 220px;
   }
+  .piloting .world-caption {
+    top: 84px;
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  #autopilot {
+    margin-left: 0;
+  }
   .reset-view {
-    top: auto;
-    bottom: 82px;
+    top: 84px;
+    right: 14px;
+  }
+  .piloting .instruments {
+    bottom: 240px;
+    gap: 13px;
   }
   .piloting:not(.on-water):not(.landing-approach) .pilot-power {
-    bottom: 255px;
+    bottom: 240px;
     left: 27px;
     right: auto;
   }
@@ -2096,25 +2186,6 @@ html:not(.profile-ready) .introduction {
   }
 }
 
-/* The title is part of the view; only its actions should intercept a drag. */
-.introduction button {
-  pointer-events: auto;
-}
-#hero-name {
-  font: inherit;
-  color: inherit;
-}
-.flight-invitation {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  padding: 12px 0;
-  border-bottom: 1px solid #dce3ca85;
-}
-.flight-invitation:not(:disabled):is(:hover, :focus-visible) {
-  border-color: var(--flight-accent);
-}
 .personal-copy p,
 .project-stories p,
 #story-body > p:not(.bio) {
@@ -2125,11 +2196,6 @@ html:not(.profile-ready) .introduction {
 }
 .personal-copy p {
   white-space: pre-line;
-}
-@media (max-width: 560px) {
-  .flight-invitation {
-    font-size: 13px;
-  }
 }
 
 /* Once the floats settle, leave the shoreline open for looking around. */
@@ -2145,6 +2211,30 @@ html:not(.profile-ready) .introduction {
 .settled-water .landing-panel #landing-kicker {
   display: block;
   margin: 0 0 5px;
+}
+@media (min-width: 801px) and (min-height: 621px) {
+  .piloting.kestrel:not(.on-water, .landing-approach) .instruments {
+    top: 139px;
+    bottom: auto;
+  }
+  .piloting.kestrel:not(.on-water, .landing-approach) .pilot-power {
+    top: 215px;
+    bottom: auto;
+  }
+  .piloting.kestrel .reset-view {
+    top: 275px;
+  }
+}
+@media (max-width: 800px) {
+  .planting :is(.small-intro, .introduction h1, .intro-copy) {
+    visibility: hidden;
+  }
+  .planting .introduction::before {
+    background: none;
+  }
+  .planting .instruments {
+    opacity: 0;
+  }
 }
 .project-stories section + section {
   margin-top: 30px;
@@ -2302,6 +2392,9 @@ html:not(.profile-ready) .introduction {
 .hangar-sheet h2 {
   margin-bottom: 12px;
 }
+.hangar-sheet .sheet-inner {
+  padding-top: 12px;
+}
 .hangar-intro {
   margin: 0 0 26px;
   color: #526859;
@@ -2311,6 +2404,7 @@ html:not(.profile-ready) .introduction {
   gap: 12px;
 }
 #hangar-options button {
+  position: relative;
   display: grid;
   grid-template-columns: 42% 1fr;
   gap: 16px;
@@ -2318,14 +2412,25 @@ html:not(.profile-ready) .introduction {
   min-height: 126px;
   border: 1px solid #bdc8ba;
   border-radius: 8px;
-  background: #f0f0e6;
+  background: #faf7ef;
   color: #263f37;
   text-align: left;
   overflow: hidden;
+  transition:
+    border-color 0.25s,
+    background 0.25s;
 }
-#hangar-options button:hover {
-  background: #f8f7ed;
+#hangar-options button:is(:hover, :focus-visible) {
+  background: #fffdf7;
   border-color: #808f80;
+}
+#hangar-options [data-aircraft="kestrel"] {
+  background-color: #ffe8d7;
+  border-color: #dbb8a2;
+}
+#hangar-options [data-aircraft="kestrel"]:is(:hover, :focus-visible) {
+  background-color: #ffe0c7;
+  border-color: #bc573c;
 }
 #hangar-options button[aria-pressed="true"] {
   border-color: #536f5d;
@@ -2335,6 +2440,18 @@ html:not(.profile-ready) .introduction {
   width: 100%;
   height: auto;
   display: block;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+#hangar-options button:is(:hover, :focus-visible) img {
+  transform: translate(2%, -2%) rotate(-5deg) scale(1.1);
+}
+#hangar-options strong svg {
+  color: var(--field-accent);
+  fill: #f6ad89;
+  margin-right: 6px;
+  width: 0.84em;
+  height: 0.84em;
+  vertical-align: -0.04em;
 }
 #hangar-options span {
   padding: 14px 16px 14px 0;
@@ -2358,6 +2475,44 @@ html:not(.profile-ready) .introduction {
   line-height: 1.45;
   color: #52685a;
 }
+@media (min-width: 561px) and (min-height: 685px) {
+  #hangar-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  #hangar-options button {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 0;
+  }
+  #hangar-options img {
+    height: clamp(112px, 17svh, 160px);
+    object-fit: contain;
+    background-image: radial-gradient(#47584322 0.8px, transparent 0.9px);
+    background-size: 10px 10px;
+    mask-image: linear-gradient(black 85%, transparent);
+  }
+  #hangar-options span {
+    padding: 0 19px 19px;
+  }
+  #hangar-options strong {
+    font: 400 29px/1.2 var(--display);
+  }
+  #hangar-options button[aria-pressed="true"] strong::after {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background-color: #355e49;
+    border-radius: 50%;
+    width: 23px;
+    text-align: center;
+    font:
+      600 13px/23px "DM Sans",
+      sans-serif;
+    color: #fff;
+  }
+}
 @media (max-width: 560px) {
   #hangar-options button {
     gap: 8px;
@@ -2375,17 +2530,25 @@ html:not(.profile-ready) .introduction {
     left: 13px;
     right: 13px;
   }
-  .world-tools button svg {
-    display: none;
+  .hero-actions {
+    gap: 9px;
+  }
+  .hero-actions button {
+    padding-inline: 13px;
+    gap: 6px;
   }
 }
 @media (max-width: 365px) {
-  .site-header {
-    left: 13px;
-    right: 13px;
+  #experience {
+    --edge: 15px;
   }
   .site-header nav {
-    gap: 8px;
+    gap: 9px;
+    font-size: 12px;
+  }
+  .quiet-controls,
+  .world-tools {
+    gap: 0;
   }
   #hangar-options button {
     grid-template-columns: 40% 1fr;
@@ -2396,9 +2559,208 @@ html:not(.profile-ready) .introduction {
 }
 @media (max-width: 560px) and (max-height: 620px) {
   .introduction {
-    bottom: 116px;
+    bottom: 85px;
+  }
+  .introduction h1 {
+    font-size: 78px;
+    margin-bottom: 12px;
+  }
+  .intro-copy {
+    font-size: 14px;
+    line-height: 1.4;
+    margin-bottom: 16px;
   }
   #fallback-note {
     bottom: 64px;
+  }
+}
+#flyby {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 22px;
+  min-height: 40px;
+}
+#flyby svg {
+  width: 17px;
+  height: 17px;
+}
+#flyby b,
+.dynamics-values b {
+  font-weight: 500;
+}
+#flyby[aria-pressed="true"] {
+  color: #ffd5aa;
+}
+.instruments .flight-dynamics {
+  display: none;
+}
+@media (min-width: 1040px) and (min-height: 660px) {
+  .piloting:not(.on-water, .rain-running, .landing-approach) .flight-dynamics {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-direction: row-reverse;
+  }
+  .attitude {
+    width: 62px;
+    height: 62px;
+  }
+  #horizon-roll {
+    transform-origin: 32px 32px;
+  }
+  .dynamics-values {
+    display: grid;
+    gap: 6px;
+    text-align: right;
+    font-size: 11px;
+    color: #ffffffbf;
+  }
+  .dynamics-values b {
+    font-size: 14px;
+    color: #fff7e6;
+  }
+}
+@media (pointer: coarse) and (min-width: 561px) {
+  #experience.piloting {
+    --stick-bottom: clamp(110px, 14svh, 145px);
+    --stick-edge: max(
+      var(--edge),
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
+  }
+  .touch-controls {
+    bottom: var(--stick-bottom);
+    inset-inline: var(--stick-edge);
+  }
+  #experience.piloting .instruments {
+    inset: auto auto calc(var(--stick-bottom) + 22px)
+      calc(var(--stick-edge) + 130px);
+  }
+  #experience.piloting .pilot-power {
+    inset: auto calc(var(--stick-edge) + 88px) calc(var(--stick-bottom) + 24px)
+      auto;
+    width: clamp(98px, 17vw, 150px);
+  }
+  .piloting :is(.instruments, .pilot-power, #touch-water) {
+    text-shadow:
+      0 1px 5px #071921,
+      0 1px 12px #071921;
+  }
+  #experience.piloting .reset-view {
+    top: clamp(105px, 14svh, 130px);
+    right: var(--stick-edge);
+  }
+  .piloting .toast {
+    bottom: calc(var(--stick-bottom) + 126px);
+  }
+}
+@media (pointer: coarse) and (min-width: 561px) and (max-height: 500px) {
+  #experience.piloting {
+    --stick-bottom: 63px;
+  }
+  #experience.piloting .instruments {
+    bottom: 73px;
+    gap: 14px;
+  }
+  .piloting .compass {
+    display: none;
+  }
+  #experience.piloting .pilot-power {
+    bottom: 72px;
+  }
+  .piloting .world-caption,
+  #experience.piloting .reset-view,
+  .piloting .toast {
+    top: 68px;
+    bottom: auto;
+  }
+  .piloting .toast {
+    font-size: 11px;
+    white-space: normal;
+    text-align: center;
+    max-width: calc(100% - 272px);
+    padding: 9px 13px;
+  }
+  :is(.landing-approach, .on-water, .rain-running) .toast {
+    right: 25px;
+    left: auto;
+    transform: none;
+    max-width: calc(100% - min(264px, 44vw) - 64px);
+  }
+  .piloting #world-status,
+  .piloting #grove-label,
+  .piloting .landing-panel h2,
+  .landing-approach .world-caption,
+  .on-water .world-caption {
+    display: none;
+  }
+  #autopilot {
+    margin-left: 0;
+  }
+  .piloting :is(.landing-panel, .rain-panel) {
+    top: 62px;
+    width: min(264px, 44vw);
+    padding: 7px 12px;
+  }
+  .piloting :is(.landing-panel, .rain-panel) p {
+    font-size: 12px;
+    line-height: 1.35;
+    margin-bottom: 6px;
+  }
+  .rain-panel h2 {
+    margin: 5px 0;
+    font-size: 17px;
+  }
+  .rain-progress {
+    margin: 7px 0 3px;
+  }
+}
+@media (pointer: coarse) and (min-width: 561px) and (max-height: 380px) {
+  .rain-running .toast {
+    display: none;
+  }
+  .piloting .rain-panel {
+    display: grid;
+    width: calc(100% - 50px);
+    max-width: none;
+    grid-template-columns: 157px 1fr 134px;
+    column-gap: 14px;
+    align-items: center;
+  }
+  .rain-panel h2 {
+    grid-row: 2;
+    margin: 0;
+    font-size: 15px;
+  }
+  .piloting .rain-panel p {
+    grid-area: 1 / 2 / 3;
+    margin: 0;
+  }
+  .rain-bottom {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+  }
+  .rain-bottom button {
+    padding: 2px 0;
+    font-size: 12px;
+  }
+  .on-water:not(.settled-water) #landing-kicker {
+    display: none;
+  }
+  .on-water .landing-panel {
+    padding-block: 5px;
+  }
+  .on-water .landing-panel #landing-guidance {
+    margin-bottom: 3px;
+  }
+  .on-water .landing-panel > div {
+    gap: 8px;
+  }
+  .on-water .landing-panel .primary {
+    min-height: 36px;
+    padding: 8px 11px;
   }
 }

@@ -31,6 +31,17 @@ uniform vec3 uCamera;
 varying vec2 vUv;varying vec3 vRay;
 ${hazeGLSL}
 ${viewDepthGLSL}
+float sunbeams(vec3 ray,float sunward) {
+ float falloff=smoothstep(.90,.995,sunward);
+ if(falloff<=0.) return 0.;
+ vec3 right=normalize(vec3(-uSun.z,0.,uSun.x));
+ vec2 offset=vec2(dot(ray,right),dot(ray,cross(uSun,right)));
+ float spread=length(offset);
+ float fan=offset.x/max(.01,spread)+.025*sin(uTime*.04);
+ float bands=.45+.27*sin(13.*fan-.6)+.15*sin(29.*fan+.2)+.08*sin(69.*fan);
+ bands=max(0.,bands+.05*sin(95.*fan+uTime*.022));
+ return bands*smoothstep(.01,.086,offset.y)*falloff;
+}
 void main(){
  float depth=texture2D(uDepth,vUv).r;
  vec3 c=texture2D(uImage,vUv).rgb;
@@ -38,23 +49,36 @@ void main(){
  float optical=hazeDepth(delta,uCamera.y);
  vec3 ray=normalize(delta);
  float sunward=max(dot(ray,uSun),0.);
- vec3 haze=mix(vec3(.16,.26,.37),vec3(.55,.45,.38),pow(sunward,11.));
+ float beamDepth=1.;
  if(depth<1.) {
-   float range=min(distanceTo,7800.);
-   float shafts=0.;
-   for (int i=0; i<4; i++) {
-     vec3 samplePoint=uCamera+ray*(range*((float(i)+.5)/4.));
-     float mist=exp(-max(samplePoint.y,0.)/400.);
-     shafts+=sunlightAt(samplePoint,uSun,uTime)*mist;
-   }
+   float towardSun=pow(sunward,11.);
+   vec3 haze=uNight>.5
+      ?mix(vec3(.16,.26,.37),vec3(.55,.45,.38),towardSun)
+      :mix(vec3(.085,.175,.31),vec3(.34,.25,.248),towardSun);
    float air=1.-exp(-min(optical,1.8));
    c=mix(c,haze,air);
-   float scattered=(1.-exp(-shafts*.25*range*.00015))*(.18+.82*pow(sunward,5.));
-   c+=vec3(.57,.36,.19)*scattered*(1.-uNight);
+   beamDepth=air*(2.-air);
+   if (uNight<.5) {
+     float range=min(distanceTo,7800.);
+     float shafts=0., valleyFog=0.;
+     float thickness=78.+abs(ray.y)*range*.10;
+     for (int i=0; i<4; i++) {
+       vec3 samplePoint=uCamera+ray*(range*((float(i)+.5)/4.));
+       float curl=sin(dot(samplePoint.xz,vec2(.0026,-.0013))+uTime*.018);
+       float layer=(samplePoint.y-132.-56.*curl)/thickness;
+       float bank=exp(-layer*layer)*78./thickness;
+       valleyFog+=bank;
+       float mist=exp(-max(samplePoint.y,0.)/345.);
+       shafts+=sunlightAt(samplePoint,uSun,uTime)*(.83*mist+.58*bank);
+     }
+     c=mix(c,haze,1.-exp(-valleyFog*range*.000011));
+     float scattered=(1.-exp(-shafts*.25*range*.00015))*(.14+.86*pow(sunward,5.));
+     c+=vec3(.74,.347,.115)*scattered;
+   }
  }
+ if (uNight<.5) c+=vec3(.39,.20,.073)*beamDepth*sunbeams(ray,sunward);
  vec4 clouds=texture2D(uClouds,vUv);
- // The bow adds light without covering anything, so test its colour as well as coverage.
- if(max(clouds.a,max(clouds.r,max(clouds.g,clouds.b)))>.001){
+ if(any(greaterThan(clouds,vec4(.001)))){
  vec2 pixel=vUv*uCloudSize-.5,base=floor(pixel),f=fract(pixel);
  clouds=vec4(0.);float total=0.;
  for(int y=0;y<2;y++)for(int x=0;x<2;x++){
@@ -71,12 +95,21 @@ void main(){
    clouds.rgb=cloudLight*vec3(.35,.46,.66);
  }
  c=c*(1.-clouds.a)+clouds.rgb;
+ float luminance=dot(c,vec3(.21,.72,.07));
  if(uNight>.5){
-   float luminance=dot(c,vec3(.21,.72,.07));
    float warmth=smoothstep(.035,.25,c.r-c.b)*smoothstep(.01,.15,c.r-c.g);
    vec3 moonlit=mix(c,vec3(luminance),.13)*vec3(.12,.17,.27);
+   if(depth<1.) {
+     float altitude=uCamera.y+delta.y;
+     float alpine=smoothstep(380.,1470.,altitude);
+     float local=(1.-smoothstep(120.,490.,distanceTo))*smoothstep(.21,1.6,altitude);
+     moonlit+=(alpine*vec3(.055,.115,.165)+local*vec3(.14,.17,.19))*sqrt(max(c,vec3(0.)));
+   }
    c=moonlit+vec3(.028,.044,.071)*sqrt(max(luminance,0.))
        +warmth*c*vec3(.83,.60,.31);
+ } else {
+   vec3 tint=mix(vec3(.82,.95,1.),vec3(1.15,1.,.91),smoothstep(.04,.60,luminance));
+   c=max(vec3(0.),mix(vec3(luminance),c,1.13)*tint);
  }
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>

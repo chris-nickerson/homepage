@@ -44,14 +44,19 @@ export async function renderPreview(id: AircraftId) {
   sun.shadow.normalBias = 0.03;
   sun.shadow.intensity = 0.55;
   const aircraft = createAircraft(id);
-  // A turned propeller reads as a propeller; edge-on it disappears.
-  aircraft.propeller.rotation.z = 0.53;
+  if (aircraft.propeller) aircraft.propeller.rotation.z = 0.53;
   scene.add(fill, sun, aircraft.root);
 
   const half = (25 * HEIGHT) / WIDTH;
   const camera = new T.OrthographicCamera(-25, 25, half, -half, 0.1, 300);
   camera.position.set(34, 18, -52);
   camera.lookAt(0, -0.3, 0);
+  if (id === "kestrel") {
+    camera.translateX(-4);
+    camera.translateY(2.9);
+    camera.zoom = 1.15;
+    camera.updateProjectionMatrix();
+  }
   renderer.render(scene, camera);
   return renderer.domElement.toDataURL("image/webp", 0.9);
 }

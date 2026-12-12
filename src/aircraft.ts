@@ -1,11 +1,14 @@
 import * as T from "three";
 import { createAirframe, surface } from "./airframe";
 import { buildMonoplane } from "./monoplanes";
+import { buildKestrel } from "./kestrel";
 import { fleet, type AircraftId } from "./fleet";
 
 export function createAircraft(id: AircraftId) {
   const airframe = createAirframe(fleet[id].name);
+  if (id === "kestrel") return buildKestrel(airframe);
   airframe.addFloats();
+  airframe.addSprayBar();
   if (id !== "survey") return buildMonoplane(airframe, id);
   const {
     root,
@@ -146,29 +149,24 @@ export function createAircraft(id: AircraftId) {
     }
     rod([side * 0.7, -0.6, -3.1], [side * 0.87, -1.05, -2.4], 0.11, metal);
   }
-  wing(22, 3.3, 2.12, -1.1);
+  wing(22, 3.3, 2.12, -1.1, undefined, { braced: true, lightTips: true });
   wing(20.5, 3.05, -0.56, -0.35);
   for (const side of [-1, 1]) {
-    for (const z of [-2.1, 0.38]) {
-      const strut = rod(
-        [side * 7.55, -0.42, z + 0.48],
-        [side * 7.8, 2.23, z],
-        0.085,
-        petrol,
-      );
+    const struts = [-2.1, -0.58].map((z) => ({
+      lower: [side * 7.55, -0.42, z + 0.48],
+      upper: [side * 7.8, 2.23, z],
+    }));
+    for (const { lower, upper } of struts) {
+      const strut = rod(lower, upper, 0.085, petrol);
       strut.scale.z = 0.65;
-      for (const [x, y, zz] of [
-        [side * 7.55, -0.42, z + 0.48],
-        [side * 7.8, 2.23, z],
-      ])
-        ellipsoid(x, y, zz, 0.13, 0.05, 0.18, metal);
+      for (const [x, y, z] of [lower, upper])
+        ellipsoid(x, y, z, 0.13, 0.05, 0.18, metal);
     }
-    rod([side * 7.55, -0.42, -1.62], [side * 7.8, 2.23, 0.38], 0.017, metal);
-    rod([side * 7.55, -0.42, 0.86], [side * 7.8, 2.23, -2.1], 0.017, metal);
+    rod(struts[0].lower, struts[1].upper, 0.017, metal);
+    rod(struts[1].lower, struts[0].upper, 0.017, metal);
     rod([side * 0.65, 0.65, -2], [side * 1.7, 2.12, -2.05], 0.065, petrol);
     rod([side * 0.7, 0.72, -0.1], [side * 1.7, 2.12, 0.2], 0.065, petrol);
   }
-  // Elliptical tailplane and a swept, bevelled fin.
   wing(7.3, 1.65, 0.12, 5.05, cream);
   const finShape = new T.Shape();
   finShape.moveTo(-1.1, 0);
@@ -277,8 +275,11 @@ export function createAircraft(id: AircraftId) {
     belt.rotation.x = -0.32;
   }
   mesh(new T.BoxGeometry(0.14, 0.035, 0.11), metal, 0, 0.64, 1.14);
-  rod([0, 0.4, 0.68], [0, 0.83, 0.58], 0.024, metal);
-  ellipsoid(0, 0.85, 0.58, 0.075, 0.04, 0.035, black);
+  const stick = new T.Group();
+  stick.position.set(0, 0.4, 0.68);
+  root.add(stick);
+  stick.add(rod([0, 0, 0], [0, 0.43, -0.1], 0.024, metal));
+  ellipsoid(0, 0.45, -0.1, 0.075, 0.04, 0.035, black, stick);
   const instruments = document.createElement("canvas");
   instruments.width = 512;
   instruments.height = 256;
@@ -385,6 +386,12 @@ export function createAircraft(id: AircraftId) {
   windscreen.castShadow = false;
   tube(top, 0.019, metal);
   tube(base, 0.024, metal);
-  airframe.addPropeller(0, 0, -4.83);
-  return airframe.finish(elevator, [rudder]);
+  airframe.addPropeller(id, 0, 0, -4.83);
+  const plane = airframe.finish(elevator, [rudder], new T.Vector3(0, 0.795, 2));
+  const update: typeof plane.update = (dt, state) => {
+    plane.update(dt, state);
+    stick.rotation.z = -plane.motion.aileron;
+    stick.rotation.x = -plane.motion.elevator;
+  };
+  return { ...plane, update };
 }

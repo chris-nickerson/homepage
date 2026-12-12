@@ -1,6 +1,16 @@
 import * as T from "three";
 import { slopeNormalGLSL } from "./shaders";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import {
+  AirframeMotion,
+  PropellerMotion,
+  type AircraftState,
+} from "./aircraft-motion";
+import type { AircraftId } from "./fleet";
+import { navigationLights } from "./navigation-lights";
+
+export const AIRFRAME_SCALE = 2;
+export const NOZZLE_HEIGHT = -1.1;
 
 /** Smooth-shaded geometry from flat position and texture-coordinate arrays. */
 export function surface(
@@ -197,14 +207,59 @@ export function createAirframe(name: string) {
       #include <lights_fragment_begin>`,
     );
   };
-  const ailerons: T.Group[] = [];
-  // Closed airfoil rings, with a rounded outer planform and a thin trailing edge.
+  const motion = new AirframeMotion();
+  const controls: { hinge: T.Group; side: number }[] = [];
+  const flexible: T.Mesh[] = [];
+  const lights: { position: T.Vector3; y: number; bend: number }[] = [];
+  const bend = (braced: boolean) => (braced ? 0.058 : 0.16);
+
+  function wingtipLight(position: T.Vector3, braced?: boolean) {
+    lights.push({
+      position,
+      y: position.y,
+      bend: braced === undefined ? 0 : bend(braced),
+    });
+  }
+  function flexWing(part: T.Mesh, span: number, x: number, braced: boolean) {
+    const geometry = part.geometry;
+    const { position, normal } = geometry.attributes;
+    const delta = new T.BufferAttribute(
+      new Float32Array(position.count * 3),
+      3,
+    );
+    const tilt = new T.BufferAttribute(new Float32Array(position.count * 3), 3);
+    const half = span / 2;
+    const reach = half * (braced ? 0.28 : 0.65);
+    const tip = bend(braced);
+    for (let i = 0; i < position.count; i++) {
+      const station = position.getX(i) + x;
+      const t = Math.max(0, 1 - (half - Math.abs(station)) / reach);
+      delta.setY(i, tip * t * t);
+      tilt.setX(
+        i,
+        (-Math.sign(station) * 2 * tip * t * normal.getY(i)) / reach,
+      );
+    }
+    geometry.morphTargetsRelative = true;
+    geometry.morphAttributes.position = [delta];
+    geometry.morphAttributes.normal = [tilt];
+    part.updateMorphTargets();
+    flexible.push(part);
+  }
+
   function wing(
     span: number,
     chord: number,
     y: number,
     z: number,
     mat: T.Material = fabric,
+    {
+      braced,
+      flaps,
+      lightTips,
+    }: { braced: boolean; flaps?: [number, number]; lightTips?: boolean } = {
+      braced: true,
+    },
   ) {
     const pos: number[] = [],
       uv: number[] = [],
@@ -215,6 +270,10 @@ export function createAirframe(name: string) {
       const x = (i / nx - 0.5) * span,
         tip = T.MathUtils.smoothstep(Math.abs(x), span * 0.38, span * 0.5);
       const c = chord * Math.sqrt(Math.max(0.012, 1 - tip * tip));
+      const base = y + Math.abs(x) * 0.014;
+      const center = z + tip * 0.15;
+      if (lightTips && (i === 0 || i === nx))
+        wingtipLight(new T.Vector3(x, base, center), braced);
       for (let j = 0; j <= np; j++) {
         const a = (j / np) * Math.PI * 2,
           t = (1 - Math.cos(a)) * 0.5;
@@ -230,25 +289,34 @@ export function createAirframe(name: string) {
         const camber = 0.032 * c * Math.sin(Math.PI * t);
         pos.push(
           x,
-          y + Math.sign(Math.sin(a)) * thick + camber + Math.abs(x) * 0.014,
-          z + (t - 0.5) * c + tip * 0.15,
+          base + Math.sign(Math.sin(a)) * thick + camber,
+          center + (t - 0.5) * c,
         );
         uv.push(x, t);
       }
     }
-    const controls =
+    const panels =
       span > 10
         ? [
             { start: 9, end: 20, side: -1, indices: [] as number[] },
             { start: 52, end: 63, side: 1, indices: [] as number[] },
           ]
         : [];
+    if (flaps) {
+      const [start, end] = flaps;
+      panels.push(
+        { start, end, side: 0, indices: [] },
+        { start: nx - end, end: nx - start, side: 0, indices: [] },
+      );
+    }
+    const hinge = 13;
+    const depth = np - 2 * hinge;
     for (let i = 0; i < nx; i++)
       for (let j = 0; j < np; j++) {
         const a = i * (np + 1) + j,
           b = a + np + 1;
-        const control = controls.find(
-          (c) => i >= c.start && i < c.end && j >= 14 && j < 26,
+        const control = panels.find(
+          (c) => i >= c.start && i < c.end && j >= hinge && j < np - hinge,
         );
         (control ? control.indices : idx).push(a, a + 1, b, b, a + 1, b + 1);
       }
@@ -259,42 +327,50 @@ export function createAirframe(name: string) {
         else idx.push(a, a + j, a + j + 1);
       }
     const g = surface(pos, uv, idx);
-    for (const control of controls) {
-      // Both sides of the hinge are closed; the moving skin uses the exact airfoil samples.
+    for (const control of panels) {
       for (let i = control.start; i < control.end; i++) {
-        const a = i * (np + 1) + 14,
+        const a = i * (np + 1) + hinge,
           b = a + np + 1;
-        control.indices.push(a, b, a + 12, b, b + 12, a + 12);
-        idx.push(a, a + 12, b, b, a + 12, b + 12);
+        control.indices.push(a, b, a + depth, b, b + depth, a + depth);
+        idx.push(a, a + depth, b, b, a + depth, b + depth);
       }
       for (const i of [control.start, control.end]) {
-        const a = i * (np + 1) + 14;
-        for (let j = 1; j < 11; j++) {
+        const a = i * (np + 1) + hinge;
+        for (let j = 1; j < depth - 1; j++) {
           if (i === control.start) control.indices.push(a, a + j + 1, a + j);
           else control.indices.push(a, a + j, a + j + 1);
         }
       }
       const group = new T.Group();
       const centerX = ((control.start + control.end) / (2 * nx) - 0.5) * span;
-      const t = (1 - Math.cos((14 / np) * Math.PI * 2)) * 0.5;
+      const t = (1 - Math.cos((hinge / np) * Math.PI * 2)) * 0.5;
       group.position.set(
         centerX,
         y + Math.abs(centerX) * 0.014 + 0.032 * chord * Math.sin(Math.PI * t),
         z + (t - 0.5) * chord,
       );
-      group.userData.side = control.side;
+      group.name = control.side ? "Aileron" : "Flap";
       root.add(group);
-      const panel = surface(pos, uv, control.indices);
+      const first = control.start * (np + 1),
+        last = (control.end + 1) * (np + 1);
+      const panel = surface(
+        pos.slice(3 * first, 3 * last),
+        uv.slice(2 * first, 2 * last),
+        control.indices.map((i) => i - first),
+      );
       panel.translate(
         -group.position.x,
         -group.position.y,
         -group.position.z + 0.012,
       );
-      mesh(panel, mat, 0, 0, 0, group);
-      ailerons.push(group);
+      const moving = mesh(panel, mat, 0, 0, 0, group);
+      flexWing(moving, span, centerX, braced);
+      controls.push({ hinge: group, side: control.side });
     }
     g.setIndex(idx);
-    return mesh(g, mat);
+    const fixed = mesh(g, mat);
+    if (panels.length) flexWing(fixed, span, 0, braced);
+    return fixed;
   }
   function addFloats() {
     for (const side of [-1, 1]) {
@@ -412,32 +488,29 @@ export function createAirframe(name: string) {
         );
     }
   }
-  const propellers: T.Group[] = [];
-  const blurMaterial = new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: T.DoubleSide,
-    uniforms: { uBlur: { value: 0 } },
-    vertexShader:
-      "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader:
-      "varying vec2 vUv;uniform float uBlur;void main(){float r=length(vUv-.5)*2.;float band=smoothstep(.16,.32,r)*(1.-smoothstep(.88,1.,r));float grain=.7+.3*sin(r*90.);gl_FragColor=vec4(.66,.48,.29,band*grain*uBlur);}",
-  });
+  const propellers: {
+    hub: T.Group;
+    update: (dt: number, state: AircraftState) => void;
+  }[] = [];
   function addPropeller(
+    id: Exclude<AircraftId, "kestrel">,
     x: number,
     y: number,
     z: number,
     scale = 1,
     blades = 2,
-    bladeMaterial: T.Material = wood,
+    bladeMaterial: T.MeshStandardMaterial = wood,
     hubMaterial: T.Material = enamel,
   ) {
-    // Sculpted laminated timber blades; the radial veil represents exposure blur.
     const propeller = new T.Group();
     propeller.position.set(x, y, z);
     propeller.scale.setScalar(scale);
-    propellers.push(propeller);
     root.add(propeller);
+    const rotor = new T.Group();
+    propeller.add(rotor);
+    const paint = bladeMaterial.clone();
+    paint.onBeforeCompile = bladeMaterial.onBeforeCompile;
+    paint.transparent = true;
     const bladeShape = new T.Shape();
     bladeShape.moveTo(-0.13, 0.12);
     bladeShape.bezierCurveTo(-0.36, 0.7, -0.34, 1.65, -0.1, 2.35);
@@ -454,7 +527,7 @@ export function createAirframe(name: string) {
       curveSegments: 24,
     });
     for (let i = 0; i < blades; i++) {
-      const blade = mesh(bladeGeo, bladeMaterial, 0, 0, 0, propeller);
+      const blade = mesh(bladeGeo, paint, 0, 0, 0, rotor);
       blade.rotation.z = (i / blades) * Math.PI * 2;
       blade.rotation.y = 0.1;
     }
@@ -480,6 +553,44 @@ export function createAirframe(name: string) {
         propeller,
       );
     }
+    const blurMaterial = new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      forceSinglePass: true,
+      uniforms: {
+        shutter: { value: 0 },
+        opacity: { value: 0 },
+        spacing: { value: (Math.PI * 2) / blades },
+        paint: { value: paint.color },
+      },
+      vertexShader: `
+        varying vec2 p;
+        void main(){
+          p=uv*2.-1.;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 p;
+        uniform float shutter, opacity, spacing;
+        uniform vec3 paint;
+        void main(){
+          float r=length(p);
+          float bladeWidth=.16/max(.21,r);
+          float theta=atan(-p.x,p.y)+shutter*.5;
+          float angle=abs(mod(theta+spacing*.5,spacing)-spacing*.5);
+          float arc=1.-smoothstep(shutter*.5-bladeWidth,shutter*.5+bladeWidth,angle);
+          float density=bladeWidth / max(shutter,bladeWidth) * arc;
+          density=mix(density,bladeWidth / spacing,smoothstep(spacing*.72,spacing,shutter));
+          float edge=smoothstep(.1,.24,r)*(1.-smoothstep(.924,1.,r));
+          vec3 tint=mix(paint,vec3(1.,.78,.42),smoothstep(.86,.93,r));
+          gl_FragColor=vec4(tint,edge*opacity*min(.85,density));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+    });
     const disc = mesh(
       new T.CircleGeometry(2.48, 64),
       blurMaterial,
@@ -489,18 +600,38 @@ export function createAirframe(name: string) {
       propeller,
     );
     disc.castShadow = false;
+    disc.visible = false;
+    const motor = new PropellerMotion(id, Math.sign(x));
+    propellers.push({
+      hub: propeller,
+      update(dt, state) {
+        motor.update(dt, state);
+        propeller.rotation.z = motor.angle;
+        const blur = T.MathUtils.smoothstep(motor.speed, 8, 51);
+        rotor.visible = blur < 1;
+        paint.opacity = 1 - blur;
+        disc.visible = blur > 0;
+        blurMaterial.uniforms.opacity.value = blur;
+        blurMaterial.uniforms.shutter.value = motor.speed / 88;
+      },
+    });
   }
-  function finish(elevator: T.Group, rudders: T.Group[]) {
-    // The spray bar. Its nozzle tips, at y = -1.1 before the airframe doubles in size, sit at the
-    // height where WaterRelease starts its drops.
+  function addSprayBar() {
     rod([-5, -0.8, 1], [5, -0.8, 1], 0.055, metal);
-    for (let x = -5; x <= 5; x++) rod([x, -0.8, 1], [x, -1.1, 1], 0.055, brass);
-    // Stationary hardware is baked into one mesh per material.
+    for (let x = -5; x <= 5; x++)
+      rod([x, -0.8, 1], [x, NOZZLE_HEIGHT, 1], 0.055, brass);
+  }
+  function finish(elevator: T.Group, rudders: T.Group[], beacon?: T.Vector3) {
     const batches = new Map<T.Material, T.BufferGeometry[]>();
     for (const child of [...root.children]) {
       if (!(child instanceof T.Mesh)) continue;
       const material = child.material as T.Material;
-      if (material.transparent) continue;
+      if (
+        material.transparent ||
+        child.morphTargetInfluences ||
+        lights.some((light) => light.position === child.position)
+      )
+        continue;
       child.updateMatrix();
       const g = (
         child.geometry.index
@@ -517,45 +648,35 @@ export function createAirframe(name: string) {
       mesh(g, material);
       geometries.forEach((g) => g.dispose());
     }
-    root.scale.setScalar(2);
-    let propSpeed = 78;
-    function update(
-      dt: number,
-      state: {
-        bank: number;
-        pitch: number;
-        steer: number;
-        throttle: number;
-        onWater: boolean;
-      },
-    ) {
-      const rpm =
-        state.onWater && state.throttle < 0.01 ? 0 : 28 + state.throttle * 105;
-      propSpeed = T.MathUtils.damp(propSpeed, rpm, 3.5, dt);
-      for (const propeller of propellers)
-        propeller.rotation.z += dt * propSpeed;
-      blurMaterial.uniforms.uBlur.value = Math.min(0.12, propSpeed * 0.001);
-      ailerons.forEach((a) => {
-        const target =
-          -a.userData.side *
-          T.MathUtils.clamp(state.bank * 0.2 + state.steer * 0.08, -0.19, 0.19);
-        a.rotation.x = T.MathUtils.damp(a.rotation.x, target, 8, dt);
-      });
-      elevator.rotation.x = T.MathUtils.damp(
-        elevator.rotation.x,
-        -state.pitch * 0.6,
-        8,
-        dt,
-      );
-      for (const rudder of rudders)
-        rudder.rotation.y = T.MathUtils.damp(
-          rudder.rotation.y,
-          state.onWater ? state.steer * 0.28 : -state.bank * 0.12,
-          8,
-          dt,
-        );
+    root.scale.setScalar(AIRFRAME_SCALE);
+    const lamps =
+      beacon && lights.length === 2
+        ? navigationLights(
+            lights.map((light) => light.position),
+            beacon,
+          )
+        : null;
+    if (lamps) root.add(lamps);
+    function update(dt: number, state: AircraftState) {
+      motion.update(dt, state);
+      for (const propeller of propellers) propeller.update(dt, state);
+      for (const part of flexible) part.morphTargetInfluences![0] = motion.flex;
+      for (const light of lights)
+        light.position.y = light.y + light.bend * motion.flex;
+      if (lamps) {
+        lamps.visible = !!state.night;
+        lamps.material.uniforms.time.value = state.time ?? 0;
+      }
+      for (const { hinge, side } of controls) {
+        const angle = -side * motion.aileron;
+        hinge.rotation.x = side
+          ? Math.min(0, angle) + Math.max(0, angle) * 0.68
+          : motion.flap;
+      }
+      elevator.rotation.x = motion.elevator;
+      for (const rudder of rudders) rudder.rotation.y = motion.rudder;
     }
-    return { root, propeller: propellers[0], update };
+    return { root, propeller: propellers.at(0)?.hub, update, motion };
   }
   return {
     root,
@@ -564,7 +685,9 @@ export function createAirframe(name: string) {
     tube,
     ellipsoid,
     wing,
+    wingtipLight,
     addFloats,
+    addSprayBar,
     addPropeller,
     finish,
     enamel,

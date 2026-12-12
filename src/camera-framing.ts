@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Vector3 } from "three";
+import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { clamp, terrainHeight } from "./terrain";
 import type { Arrival } from "./arrival";
 import { places } from "./places";
@@ -13,7 +13,81 @@ export class CameraFraming {
   private readonly target = new Vector3();
   private readonly offset = new Vector3();
 
+  private readonly passEye = new Vector3();
+  private readonly passTrack = new Vector3();
+  private passEnd = -Infinity;
+  private bank = 0;
+  private field = 0;
+
   constructor(private readonly camera: PerspectiveCamera) {}
+
+  get passing() {
+    return Number.isFinite(this.passEnd);
+  }
+  stopPass() {
+    this.passEnd = -Infinity;
+  }
+
+  beginPass(position: Vector3, velocity: Vector3, time: number, bank: number) {
+    const speed = velocity.length();
+    const approach = clamp(speed * 2.1, 88, 195);
+    const side = bank < 0 ? -1 : 1;
+    const distance = this.standoff();
+    const track = this.passTrack.copy(velocity).normalize();
+    this.passEye.copy(position).addScaledVector(track, approach);
+    this.passEye.x -= side * track.z * distance;
+    this.passEye.z += side * track.x * distance;
+    this.passEye.y = Math.max(
+      this.passEye.y - 11,
+      terrainHeight(this.passEye.x, this.passEye.z) + 38,
+      16,
+    );
+    this.passEnd = time + (approach * 2.1) / Math.max(25, speed);
+  }
+  private standoff() {
+    return clamp(57 / this.camera.aspect, 66, 155);
+  }
+
+  pass(position: Vector3, time: number, height: number) {
+    if (!this.passing) return false;
+    const distance = this.passEye.distanceTo(position);
+    if (time >= this.passEnd || distance < this.standoff() * 0.78) {
+      this.stopPass();
+      return false;
+    }
+    this.eye.copy(this.passEye);
+    this.aim
+      .copy(position)
+      .addScaledVector(
+        this.passTrack,
+        Math.min(12, distance * (this.camera.aspect < 0.8 ? 0.02 : 0.083)),
+      );
+    this.apply(1);
+    if (this.camera.aspect < 0.8)
+      this.camera.rotateX(height < 690 ? -0.15 : -0.057);
+    return true;
+  }
+
+  lens(
+    width: number,
+    dt: number,
+    speed: number,
+    bank: number,
+    active: number,
+    instant: boolean,
+  ) {
+    const extra = this.passing
+      ? -6
+      : active * MathUtils.smoothstep(speed, 45, 155) * 7.5;
+    const tilt = this.passing ? 0 : bank * active * 0.16;
+    this.bank = instant ? tilt : MathUtils.damp(this.bank, tilt, 4, dt);
+    this.field = instant ? extra : MathUtils.damp(this.field, extra, 3.5, dt);
+    const fov = (width < 600 ? 62 : 49) + this.field;
+    if (Math.abs(this.camera.fov - fov) > 0.001) {
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+    }
+  }
 
   arrival(
     position: Vector3,
@@ -65,6 +139,9 @@ export class CameraFraming {
       surfaceMix,
       mapMix,
       rainRunActive,
+      jet = false,
+      climb = 0,
+      flowerView = 0,
       width,
       height,
       ease,
@@ -75,6 +152,9 @@ export class CameraFraming {
       surfaceMix: number;
       mapMix: number;
       rainRunActive: boolean;
+      jet?: boolean;
+      climb?: number;
+      flowerView?: number;
       width: number;
       height: number;
       ease: number;
@@ -83,12 +163,48 @@ export class CameraFraming {
     const { eye, aim, offset } = this;
     const portrait = this.camera.aspect < 0.8;
     const scenic = !portrait && height >= 700 && assisted && !rainRunActive;
-    if (scenic) eye.set(-46, 15 + tilt * 120, 110);
-    else
+    if (rainRunActive && height <= 500 && !portrait) {
+      eye.set(-106, 156 + tilt * 120, 230);
+      aim.set(0, -161, -180);
+    } else if (jet && !rainRunActive) {
+      if (portrait) {
+        eye.set(-9, 31 + tilt * 110, 158);
+        aim.set(7, height < 700 ? -100 : assisted ? -72 : -45, -160);
+      } else if (assisted) {
+        eye.set(-35, 15 + tilt * 110, 94);
+        aim.set(22, 24, -174);
+      } else {
+        eye.set(-21, 18 + tilt * 110, 90);
+        aim.set(36, -9, -150);
+      }
+    } else if (scenic) {
+      eye.set(-46, 15 + tilt * 120, 110);
+      aim.set(15, 28, -180);
+    } else {
       eye.set(
         portrait ? -12 : -66,
         (rainRunActive ? 100 : 34) + tilt * 120,
         portrait ? (rainRunActive ? 220 : 180) : rainRunActive ? 150 : 120,
+      );
+      aim.set(
+        portrait && !rainRunActive ? -12 * (1 - surfaceMix) : 0,
+        rainRunActive ? -80 : portrait ? (height < 700 ? -110 : -45) : 10,
+        -180,
+      );
+    }
+    if (!assisted && !rainRunActive) {
+      const lift = clamp(climb * 0.65, -21, 22);
+      eye.y -= lift * 0.51;
+      aim.y += lift;
+    }
+    if (flowerView > 0)
+      this.frameFlowers(
+        position,
+        portrait,
+        !!assisted,
+        rainRunActive,
+        tilt,
+        flowerView,
       );
     eye.lerp(
       offset.set(portrait ? -10 : -52, 38 + tilt * 100, portrait ? 185 : 125),
@@ -96,13 +212,6 @@ export class CameraFraming {
     );
     eye.applyAxisAngle(vertical, -heading).add(position);
     eye.y = Math.max(eye.y, terrainHeight(eye.x, eye.z) + 25);
-    if (scenic) aim.set(15, 28, -180);
-    else
-      aim.set(
-        portrait && !rainRunActive ? -12 * (1 - surfaceMix) : 0,
-        rainRunActive ? -80 : portrait ? (height < 700 ? -110 : -45) : 10,
-        -180,
-      );
     aim.lerp(
       offset.set(0, 6, -35),
       Math.max(surfaceMix, clamp((tilt - 0.12) / 0.35, 0, 1)),
@@ -117,9 +226,46 @@ export class CameraFraming {
     this.apply(ease);
   }
 
+  private frameFlowers(
+    position: Vector3,
+    portrait: boolean,
+    assisted: boolean,
+    run: boolean,
+    tilt: number,
+    mix: number,
+  ) {
+    const { eye, aim, offset } = this;
+    const clearance = Math.max(
+      0,
+      position.y - Math.max(0, terrainHeight(position.x, position.z)),
+    );
+    const altitude = Math.min(600, clearance);
+    const x = portrait ? -20 : -136 - altitude * 0.12;
+    const y = 31 + altitude * 0.63 + tilt * 120 + (run ? 66 : 0);
+    const z = (portrait ? (run ? 332 : 155) : 40) + altitude * 0.22;
+    eye.lerp(offset.set(x, y, z), mix);
+    const radius = Math.hypot(x, z);
+    const distance = offset.length();
+    const dropAngle = portrait ? (run ? 0.12 : 0.235) : 0.255;
+    const down = Math.min(1.46, Math.atan2(y, radius) + dropAngle);
+    const forward = 1 - (Math.cos(down) * distance) / radius;
+    const space = clamp((this.camera.aspect - 0.8) / 0.55, 0, 1);
+    const right =
+      ((assisted ? -0.02 : run ? 0.03 : 0.19) * space * distance) / radius;
+    aim.lerp(
+      offset.set(
+        x * forward + z * right,
+        y - Math.sin(down) * distance,
+        z * forward - x * right,
+      ),
+      mix,
+    );
+  }
+
   private apply(ease: number) {
     this.camera.position.lerp(this.eye, ease);
     this.target.lerp(this.aim, ease);
     this.camera.lookAt(this.target);
+    this.camera.rotateZ(this.bank);
   }
 }

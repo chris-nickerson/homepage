@@ -2,15 +2,16 @@ import * as T from "three";
 import { surface, type Airframe } from "./airframe";
 
 type Point = [number, number, number];
-type Station = [
+export type Station = [
   z: number,
   halfWidth: number,
   halfHeight: number,
   centerY: number,
 ];
 
-/** A loft through transverse body stations. The paint coordinates follow the skin. */
-function hullGeometry(stations: Station[], fullness: number) {
+/** Lofts the body through transverse sections. UVs give longitudinal position and
+ * height relative to the section centre, from −1 at the belly to 1 at the crown. */
+export function hullGeometry(stations: Station[], fullness: number) {
   const positions: number[] = [],
     uv: number[] = [],
     indices: number[] = [];
@@ -224,24 +225,30 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
     marking,
   );
   wingPaint.color.setHex(twin ? 0x225b85 : 0xe9dfc9);
-  wing(twin ? 21.6 : 21, twin ? 3.38 : 2.88, wingY, wingZ, wingPaint);
+  wing(twin ? 21.6 : 21, twin ? 3.38 : 2.88, wingY, wingZ, wingPaint, {
+    braced: !twin,
+    flaps: twin ? [28, 32] : [21, 29],
+  });
   for (const side of [-1, 1]) {
     const tip = side * (twin ? 10.71 : 10.42);
-    ellipsoid(
-      tip,
-      wingY + 0.16,
-      wingZ,
-      0.12,
-      0.085,
-      0.16,
-      new T.MeshStandardMaterial({
-        color: side < 0 ? 0xca422a : 0x25855c,
-        emissive: side < 0 ? 0x641008 : 0x08452c,
-      }),
+    a.wingtipLight(
+      ellipsoid(
+        tip,
+        wingY + 0.16,
+        wingZ,
+        0.12,
+        0.085,
+        0.16,
+        new T.MeshStandardMaterial({
+          color: side < 0 ? 0xca422a : 0x25855c,
+          emissive: side < 0 ? 0x641008 : 0x08452c,
+        }),
+      ).position,
+      !twin,
     );
     rod([side * 0.8, -0.48, 0.7], [side * 3.95, -0.8, 1], 0.038, metal);
     if (!twin) {
-      for (const z of [-1.48, 0.25])
+      for (const z of [-1.48, -0.18])
         rod(
           [side * 0.88, -0.57, 0.12],
           [side * 6.55, wingY + 0.08, z],
@@ -332,6 +339,7 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
       );
     }
     a.addPropeller(
+      id,
       x,
       y,
       front - 0.19,
@@ -352,7 +360,6 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
   root.add(elevator);
   ellipsoid(0, 0, 0.12, twin ? 3.52 : 2.94, 0.069, 0.35, enamel, elevator);
   const rudders: T.Group[] = [];
-  // Separate fixed fins, contrasting crowns and hinged rudders.
   function finPiece(points: number[][], x: number, mat: T.Material) {
     const shape = new T.Shape(points.map(([z, y]) => new T.Vector2(z, y)));
     const g = new T.ExtrudeGeometry(shape, {
@@ -411,5 +418,5 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
     mesh(g, twin ? metal : cream, 0.039, 0, 0.075, rudder);
     rudders.push(rudder);
   }
-  return a.finish(elevator, rudders);
+  return a.finish(elevator, rudders, new T.Vector3(0, twin ? 0.81 : 0.83, 3));
 }

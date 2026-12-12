@@ -1,6 +1,6 @@
 import * as T from "three";
 import { buoyancy } from "./float-contact";
-import { clamp } from "./terrain";
+import { clamp, smoothstep } from "./terrain";
 import type { Flight } from "./flight";
 import { places, type PlaceId } from "./places";
 
@@ -13,20 +13,12 @@ export class Arrival {
   constructor(id: PlaceId, flight: Flight) {
     this.place = id;
     this.target = places[id].berth.clone();
-    flight.onWater = false;
+    flight.reset();
     flight.throttle = 0.35;
-    flight.takingOff = false;
-    flight.assisted = true;
-    flight.heading = 0;
-    flight.bank = 0;
-    flight.pitch = 0;
-    flight.quaternion.identity();
-    flight.position
-      .copy(this.target)
-      // Begin on short final: keep the flare, skip the long transit.
-      .add(new T.Vector3(0, 15, 190));
+    flight.power = flight.throttle;
+    flight.position.copy(this.target).add(new T.Vector3(0, 15, 190));
     flight.velocity.set(0, -3, -30);
-    flight.speed = flight.velocity.length();
+    flight.airspeed = flight.speed = flight.velocity.length();
   }
   step(dt: number, f: Flight) {
     this.elapsed += dt;
@@ -38,7 +30,6 @@ export class Arrival {
         airspeed = Math.max(1, -f.velocity.z);
       const glideY = this.target.y + Math.max(0, remaining - 100) * 0.115;
       const desiredVY = clamp((glideY - f.position.y) * 0.75, -7.5, 2);
-      // Closed-loop thrust/trim guidance, with acceleration-limited flare near the surface.
       f.velocity.z += clamp(-(desiredSpeed - airspeed) * 1.6, -3, 3) * dt;
       f.velocity.y += clamp((desiredVY - f.velocity.y) * 2.0, -2.0, 2.5) * dt;
       f.velocity.x +=
@@ -47,18 +38,33 @@ export class Arrival {
           -4,
           4,
         ) * dt;
-      f.pitch =
-        remaining < 155
-          ? Math.max(0.04, -f.velocity.y * 0.012)
-          : Math.atan2(f.velocity.y, airspeed);
+      const flare = 1 - smoothstep(0.6, 11, f.position.y - this.target.y);
+      const glide = Math.atan2(f.velocity.y, airspeed);
+      f.pitch = T.MathUtils.damp(
+        f.pitch,
+        glide + 0.08 + flare * 0.022,
+        3.8,
+        dt,
+      );
+      f.heading = T.MathUtils.damp(
+        f.heading,
+        Math.atan2(-f.wind.x, airspeed) * (1 - flare),
+        3,
+        dt,
+      );
+      f.controls.pitch = flare * 0.5;
+      f.throttle = 0.35 * (1 - flare);
       f.position.addScaledVector(f.velocity, dt);
       if (f.position.y <= this.target.y + 0.6 && remaining < 150) {
         this.stage = "water";
         f.onWater = true;
         f.throttle = 0;
+        f.touchdownSink = Math.max(0, -f.velocity.y);
         f.velocity.y = Math.max(-2, f.velocity.y);
       }
     } else {
+      f.heading = T.MathUtils.damp(f.heading, 0, 2, dt);
+      f.controls.pitch = T.MathUtils.damp(f.controls.pitch, 0, 2, dt);
       buoyancy(f.position, f.velocity, this.elapsed, dt, f.exposure);
       const goalZ = this.target.z;
       const desiredSpeed = -clamp((f.position.z - goalZ) * 0.13, -2, 5);
@@ -71,7 +77,9 @@ export class Arrival {
       if (Math.abs(f.position.z - goalZ) < 2 && Math.abs(f.velocity.z) < 0.5)
         this.stage = "moored";
     }
+    f.spool(dt, f.throttle);
+    f.airspeed = f.velocity.distanceTo(f.wind);
     f.speed = f.velocity.length();
-    f.quaternion.setFromEuler(new T.Euler(f.pitch, 0, 0, "YXZ"));
+    f.quaternion.setFromEuler(new T.Euler(f.pitch, -f.heading, 0, "YXZ"));
   }
 }

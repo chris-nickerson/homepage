@@ -17,38 +17,60 @@ float curtainNoise(float x) {
   float i=floor(x), f=fract(x);
   return mix(starHash(vec2(i,19.)),starHash(vec2(i+1.,19.)),f*f*(3.-2.*f));
 }
+vec3 starlight(vec3 d, float time) {
+  vec2 stereographic=d.xz/(1.+max(d.y,0.));
+  vec2 field=250.*stereographic;
+  vec2 cell=floor(field);
+  float seed=starHash(cell);
+  float magnitude=smoothstep(.89,1.,seed);
+  vec2 offset=.21+.58*vec2(starHash(cell+12.),starHash(cell+43.));
+  vec2 delta=fract(field)-offset;
+  float dist2=dot(delta,delta);
+  float size=.034+.093*pow(magnitude,12.);
+  vec2 pixel=dFdx(field);
+  float variance=size*size+.24*dot(pixel,pixel);
+  float star=exp(-dist2/variance)*size*size/variance;
+  float halo=.084*exp(-dist2*16.)*smoothstep(.985,1.,seed);
+  float pulse=.88+.12*sin(2.6*time+6350.*seed);
+  vec3 tint=mix(vec3(.58,.86,1.),vec3(1.32,1.,.83),offset.x);
+  return tint*(star*3.2+halo)*magnitude*pulse;
+}
+vec3 aurora(float az,float el,float drift,float layer) {
+  float phase=az+layer*1.75+drift*.16;
+  float fold=phase+.11*sin(5.*phase+drift)+.025*sin(15.*phase-drift);
+  float hem=.204+.097*layer+.076*sin(4.6*fold-.55)
+           +.033*sin(12.*fold+drift)+.016*sin(32.*fold-drift*.5);
+  float h=el-hem;
+  float stream=phase+h*(.14+.18*sin(5.*fold))+.035*sin(7.*fold-el*4.);
+  float strands=.38+.37*curtainNoise(stream*91.+drift)
+                       +.25*curtainNoise(stream*337.-drift);
+  float folds=curtainNoise(17.*fold+drift*.26);
+  float width=.055+.14*folds;
+  float sheet=smoothstep(-.021,.017,h)*exp(-max(h,0.)/width);
+  float rim=exp(-abs(h)*68.);
+  vec3 glow=mix(vec3(.065,3.08,.90),vec3(1.16,.28,1.8),
+                smoothstep(.005,.16,h+layer*.048));
+  return (glow*sheet+vec3(.47,1.15,.70)*rim)*strands*(.35+1.26*folds);
+}
 vec3 nightRadiance(vec3 d, float time, vec3 cloud, float ready) {
   float az=atan(d.x,-d.z), el=asin(clamp(d.y,-1.,1.));
   float cloudValue=dot(cloud,vec3(.21,.72,.07));
   float opening=mix(.87,1.-.75*smoothstep(.05,.58,cloudValue),ready);
   vec3 sky=mix(vec3(.058,.10,.14),vec3(.006,.011,.037),smoothstep(-.03,.48,el));
   sky+=vec3(.10,.125,.17)*sqrt(cloudValue)*ready;
-  vec2 field=vec2(az,el)*135.;
-  vec2 cell=floor(field);
-  float seed=starHash(cell);
-  vec2 offset=.17+.66*vec2(starHash(cell+12.),starHash(cell+43.));
-  float size=mix(.05,.19,seed);
-  float aa=max(.018,max(fwidth(field.x),fwidth(field.y))*.55);
-  float star=1.-smoothstep(size-aa,size+aa,length(fract(field)-offset));
-  sky+=vec3(.60,.78,.99)*star*smoothstep(.91,.985,seed)*opening*smoothstep(.015,.15,el);
-  float drift=time*.008;
-  float fold=az+.15*sin(az*4.2+drift);
-  float hem=.19+.065*sin(fold*4.7-.55)+.035*sin(fold*11.1+drift*.35);
-  float height=el-hem;
-  float stream=fold + height*(.11+.12*sin(fold*7.)) + .023*sin(fold*9.-el*5.);
-  float strands=.16+.50*curtainNoise(stream*86.+drift)+.34*curtainNoise(stream*247.-drift);
-  float plume=.047+.12*curtainNoise(fold*9.+4.);
-  float sheet=smoothstep(-.020,.013,height)*exp(-max(height,0.)/plume);
-  float upperHem=.365+.065*sin(az*5.+.5+drift*.2);
-  float second=el-upperHem;
-  float veil=smoothstep(-.025,.016,second)*exp(-max(second,0.)/.058);
-  float north=smoothstep(.10,.95,-d.z);
-  vec3 airglow=mix(vec3(.075,1.65,.73),vec3(.67,.20,.65),smoothstep(.025,.14,height));
-  sky+=(airglow*sheet+vec3(.17,.45,.40)*veil)*strands*north*opening;
+  sky+=starlight(d,time)*opening*smoothstep(.015,.15,el);
+  float north=smoothstep(.12,.80,-d.z);
+  if(north>0.) {
+    vec3 light=aurora(az,el,time*.036,0.)+.54*aurora(az,el,-time*.023,1.);
+    sky+=light*north*opening;
+  }
   float radius=length(d-uMoon);
-  float disc=1.-smoothstep(.0105,.0118,radius);
-  float lit=smoothstep(-.009,.001,dot(d-uMoon,normalize(vec3(.74,.65,.14))));
-  sky+=vec3(1.18,1.12,1.)*(disc*(.35+2.8*lit)+.24*exp(-radius*36.))*opening;
+  float disc=1.-smoothstep(.013,.0145,radius);
+  vec3 normal=(d-uMoon)/.014;
+  normal-=uMoon*sqrt(max(0.,1.-dot(normal,normal)));
+  float lit=smoothstep(-.06,.44,dot(normal,normalize(vec3(.74,.54,.52))));
+  sky=mix(sky,vec3(1.18,1.12,1.)*(.24+3.25*lit)*opening,disc);
+  sky+=vec3(.66,.84,1.)*(.87*exp(-radius*56.)+.21*exp(-radius*11.))*opening;
   return sky;
 }
 `;
@@ -118,11 +140,18 @@ void main() {
    float rim = pow(towardSun, 18.);
    vec3 horizon = mix(vec3(.42,.49,.56), vec3(1.02,.58,.29), rim);
    vec3 fallback = mix(horizon, vec3(.071,.16,.25), smoothstep(.0, .7, d.y));
-   col = mix(fallback, deck * 1.37 + vec3(.024,.034,.051), uSkyReady);
+   vec3 twilight=mix(vec3(.76,.99,1.22),vec3(1.34,.98,.81),smoothstep(.09,.48,deck.r));
+   col = mix(fallback, deck * twilight * 1.33 + vec3(.018,.026,.051), uSkyReady);
    col = mix(col, vec3(.14,.24,.32), smoothstep(.86,1.,d.y));
    float discDistance = length(d - uSun);
    float solarDisc = 1. - smoothstep(.007, .009, discDistance);
-   col += vec3(1.,.68,.30) * (solarDisc*7. + 1.55*exp(-discDistance*65.) + .40*exp(-discDistance*15.) + .10*rim);
+   float glare = 2.30*exp(-discDistance*43.) + .46*exp(-discDistance*15.) + .10*rim;
+   if(discDistance>.007&&discDistance<.095) {
+     float angle=atan(bearing.x,d.y-uSun.y);
+     float star=pow(abs(cos(5.*angle+.74)),64.);
+     glare+=star*(1.-smoothstep(.007,.095,discDistance))*.29;
+   }
+   col += vec3(1.,.66,.26) * (solarDisc*7.+glare);
    col = mix(horizon, col, smoothstep(-.095,.018,d.y));
  }
  gl_FragColor=vec4(col,1.);
@@ -207,7 +236,7 @@ void main() {
   vec4 bendClip = uTextureMatrix * vec4(bendRay,0.);
   vec2 offset = (bendClip.xy - uv*bendClip.w) /
                 max(.25,vReflect.w/distanceToEye + bendClip.w);
-  float bend = mix(.46,.86,smoothstep(2.,38.,depth));
+  float bend = mix(.20,.33,smoothstep(2.,38.,depth));
   uv += offset * bend;
   float rough = (.0025 + .022*smoothstep(.8,34.,footprint)) * energy;
   vec2 blur = vec2(rough*.72,rough);
@@ -243,23 +272,25 @@ void main() {
   float illumination = getShadowMask();
   if (uNight < .5) illumination *= (1.-land.r)*(.28+.72*sunlightAt(vWorld,uSun,uTime));
   float silt = noise2(p*.0016 + fetch*1.25);
-  vec3 basin = mix(vec3(.005,.046,.069),vec3(.014,.114,.118),silt);
-  vec3 gravel = mix(vec3(.025,.22,.157),vec3(.125,.41,.25),fetch);
+  vec3 basin = mix(vec3(.002,.024,.069),vec3(.004,.178,.173),silt);
+  vec3 gravel = mix(vec3(.015,.285,.25),vec3(.092,.54,.39),fetch);
   vec3 base = mix(basin,gravel,shelf)*(mix(.51,1.,illumination));
   float bedLight = exp(-.20*depth/max(.48,view.y));
-  float fold = 11.*(ripple.x + .27*chop.y);
-  float caustic = exp(-fold*fold)*smoothstep(-.09,.23,ripple.y-.4*chop.x);
-  base += vec3(.13,.20,.12)*caustic*bedLight*illumination*(1.-smoothstep(1.,4.,footprint));
+  vec2 fold = 13.*(ripple + .34*chop.yx);
+  float caustic = exp(-min(fold.x*fold.x,fold.y*fold.y))*smoothstep(-.09,.23,swell.y-.4*chop.x);
+  base += vec3(.15,.34,.25)*caustic*bedLight*illumination*(1.-smoothstep(1.,4.,footprint));
   vec3 col = mix(base,reflected,fresnel*uReflectReady);
   float skyScatter = energy * (.12+.18*gust) * (1.-.4*fresnel);
-  col = mix(col,vec3(.115,.25,.28)*mix(.53,1.,illumination),skyScatter);
+  col = mix(col,vec3(.065,.26,.32)*mix(.53,1.,illumination),skyScatter);
+  col *= 1.-.45*exp(-depth*.24)*(1.-illumination);
 
   vec3 keyLight = uNight > .5 ? uMoon : uSun;
   vec3 halfV = normalize(view+keyLight);
   float spread = .0011 + .0032*energy + .004*smoothstep(.5,18.,footprint);
   float slopeError = (1.-max(0.,dot(halfV,normal)))/spread;
-  vec3 glint = mix(vec3(2.12,1.67,1.02),vec3(.70,.89,1.12),uNight);
-  col += glint*exp(-2.*slopeError)*illumination;
+  vec3 glint = mix(vec3(3.1,1.84,.76),vec3(1.,1.43,1.84),uNight);
+  float sparkle=exp(-18.*slopeError)*smoothstep(.04,.29,abs(ripple.y-chop.x));
+  col += glint*(.76*exp(-2.*slopeError)+4.8*sparkle)*illumination;
 
   #if NUM_SPOT_LIGHTS > 0
     vec3 eyePoint = (viewMatrix*vec4(vWorld,1.)).xyz;
@@ -280,14 +311,23 @@ void main() {
     #pragma unroll_loop_end
   #endif
 
-  vec2 delta = p-uWake.xy;
-  float cs = cos(uWakeHeading), sn = sin(uWakeHeading);
-  vec2 wake = vec2(dot(delta,vec2(cs,sn)),dot(delta,vec2(-sn,cs)));
-  float behind = smoothstep(0.,8.,wake.y)*(1.-smoothstep(18.,110.,wake.y));
-  float wakeLine = exp(-abs(abs(wake.x)-wake.y*.34)*.55);
-  float wakeFoam = (.3+.7*pow(.5+.5*sin(wake.y*.83+sin(wake.y*.19)*1.7-uTime*4.),2.))
-                 * (.65+.35*sin(wake.x*.8+uTime));
-  col += vec3(.22,.29,.27)*wakeLine*behind*wakeFoam*uWake.w*smoothstep(.35,12.,uWake.z);
+  float wakeStrength = uWake.w*smoothstep(.35,12.,uWake.z);
+  if (wakeStrength>0.) {
+    vec2 delta = p-uWake.xy;
+    float cs = cos(uWakeHeading), sn = sin(uWakeHeading);
+    vec2 wake = vec2(dot(delta,vec2(cs,sn)),dot(delta,vec2(-sn,cs)));
+    float behind = smoothstep(0.,8.,wake.y)*(1.-smoothstep(18.,110.,wake.y));
+    float churn = behind*wakeStrength;
+    float crest = abs(abs(wake.x)-4.3-wake.y*.31+2.*swell.x+3.*chop.y);
+    float flecks = smoothstep(.08,.35,ripple.x+.7*chop.x);
+    float foam = (.3+.7*pow(.5+.5*sin(wake.y*.83+sin(wake.y*.19)*1.7-uTime*4.),2.))
+               * (.65+.35*sin(wake.x*.8+uTime));
+    col += vec3(.22,.29,.27)*exp(-crest*.55)*churn*(foam+.85*flecks);
+    if (uNight>.5) {
+      float glow = exp(-crest*.28)*(.21+foam*.6+flecks*1.8);
+      col += vec3(.035,1.28,1.4)*glow*churn;
+    }
+  }
 
   col = mix(col,vec3(.30,.46,.57),1.-exp(-distanceToEye*.000035));
   gl_FragColor=vec4(col,1.);
