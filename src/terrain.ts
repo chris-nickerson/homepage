@@ -111,10 +111,11 @@ export function terrainMeshHeight(
   z: number,
   segments: number,
   heightAt: (index: number) => number,
+  size = WORLD_SIZE,
 ) {
-  const step = WORLD_SIZE / segments;
-  const u = clamp((x + WORLD_SIZE / 2) / step, 0, segments - 0.000001);
-  const v = clamp((z + WORLD_SIZE / 2) / step, 0, segments - 0.000001);
+  const step = size / segments;
+  const u = clamp((x + size / 2) / step, 0, segments - 0.000001);
+  const v = clamp((z + size / 2) / step, 0, segments - 0.000001);
   const ix = Math.floor(u),
     iz = Math.floor(v),
     fx = u - ix,

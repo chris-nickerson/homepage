@@ -1,26 +1,40 @@
-import { Vector3, Quaternion, Euler } from "three";
+import { Vector3, Quaternion, Euler, MathUtils } from "three";
 import type { ValleyWind } from "./valley-wind";
 import { FLOAT_HEIGHT, buoyancy } from "./float-contact";
-import { clamp, riverCenter, terrainHeight } from "./terrain";
+import { clamp, riverCenter, terrainHeight, smoothstep } from "./terrain";
+import type { AircraftId } from "./fleet";
+import {
+  Controls,
+  GRAVITY,
+  densityRatio,
+  dragPerMass,
+  performanceByType,
+  pressurePerMass,
+  thrustPerMass,
+} from "./aerodynamics";
 export interface FlightInput {
   roll: number;
   pitch: number;
   throttle: number;
 }
-const UP = new Vector3(0, 1, 0);
+const SIDE = new Vector3(1, 0, 0);
 /** Above this power the floats plane. `setThrottle` below it abandons a takeoff run. */
 const PLANING_POWER = 0.7;
-// Sea level is height 0, so terrain below it measures water depth.
 const LANDING_DEPTH = 0.7;
 const TAXI_DEPTH = 0.4;
 export class Flight {
   position = new Vector3(-900, 1080, 3400);
+  /** World velocity in m/s, including wind drift. */
   velocity = new Vector3(0, 0, -53);
   quaternion = new Quaternion();
   heading = 0;
   bank = 0;
   pitch = 0;
   speed = 53;
+  airspeed = 53;
+  power = 0.65;
+  readonly controls = new Controls();
+  private id: AircraftId = "survey";
   throttle = 0.65;
   elapsed = 0;
   onWater = false;
@@ -30,6 +44,8 @@ export class Flight {
   takingOff = false;
   shoreBlocked = false;
   private takeoffTrim = 0;
+  private liftoffRemaining = 0;
+  private approach = false;
   private routeIndex = -1;
   private route = Array.from({ length: 240 }, (_, i) => {
     const t = (i / 240) * Math.PI * 2,
@@ -37,8 +53,10 @@ export class Flight {
     return new Vector3(riverCenter(z) - 850 - Math.sin(t) * 450, 0, z);
   });
   assisted = true;
+
   wind = new Vector3();
-  private forward = new Vector3();
+  private air = new Vector3();
+  private incidence = new Quaternion();
   private lift = new Vector3();
   private force = new Vector3();
   private euler = new Euler(0, 0, 0, "YXZ");
@@ -47,29 +65,79 @@ export class Flight {
   risingAir = 0;
   private inletStart?: number;
   private inletAltitude = 108;
+  get loadFactor() {
+    return this.controls.load;
+  }
+  get stall() {
+    return this.controls.stall;
+  }
+  get onApproach() {
+    return this.approach;
+  }
+  get aircraftId() {
+    return this.id;
+  }
+  set aircraftId(value: AircraftId) {
+    if (value === this.id) return;
+    this.id = value;
+    this.trimLift();
+  }
+  get jet() {
+    return this.id === "kestrel";
+  }
+  private get type() {
+    return performanceByType[this.id];
+  }
+  private trimLift() {
+    const pressure = pressurePerMass(
+      this.type,
+      densityRatio(this.position.y),
+      Math.max(1, this.airspeed),
+    );
+    this.controls.lift = Math.min(
+      this.type.maxLift,
+      (GRAVITY * this.loadFactor) / pressure,
+    );
+  }
+  constructor() {
+    this.trimLift();
+  }
+
   enterInlet(start = [30, 108, 2750]) {
     this.reset();
     this.position.set(start[0], start[1], start[2]);
+    this.sampleWind();
+    this.velocity.add(this.wind);
+    this.speed = this.velocity.length();
+    this.trimLift();
     this.inletAltitude = start[1];
     this.inletStart = this.elapsed;
   }
   enterManualApproach(berth: Vector3, shoreX: number) {
     this.reset();
     this.assisted = false;
+    this.approach = true;
     this.throttle = 0.42;
     const offshoreOffsetX = Math.sign(berth.x - shoreX) * 130;
     this.position.set(berth.x + offshoreOffsetX, berth.y + 78, berth.z + 710);
     this.velocity.set(0, -3, -40);
-    this.speed = 40;
-    this.pitch = -0.07;
-    this.quaternion.setFromEuler(this.euler.set(this.pitch, 0, 0));
+    this.sampleWind();
+    this.speed = this.velocity.length();
+    this.airspeed = this.air.copy(this.velocity).sub(this.wind).length();
+    this.power = this.throttle;
+    this.trimLift();
+    this.alignWithAir(0);
   }
   sampleWind() {
     if (!this.valley) return;
     const { x, y, z } = this.position;
     this.exposure = this.valley.exposure(x, z);
     this.risingAir = this.valley.lift(x, y, z);
-    const speed = this.valley.speed * (0.25 + this.exposure * 0.75);
+    const phase = x * 0.017 + z * 0.011 + (this.valley.seed % 79);
+    const gust =
+      Math.sin(phase + this.elapsed * 0.63) * 0.32 +
+      Math.sin(phase * 2.6 - this.elapsed * 1.13) * 0.14;
+    const speed = (this.valley.speed + gust) * (0.25 + this.exposure * 0.75);
     this.wind.set(
       this.valley.east * speed,
       this.risingAir,
@@ -79,8 +147,10 @@ export class Flight {
   step(dt: number, input: FlightInput) {
     this.elapsed += dt;
     this.sampleWind();
-    this.throttle = clamp(this.throttle + input.throttle * dt * 0.23, 0, 1);
+    if (input.throttle)
+      this.setThrottle(this.throttle + input.throttle * dt * 0.23);
     if (this.onWater) {
+      this.spool(dt, this.throttle);
       this.stepWater(dt, input);
       return;
     }
@@ -92,104 +162,257 @@ export class Flight {
       else pitch = Math.max(pitch, 0.45);
     }
     if (this.assisted) {
-      if (this.routeIndex < 0) {
-        let best = Infinity;
-        this.route.forEach((p, i) => {
-          const d = (p.x - this.position.x) ** 2 + (p.z - this.position.z) ** 2;
-          if (d < best) {
-            best = d;
-            this.routeIndex = i;
-          }
-        });
-      }
-      let best = Infinity,
-        nextIndex = this.routeIndex;
-      for (let j = -3; j <= 5; j++) {
-        const i = (this.routeIndex + j + 240) % 240,
-          p = this.route[i],
-          d = (p.x - this.position.x) ** 2 + (p.z - this.position.z) ** 2;
+      this.throttle = 0.65;
+      ({ roll, pitch } = this.guidance());
+    }
+    this.stepAir(dt, roll, pitch);
+    this.resolveContact();
+    const outside =
+      Math.abs(this.position.x) > 6800 || Math.abs(this.position.z) > 6800;
+    if (outside) {
+      this.reset();
+      return "boundary-reset";
+    }
+    this.speed = this.velocity.length();
+  }
+
+  private guidance() {
+    if (this.routeIndex < 0) {
+      let best = Infinity;
+      this.route.forEach((p, i) => {
+        const d = (p.x - this.position.x) ** 2 + (p.z - this.position.z) ** 2;
         if (d < best) {
           best = d;
-          nextIndex = i;
+          this.routeIndex = i;
         }
+      });
+    }
+    let best = Infinity,
+      nextIndex = this.routeIndex;
+    for (let j = -3; j <= 5; j++) {
+      const i = (this.routeIndex + j + 240) % 240,
+        p = this.route[i],
+        d = (p.x - this.position.x) ** 2 + (p.z - this.position.z) ** 2;
+      if (d < best) {
+        best = d;
+        nextIndex = i;
       }
-      this.routeIndex = nextIndex;
-      const target = this.route[(this.routeIndex + 8) % 240];
-      const opening =
-        this.inletStart !== undefined && this.elapsed - this.inletStart < 31;
-      const desired = opening
-        ? 0.025
-        : Math.atan2(target.x - this.position.x, this.position.z - target.z);
-      let error = desired - this.heading;
-      error = Math.atan2(Math.sin(error), Math.cos(error));
-      roll = clamp(error * 1.7, -0.8, 0.8);
-      const ahead = terrainHeight(
-        this.position.x + Math.sin(this.heading) * 350,
-        this.position.z - Math.cos(this.heading) * 350,
+    }
+    this.routeIndex = nextIndex;
+    const target = this.route[(this.routeIndex + 8) % 240];
+    const opening =
+      this.inletStart !== undefined && this.elapsed - this.inletStart < 31;
+    const desired = opening
+      ? 0.025
+      : Math.atan2(target.x - this.position.x, this.position.z - target.z);
+    let error = desired - this.heading;
+    error = Math.atan2(Math.sin(error), Math.cos(error));
+    const roll = clamp(error * 1.4, -0.72, 0.72) / this.type.bankLimit;
+    const ahead = terrainHeight(
+      this.position.x + Math.sin(this.heading) * 350,
+      this.position.z - Math.cos(this.heading) * 350,
+    );
+    const altitude =
+      (opening
+        ? Math.max(this.inletAltitude, ahead + 45)
+        : Math.max(920, ahead + 300)) +
+      Math.sin(this.elapsed * 0.035) * 32;
+    const pitch = clamp(
+      (altitude - this.position.y) * 0.003 - this.velocity.y * 0.035,
+      -0.35,
+      0.4,
+    );
+    return { roll, pitch };
+  }
+
+  private stepAir(dt: number, roll: number, pitch: number) {
+    const type = this.type;
+    const here = terrainHeight(this.position.x, this.position.z);
+    const height = this.position.y - Math.max(0, here);
+    const air = this.air.copy(this.velocity).sub(this.wind);
+    const speed = Math.max(1, air.length());
+    const level = Math.hypot(air.x, air.z);
+    const path = Math.atan2(air.y, level);
+    const density = densityRatio(this.position.y);
+    const pressure = pressurePerMass(type, density, speed);
+    const availableThrust = thrustPerMass(type, density, speed);
+    const landing = !this.assisted && here < -LANDING_DEPTH;
+    const overWater = landing ? smoothstep(0, 24, height - FLOAT_HEIGHT) : 1;
+    const availableBank = Math.acos(
+      Math.min(1, GRAVITY / (0.79 * pressure * type.maxLift)),
+    );
+    const limit = Math.min(1, Math.max(0.16, availableBank) / type.bankLimit);
+    const bankDemand = clamp(roll, -limit, limit) * (0.2 + overWater * 0.8);
+    this.bank = this.controls.rollStep(dt, type, bankDemand, this.bank, speed);
+    const trim = GRAVITY / (pressure * Math.cos(this.bank));
+    const targetPath = this.targetPath(
+      pitch,
+      here,
+      speed,
+      path,
+      pressure,
+      trim,
+    );
+    const cruiseThrust =
+      dragPerMass(type, pressure, trim, height - FLOAT_HEIGHT, 0) +
+      GRAVITY * Math.sin(targetPath) +
+      (53 - speed) * 0.42;
+    this.spool(
+      dt,
+      this.assisted
+        ? clamp(cruiseThrust / availableThrust, 0, 1)
+        : this.throttle,
+    );
+    this.controls.forces(
+      dt,
+      type,
+      pressure,
+      speed,
+      path,
+      this.bank,
+      targetPath,
+      height - FLOAT_HEIGHT,
+      this.power * availableThrust,
+    );
+
+    if (this.approach) {
+      this.controls.drag += pressure * 0.21 * smoothstep(38, 49, speed);
+    }
+    this.integrate(dt, speed, path);
+  }
+
+  private targetPath(
+    pitch: number,
+    here: number,
+    speed: number,
+    path: number,
+    pressure: number,
+    trim: number,
+  ) {
+    const type = this.type;
+    const guidedPath = pitch * 0.32;
+    const idleGlide = Math.max(0, 0.62 - this.throttle) * 0.235;
+    let targetPath = this.assisted
+      ? guidedPath
+      : pitch * type.pathLimit - idleGlide;
+    if (this.throttle > 0.6 || this.assisted) this.approach = false;
+    if (this.approach) {
+      const descent = (0.63 - this.throttle) * 0.62;
+      targetPath = Math.max(
+        -0.195,
+        pitch * (pitch > 0 ? 0.055 : 0.125) - descent,
       );
-      const altitude =
-        (opening
-          ? Math.max(this.inletAltitude, ahead + 45)
-          : Math.max(920, ahead + 300)) +
-        Math.sin(this.elapsed * 0.035) * 32;
-      pitch = clamp(
-        (altitude - this.position.y) * 0.003 - this.velocity.y * 0.035,
-        -0.35,
-        0.4,
+      if (here < -LANDING_DEPTH) {
+        const flare = 1 - smoothstep(0, 25, this.position.y - FLOAT_HEIGHT);
+        const sink =
+          1.85 + 2.1 * Math.max(0, -pitch) - 0.78 * Math.max(0, pitch);
+        targetPath += (-sink / speed - targetPath) * flare;
+      }
+      targetPath -= this.wind.y / speed;
+    }
+    const reserve = smoothstep(0.62, 1.06, (pressure * type.maxLift) / GRAVITY);
+    targetPath = Math.min(
+      targetPath,
+      -0.28 + reserve * (type.pathLimit + 0.28),
+    );
+    const aheadX = this.position.x + this.velocity.x * 2.5;
+    const aheadZ = this.position.z + this.velocity.z * 2.5;
+    const ahead = terrainHeight(aheadX, aheadZ);
+    if (ahead > 0 && (here > 0 || ahead > 8)) {
+      const desired = Math.max(here + 32, ahead + 40);
+      targetPath = Math.max(
+        targetPath,
+        clamp((desired - this.position.y) / (speed * 2.4), -1, 0.45),
+      );
+    }
+    targetPath = Math.min(
+      targetPath,
+      clamp((2690 - this.position.y) / (speed * 2), -0.15, 1),
+    );
+
+    if (this.assisted || pitch <= 0.1 || this.takeoffTrim > 0) {
+      const liftMargin =
+        (type.maxLift * 0.88 - trim) * pressure * Math.cos(this.bank);
+      targetPath = Math.min(
+        targetPath,
+        path + Math.max(0, liftMargin) / (speed * type.pitchResponse),
       );
     }
 
-    this.bank += (-roll * 0.82 - this.bank) * Math.min(1, dt * 2.6);
-    this.pitch += (pitch * 0.28 - this.pitch) * Math.min(1, dt * 1.6);
-    const airspeed = Math.max(
-      18,
-      this.velocity.clone().sub(this.wind).length(),
+    return targetPath;
+  }
+
+  private integrate(dt: number, speed: number, path: number) {
+    const { air } = this;
+    const track = Math.atan2(air.x, -air.z);
+    const c = Math.cos(track),
+      s = Math.sin(track);
+    const up = Math.cos(this.bank),
+      side = Math.sin(this.bank);
+    const sinPath = Math.sin(path);
+    this.lift.set(
+      -s * sinPath * up - c * side,
+      Math.cos(path) * up,
+      c * sinPath * up - s * side,
     );
-    // Coordinated turn: centripetal acceleration from the banked lift vector.
-    this.heading += ((-Math.tan(this.bank) * 9.81) / airspeed) * dt;
-    this.euler.set(this.pitch, -this.heading, this.bank);
-    this.quaternion.setFromEuler(this.euler);
-    this.forward.set(0, 0, -1).applyQuaternion(this.quaternion);
-    this.lift.copy(UP).applyQuaternion(this.quaternion);
-    const liftAcceleration =
-      9.81 *
-      ((airspeed * airspeed) / (53 * 53)) *
-      clamp(1 + this.pitch * 1.3, 0.45, 1.5);
-    this.force.copy(this.forward).multiplyScalar(this.throttle * 11.0);
-    this.force.addScaledVector(this.velocity, -0.00255 * airspeed);
-    this.force.addScaledVector(this.lift, liftAcceleration);
-    this.force.y -= 9.81;
-    // Simplified handling: velocity is pulled toward the nose, as coordinated rudder would,
-    // and climb follows pitch directly so the aircraft answers the stick at once.
-    const desiredV = this.forward.clone().multiplyScalar(airspeed);
-    this.force.x += (desiredV.x - this.velocity.x) * 0.75;
-    this.force.z += (desiredV.z - this.velocity.z) * 0.75;
-    this.force.y += (this.forward.y * airspeed - this.velocity.y) * 0.6;
+    this.force.copy(this.lift).multiplyScalar(this.loadFactor * GRAVITY);
+    this.force.addScaledVector(
+      air,
+      (this.controls.thrust - this.controls.drag) / speed,
+    );
+    this.force.y -= GRAVITY;
     this.velocity.addScaledVector(this.force, dt);
-    this.velocity.y = clamp(this.velocity.y, -35, 35);
-    this.position
-      .addScaledVector(this.velocity, dt)
-      .addScaledVector(this.wind, dt);
+    this.position.addScaledVector(this.velocity, dt);
+    air.copy(this.velocity).sub(this.wind);
+    this.airspeed = air.length();
+    this.alignWithAir(dt);
+  }
+
+  private alignWithAir(dt: number) {
+    const { air, type } = this;
+    const response =
+      this.liftoffRemaining > 0
+        ? 1 - Math.exp((-3 * dt) / this.liftoffRemaining)
+        : 1;
+    this.liftoffRemaining = Math.max(0, this.liftoffRemaining - dt);
+    const newTrack = Math.atan2(air.x, -air.z);
+    const turn = newTrack - this.heading;
+    this.heading += response * Math.atan2(Math.sin(turn), Math.cos(turn));
+    const newPath = Math.atan2(air.y, Math.hypot(air.x, air.z));
+    const rigging = GRAVITY / pressurePerMass(type, 1, 53);
+    const nose = (this.controls.lift - rigging) / type.liftSlope;
+    const pitchOffset = nose * Math.cos(this.bank);
+    this.pitch = MathUtils.lerp(this.pitch, newPath + pitchOffset, response);
+    this.euler.set(this.pitch - pitchOffset, -this.heading, this.bank);
+    this.quaternion
+      .setFromEuler(this.euler)
+      .multiply(this.incidence.setFromAxisAngle(SIDE, nose));
+  }
+
+  private resolveContact() {
     const ground = terrainHeight(this.position.x, this.position.z);
-    // Only a pilot lands. Automatic flight holds the floor below, even over water.
     if (!this.assisted && this.floatsReachWater(ground)) this.touchDown();
     else if (ground >= -LANDING_DEPTH || this.assisted) {
       const floor = Math.max(12, ground + 20);
       if (this.position.y < floor) {
         this.position.y = floor;
-        this.velocity.y = Math.max(8, this.velocity.y);
+        this.velocity.y = Math.max(0, this.velocity.y);
       }
     }
-    this.position.y = Math.min(2700, this.position.y);
-    const outside =
-      Math.abs(this.position.x) > 6800 || Math.abs(this.position.z) > 6800;
-    if (outside) this.reset();
-    this.speed = this.velocity.length();
-    if (outside) return "boundary-reset";
+    if (this.position.y >= 2700) {
+      this.position.y = 2700;
+      this.velocity.y = Math.min(0, this.velocity.y);
+    }
+  }
+  spool(dt: number, setting: number) {
+    this.power = MathUtils.damp(
+      this.power,
+      setting,
+      (setting < this.power ? 1.35 : 1) / this.type.spool,
+      dt,
+    );
   }
   private floatsReachWater(ground: number) {
-    // The floats sit 4.3 m either side of the centreline, so a banked or
-    // pitched aircraft touches before its centre comes down to float height.
     const contactHeight =
       FLOAT_HEIGHT +
       Math.abs(Math.sin(this.bank)) * 4.3 +
@@ -197,28 +420,28 @@ export class Flight {
     return (
       ground < -LANDING_DEPTH &&
       this.position.y <= contactHeight &&
-      // liftOff leaves the water climbing at 3 m/s. A climbing aircraft is not recaptured.
       this.velocity.y < 1
     );
   }
   private touchDown() {
+    this.approach = false;
     this.onWater = true;
     this.waterTime = 0;
     this.landingCount++;
     this.touchdownSink = Math.max(0, -this.velocity.y);
     this.velocity.y = Math.max(-2, this.velocity.y);
     this.position.y = Math.max(FLOAT_HEIGHT - 0.8, this.position.y);
-    this.throttle = 0; // Idle on contact, then let the pilot taxi or power up.
+    this.throttle = 0;
+    this.controls.reset();
     this.takingOff = false;
   }
   private liftOff() {
     this.onWater = false;
-    // A requested takeoff holds the nose up for the climb-out.
-    this.takeoffTrim = this.takingOff ? 7 : 0;
+    this.liftoffRemaining = 0.8;
+    this.takeoffTrim = this.takingOff ? 7 : 1.1;
     this.takingOff = false;
-    this.velocity.y = 3;
-    this.pitch = 0.16;
-    this.position.y = FLOAT_HEIGHT + 0.8;
+    this.velocity.y = Math.max(1.6, this.velocity.y);
+    this.trimLift();
   }
   requestTakeoff() {
     if (!this.onWater) return;
@@ -226,28 +449,36 @@ export class Flight {
     this.throttle = 1;
   }
   setThrottle(throttle: number) {
-    this.throttle = throttle;
-    if (throttle < PLANING_POWER) this.takingOff = false;
+    this.throttle = clamp(throttle, 0, 1);
+    if (this.throttle <= PLANING_POWER) this.takingOff = false;
   }
   private stepWater(dt: number, input: FlightInput) {
     this.waterTime += dt;
     const speed = Math.hypot(this.velocity.x, this.velocity.z);
-    // The same stick becomes a water rudder; bank and pitch settle onto the floats.
-    this.heading += input.roll * (0.12 + Math.min(speed, 18) * 0.014) * dt;
+    this.controls.roll = input.roll;
+    this.heading +=
+      input.roll *
+      (0.12 + Math.min(speed, 18) * 0.014) *
+      this.type.waterRudder *
+      dt;
     const dx = Math.sin(this.heading),
       dz = -Math.cos(this.heading);
     const lateral =
       this.velocity.x * Math.cos(this.heading) +
       this.velocity.z * Math.sin(this.heading);
     const planing = this.throttle > PLANING_POWER;
-    const drag = planing ? 0.025 + speed * 0.0026 : 0.1 + speed * 0.007;
+    const step = smoothstep(10, 26, speed);
+    const drag = planing
+      ? 0.08 + speed * (0.0054 - step * 0.0037)
+      : 0.1 + speed * 0.007;
+    const thrust = this.power * this.type.waterThrust;
     this.velocity.x +=
-      (dx * this.throttle * 11 -
+      (dx * thrust -
         this.velocity.x * drag -
         lateral * Math.cos(this.heading) * 1.5) *
       dt;
     this.velocity.z +=
-      (dz * this.throttle * 11 -
+      (dz * thrust -
         this.velocity.z * drag -
         lateral * Math.sin(this.heading) * 1.5) *
       dt;
@@ -273,30 +504,44 @@ export class Flight {
         (0.002 + this.exposure * 0.023) -
         this.bank) *
       Math.min(1, dt * 3);
-    const rotate =
-      (this.takingOff || input.pitch > 0.25) && this.throttle > 0.72;
+    const rotate = (this.takingOff || input.pitch > 0.25) && planing;
     const trim =
-      rotate && speed > 26
+      rotate && speed > this.type.rotation * 0.74
         ? 0.1
         : Math.sin(this.elapsed * 0.9) * 0.006 +
-          Math.min(speed / 50, 1) * 0.025;
+          Math.min(speed / 50, 1) * 0.025 +
+          (planing ? 0.064 * (1 - step) * smoothstep(3, 14, speed) : 0);
     this.pitch += (trim - this.pitch) * Math.min(1, dt * 2);
-    if (rotate && speed > 39 && !this.shoreBlocked) this.liftOff();
+    this.airspeed = this.velocity.distanceTo(this.wind);
+    this.controls.pitch = rotate ? 0.52 : 0;
+    if (
+      rotate &&
+      this.pitch > 0.075 &&
+      this.power > 0.65 &&
+      this.airspeed > this.type.rotation &&
+      !this.shoreBlocked
+    )
+      this.liftOff();
     this.euler.set(this.pitch, -this.heading, this.bank);
     this.quaternion.setFromEuler(this.euler);
     this.speed = this.velocity.length();
   }
   reset() {
     this.inletStart = undefined;
+    this.approach = false;
     this.onWater = false;
     this.waterTime = 0;
     this.takingOff = false;
     this.shoreBlocked = false;
     this.takeoffTrim = 0;
+    this.liftoffRemaining = 0;
     this.routeIndex = -1;
     this.position.set(-900, 1080, 3400);
     this.velocity.set(0, 0, -53);
-    this.speed = 53;
+    this.speed = this.airspeed = 53;
+    this.controls.reset();
+    this.trimLift();
+    this.power = 0.65;
     this.quaternion.identity();
     this.heading = 0;
     this.bank = 0;

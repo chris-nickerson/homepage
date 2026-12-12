@@ -61,7 +61,12 @@
           preserveAspectRatio="xMidYMid slice"
           focusable="false"
         >
-          <image href="./images/inlet-chart.webp" width="1280" height="800" />
+          <image
+            id="chart-relief"
+            href="./images/inlet-chart.webp"
+            width="1280"
+            height="800"
+          />
           <g class="chart-places">
             <circle data-chart-place="memory" cx="774" cy="625" r="4" />
             <text x="786" y="629">Field station</text>
@@ -72,7 +77,7 @@
           </g>
           <path
             id="chart-course"
-            d="M774 625 C823 608 873 574 856 524 S765 462 775 390 S846 292 799 251 S724 245 681 223"
+            d="M774 625 C823 608 873 574 856 524 S765 462 775 390 S927 334 904 240 S730 136 681 223"
           />
           <g class="chart-aircraft">
             <circle r="17" class="chart-fix" />
@@ -85,16 +90,13 @@
       <div class="scrim" aria-hidden="true"></div>
       <header class="site-header">
         <button class="identity" data-open="about" aria-label="About Chris">
-          <img
-            class="mark"
-            src="./favicon.svg?v=2"
-            width="35"
-            height="35"
-            alt=""
-          />
-          <span
-            ><strong>Chris</strong><span>Staff engineer at Writer</span></span
-          >
+          <svg class="mark" viewBox="0 0 64 50" aria-hidden="true">
+            <use href="./icons.svg#biplane"></use>
+          </svg>
+          <span>
+            <strong>Chris <span>Nickerson</span></strong>
+            <span class="role">Staff engineer at Writer</span>
+          </span>
         </button>
         <nav aria-label="Main">
           <button data-open="places">Meet Chris</button>
@@ -102,11 +104,24 @@
             id="open-hangar"
             data-flight-control
             data-open="hangar"
+            title="Choose a floatplane or the Kestrel Bloom jet"
             disabled
           >
             Hangar
           </button>
           <button data-open="contact">My links</button>
+          <a
+            class="source-link"
+            href="https://github.com/chris-nickerson/homepage"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="View source"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <use href="./icons.svg#code"></use>
+            </svg>
+            <span>View source</span>
+          </a>
         </nav>
       </header>
       <div class="world-caption">
@@ -119,7 +134,8 @@
         <h1 id="title"><b id="hero-name">Chris</b><span>.</span></h1>
         <p class="intro-copy">
           I’m a software engineer in California. I build AI agents that help
-          people get work done. I also like airplanes. Want to fly one?
+          people get work done.
+          <span>I also like airplanes. Want to fly one?</span>
         </p>
         <div class="hero-actions">
           <button class="primary" data-open="places">
@@ -140,22 +156,6 @@
             <span>Go flying</span>
           </button>
         </div>
-        <a
-          class="source-link"
-          href="https://github.com/chris-nickerson/homepage"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span class="source-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" focusable="false">
-              <use href="./icons.svg#code"></use>
-            </svg>
-          </span>
-          View source
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <use href="./icons.svg#arrow-up-right"></use>
-          </svg>
-        </a>
       </section>
       <section
         id="watershed-panel"
@@ -164,7 +164,7 @@
         hidden
       >
         <h2 id="watershed-title">The watershed</h2>
-        <p class="watershed-intro">
+        <p class="watershed-intro" id="watershed-intro">
           Water the hillside and you can watch the runoff make its way down to
           the inlet.
         </p>
@@ -174,6 +174,9 @@
           </div>
           <div>
             <strong id="released">0</strong><span>litres released</span>
+          </div>
+          <div id="flower-metric" hidden>
+            <strong id="flowers">0</strong><span>flowers planted</span>
           </div>
         </div>
         <button id="grow" class="growth-button" aria-pressed="false">
@@ -262,14 +265,78 @@
       >
         Reset view <span>R</span>
       </button>
+      <button
+        id="flyby"
+        class="reset-view"
+        aria-keyshortcuts="V"
+        aria-label="Flyby camera"
+        aria-pressed="false"
+        hidden
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <use href="./icons.svg#flight"></use>
+        </svg>
+        <b>Flyby</b> <span>V</span>
+      </button>
       <aside class="instruments" aria-label="Flight instruments">
+        <div class="flight-dynamics">
+          <svg
+            class="attitude"
+            viewBox="0 0 64 64"
+            role="img"
+            aria-label="Artificial horizon"
+          >
+            <defs>
+              <clipPath id="horizon-ring">
+                <circle cx="32" cy="32" r="24" />
+              </clipPath>
+            </defs>
+            <circle
+              cx="32"
+              cy="32"
+              r="24"
+              fill="#102932"
+              fill-opacity=".46"
+              stroke="#fffae293"
+            />
+            <g clip-path="url(#horizon-ring)">
+              <g id="horizon-roll">
+                <g id="horizon-pitch">
+                  <path fill="#df915333" d="M1 32h62v48H1z" />
+                  <path
+                    d="M1 32h62M23 21h18m-13 5h8M23 43h18m-13-5h8"
+                    stroke="#fff9e2"
+                    stroke-opacity=".87"
+                  />
+                </g>
+              </g>
+            </g>
+            <path
+              fill="none"
+              stroke="#fff8dd"
+              d="M32 2v4M17 6l2 4M6 17l4 2M47 6l-2 4m13 7-4 2M3 32h3m52 0h3"
+            />
+            <path
+              fill="none"
+              stroke="#ffb575"
+              stroke-width="2.6"
+              d="M14 32h10l5 4 3-4 3 4 5-4h10"
+            />
+          </svg>
+          <div class="dynamics-values">
+            <span aria-label="Vertical speed"
+              ><b id="vertical-speed">0</b> m/s</span
+            >
+            <span aria-label="Load factor"><b id="load-factor">1.0</b> g</span>
+          </div>
+        </div>
         <div>
           <span>Altitude</span>
           <p><strong id="altitude">380</strong><small>m</small></p>
         </div>
         <span class="instrument-rule"></span>
         <div>
-          <span>Airspeed</span>
+          <span id="speed-label">Airspeed</span>
           <p><strong id="airspeed">103</strong><small>kn</small></p>
         </div>
         <div class="compass" aria-hidden="true">
@@ -290,7 +357,8 @@
       <div id="pilot-help" class="pilot-help" hidden>
         <span><kbd>W</kbd><kbd>S</kbd> nose down / up</span
         ><span><kbd>A</kbd><kbd>D</kbd> bank</span
-        ><span><kbd>Space</kbd> water</span><span><kbd>R</kbd> reset view</span
+        ><span><kbd>Space</kbd> <span id="release-key">water</span></span
+        ><span><kbd>R</kbd> reset view</span
         ><span><kbd>Esc</kbd> let it fly</span>
       </div>
       <div id="touch-controls" class="touch-controls" hidden>
@@ -303,6 +371,21 @@
       </div>
       <div class="bottom-bar">
         <div class="world-tools">
+          <button
+            id="postcard-camera"
+            aria-label="Take a postcard"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="C"
+            title="Take a postcard (C)"
+            data-flight-control
+            disabled
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <use href="./icons.svg#camera"></use>
+            </svg>
+            <span>Take a postcard</span>
+          </button>
+          <span class="divider"></span>
           <button id="view" data-flight-control disabled aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <use href="./icons.svg#map"></use></svg
@@ -392,6 +475,39 @@
       </p>
     </main>
     <dialog
+      id="postcard"
+      class="sheet postcard-sheet"
+      aria-labelledby="postcard-title"
+    >
+      <div class="postcard-tools">
+        <h2 id="postcard-title">Your flight postcard</h2>
+        <button type="button" class="close" aria-label="Close postcard">
+          Close
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <use href="./icons.svg#close"></use>
+          </svg>
+        </button>
+      </div>
+      <canvas id="postcard-print" role="img"></canvas>
+      <p id="postcard-message" role="status"></p>
+      <a id="postcard-save" class="dark-button" download="after-rain.jpg">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+        </svg>
+        Save postcard
+      </a>
+    </dialog>
+    <dialog
       id="hangar"
       class="sheet hangar-sheet"
       aria-labelledby="hangar-heading"
@@ -406,7 +522,9 @@
       </div>
       <div class="sheet-inner">
         <h2 id="hangar-heading">The hangar</h2>
-        <p class="hangar-intro">Choose a floatplane for the inlet.</p>
+        <p class="hangar-intro">
+          Fly a floatplane or plant wildflowers from a jet.
+        </p>
         <div
           id="hangar-options"
           aria-label="Aircraft choices"
@@ -429,7 +547,9 @@
       </div>
       <div class="sheet-inner">
         <h2 id="rain-heading">The rain run</h2>
-        <p class="bio">See if you can water all three groves from the plane.</p>
+        <p class="bio" id="run-goal">
+          See if you can water all three groves from the plane.
+        </p>
         <svg class="rain-diagram" viewBox="0 0 440 170" aria-hidden="true">
           <path class="diagram-route" d="M10 48c95-30 170-22 270 5" />
           <path
@@ -450,10 +570,10 @@
             the nose. S raises it.
           </li>
           <li>
-            <span>Watch the cross</span> It predicts where your water will land.
+            <span>Watch the cross</span> It shows where your drop will land.
             Keep it inside the outlined grove.
           </li>
-          <li>
+          <li id="run-drop">
             <span>Release water</span> Hold Space or Spray. Drops count when
             they hit the grove.
           </li>
@@ -468,6 +588,16 @@
       aria-labelledby="places-heading"
     >
       <div class="sheet-tools">
+        <button
+          id="guide-switch"
+          aria-controls="story-map"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <use href="./icons.svg#map"></use>
+          </svg>
+          <span>Show map</span>
+        </button>
         <button class="close" aria-label="Close Meet Chris">
           Close
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -478,7 +608,7 @@
       <div class="sheet-inner">
         <h2 id="places-heading">Around the inlet</h2>
         <p class="bio">
-          Pick a spot and I’ll fly you there. It takes about 6 seconds.
+          Read a story here or take a six-second flight to the shore.
         </p>
         <div class="place-list">
           <article>
@@ -504,7 +634,7 @@
             </svg>
             <div>
               <h3>A few things I’ve built</h3>
-              <p>The workshop · Writer Agent, ios apps, and side projects</p>
+              <p>The workshop · Writer Agent, iOS apps, and side projects</p>
               <div class="place-actions">
                 <button data-visit="workshop" disabled>
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -534,6 +664,35 @@
           </article>
         </div>
       </div>
+      <nav id="story-map" aria-label="Read a story from the map">
+        <div class="map-plot">
+          <svg viewBox="0 0 1280 800" aria-hidden="true">
+            <use href="#chart-relief"></use>
+            <use href="#chart-course"></use>
+            <g transform="translate(791 454) rotate(-75)" fill="currentColor">
+              <use
+                href="./icons.svg#flight"
+                width="34"
+                height="34"
+                x="-17"
+                y="-17"
+              ></use>
+            </g>
+          </svg>
+        </div>
+        <div class="map-north" aria-hidden="true">
+          N
+          <svg viewBox="0 0 36 48">
+            <path
+              d="M18 1 32 43 18 33 4 43Z"
+              fill="none"
+              stroke="currentColor"
+            />
+            <path d="M18 1 32 43 18 33Z" fill="currentColor" />
+          </svg>
+        </div>
+        <i aria-hidden="true">After Rain</i>
+      </nav>
     </dialog>
     <template id="trip-photos">
       <section class="trip-photos" aria-label="Travel photos">
@@ -763,6 +922,12 @@
     </template>
     <dialog id="story" class="sheet" aria-labelledby="story-heading">
       <div class="sheet-tools">
+        <button class="all-stories" data-open="places">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <use href="./icons.svg#arrow-right"></use>
+          </svg>
+          All stories
+        </button>
         <button class="close" aria-label="Close story">
           Close
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -831,9 +996,48 @@
           I built this to generate the terrain and run the flight in your
           browser. You can fly the plane yourself or leave it on autopilot.
         </p>
+        <div class="flight-lessons">
+          <button
+            class="text-button"
+            id="rain-invitation"
+            data-flight-control
+            data-open="rain-brief"
+            disabled
+          >
+            Try a rain run
+          </button>
+          <button
+            class="text-button"
+            id="practice-landing"
+            data-flight-control
+            disabled
+          >
+            Practice a water landing
+          </button>
+        </div>
         <dl>
           <dt>In the air</dt>
-          <dd>Bank to turn. Wind changes as you fly through the valley.</dd>
+          <dd>
+            Bank to turn. Pull back to climb and watch the airspeed fall. Each
+            plane handles differently. Try the same turn in the Survey Biplane
+            and the Marlin Twin.
+          </dd>
+          <dt>Flyby</dt>
+          <dd>
+            While flying freely, press <kbd>V</kbd> or tap Flyby to watch your
+            plane sweep past. The camera returns to your tail after the pass.
+          </dd>
+          <dt>Kestrel Bloom</dt>
+          <dd>
+            Choose the jet in the Hangar. Hold Space or Bloom to scatter
+            flowers. Wildflowers grow on land and lilies open on the water. Tap
+            the flower in the toolbar for a continuous trail.
+          </dd>
+          <dt>Take a postcard</dt>
+          <dd>
+            Drag to frame the shot. Tap the camera or press <kbd>C</kbd> to
+            pause the flight and make a print. Save it as a JPEG on your device.
+          </dd>
           <dt>On the water</dt>
           <dd>
             Descend over the inlet and gently lift the nose before contact. The
@@ -856,7 +1060,7 @@
             ><kbd>D</kbd> turn
           </p>
           <p>
-            <kbd>Space</kbd> release water <kbd>M</kbd> watershed
+            <kbd>Space</kbd> water or flowers <kbd>M</kbd> watershed
             <kbd>P</kbd> pause
           </p>
           <p>
@@ -865,15 +1069,6 @@
             power.
           </p>
         </div>
-        <button
-          class="rain-invitation"
-          id="rain-invitation"
-          data-flight-control
-          data-open="rain-brief"
-          disabled
-        >
-          Try a rain run
-        </button>
         <div class="quality-label">
           <label for="quality">Rendering</label
           ><select id="quality" data-flight-control disabled>

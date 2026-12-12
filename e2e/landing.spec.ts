@@ -38,10 +38,19 @@ for (const [width, height, place] of [
       ).toBeVisible();
       await page.keyboard.press("Escape");
 
-      await page.evaluate(
-        (place) => window.__AFTER_RAIN__!.practiceLanding(place),
-        place,
-      );
+      if (place === "dock") {
+        await page
+          .getByRole("button", { name: "How this world works" })
+          .click();
+        await page
+          .getByRole("button", { name: "Practice a water landing" })
+          .click();
+      } else {
+        await page.evaluate(
+          (place) => window.__AFTER_RAIN__!.practiceLanding(place),
+          place,
+        );
+      }
       await page.waitForFunction(
         (place) => window.__AFTER_RAIN__!.stats().manualApproach === place,
         place,

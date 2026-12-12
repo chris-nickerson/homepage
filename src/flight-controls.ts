@@ -6,6 +6,8 @@ interface FlightControls {
   setPilot: (pilot: boolean) => void;
   togglePause: () => void;
   toggleView: () => void;
+  flyby: () => void;
+  takePostcard: () => void;
   scene: HTMLElement;
   joystick: HTMLElement;
   spray: HTMLElement;
@@ -17,6 +19,8 @@ export function bindFlightControls({
   setPilot,
   togglePause,
   toggleView,
+  flyby,
+  takePostcard,
   scene,
   joystick,
   spray,
@@ -51,9 +55,8 @@ export function bindFlightControls({
         Number(held.has("w") || held.has("arrowup"));
     sim.input.throttle = Number(held.has("=")) - Number(held.has("-"));
   }
-  function holdWater() {
-    const sim = simulation();
-    if (sim) sim.heldWater = spaceDown || sprayPointer !== undefined;
+  function updateRelease() {
+    simulation()?.holdRelease(spaceDown || sprayPointer !== undefined);
   }
   function releaseHeldControls() {
     keys.clear();
@@ -65,7 +68,7 @@ export function bindFlightControls({
     stick = undefined;
     sprayPointer = undefined;
     knob.style.transform = "";
-    holdWater();
+    updateRelease();
     updateSteering();
   }
   window.addEventListener("keydown", (e) => {
@@ -81,6 +84,10 @@ export function bindFlightControls({
     )
       return;
     const k = e.key.toLowerCase();
+    if (k === "c" && !e.repeat) {
+      takePostcard();
+      return;
+    }
     if (k === "escape") {
       setPilot(false);
       return;
@@ -101,6 +108,10 @@ export function bindFlightControls({
     )
       e.preventDefault();
     if (e.repeat) return;
+    if (k === "v") {
+      flyby();
+      return;
+    }
     if (k === "r") {
       sim.resetView();
       return;
@@ -115,7 +126,7 @@ export function bindFlightControls({
     }
     if (k === " " && !(e.target instanceof HTMLButtonElement)) {
       spaceDown = true;
-      holdWater();
+      updateRelease();
     }
     if (controlKeys.includes(k)) {
       if (sim.flight.assisted) setPilot(true);
@@ -135,12 +146,12 @@ export function bindFlightControls({
     }
     if (event.key === " " && spaceDown) {
       spaceDown = false;
-      holdWater();
+      updateRelease();
     }
   });
   function releaseControls() {
     releaseHeldControls();
-    simulation()?.stopWater();
+    simulation()?.stopRelease();
   }
   window.addEventListener("blur", releaseControls);
   document.addEventListener("visibilitychange", () => {
@@ -172,7 +183,7 @@ export function bindFlightControls({
     if (!simulation() || sprayPointer !== undefined) return;
     spray.setPointerCapture(event.pointerId);
     sprayPointer = event.pointerId;
-    holdWater();
+    updateRelease();
   });
   for (const type of [
     "pointerup",
@@ -188,7 +199,7 @@ export function bindFlightControls({
     spray.addEventListener(type, (event) => {
       if (event.pointerId !== sprayPointer) return;
       sprayPointer = undefined;
-      holdWater();
+      updateRelease();
     });
   }
   return { releaseControls, releaseHeldControls };

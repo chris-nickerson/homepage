@@ -18,15 +18,29 @@ The shadow map and the materials seen on the water are also prepared at startup.
 
 ## Flight, landing and the camera
 
-Physics runs at a fixed 60 Hz, so a seed (`?seed=42`) replays the same automatic flight on any display. On faster displays the renderer interpolates between the last two physics poses (`flight-presentation.ts`). That costs one tick of latency and keeps motion even at 120 or 144 Hz; extrapolating instead would push the floats through the water at touchdown. Any jump across the map (a visit, a rain run, the edge of the world) resets the pose history so nothing is drawn in between.
+Physics runs at 60 Hz. The renderer interpolates between the last two physics poses (`flight-presentation.ts`). The one-tick delay keeps motion even on faster displays and keeps the floats above the water at touchdown. A new visit, a rain run or a trip across the edge of the map resets that history.
 
-Landing is part of the ordinary flight model, not a scripted animation. When a pilot's floats reach water deep enough to land on, `Flight` switches to a buoyancy and drag model. Bank and pitch decide when the floats touch, and the sink rate at that moment decides whether the landing was gentle. **Fly in** is different: it is a guided approach that starts 190 m from the berth, long enough to show the flare and short enough to reach the story in about six seconds. Tests hold both to the terrain: every approach lane must be clear water as wide as the floats.
+Each aircraft has a fictional performance profile in `aerodynamics.ts`. In a turn, the bank tilts the lift vector, and the extra lift needed to hold altitude costs speed. At low airspeed the controls reduce the available bank. Pulling too hard in a climb can still stall the wing. The flight instruments show airspeed in flight and speed across the water when the floats are down.
+
+The model uses [NASA Glenn’s lift equation](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/lift-equation/) and a quadratic [induced drag term](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/induced-drag-coefficient/). The stick commands bank and flight path. Automatic trim, terrain clearance and a gentle flare on practice approaches help first-time pilots. The engine takes time to reach the selected power. The propeller animation and sound share the same RPM curve.
+
+On a practice approach the camera follows the path over the water, so the berth stays in view as the nose turns into the wind. Advancing power past 60% cancels the approach and restores free flight.
+
+On contact, `Flight` switches to buoyancy and water drag. Bank and pitch affect when the floats touch. The sink rate controls the spray and splash. As the floats lift clear on takeoff, the nose turns gradually into the airflow. **Fly in** uses a separate guided approach from 190 m away so the story opens in about six seconds.
+
+**Flyby** puts the camera ahead and to one side of the aircraft for one pass. The engine sound follows the change in distance to the camera. Press **R** to return to the chase view early.
 
 ## One wind field
 
 `valley-wind.ts` derives exposure and rising air from the same terrain grid as everything else. The water shader, the falling water, the flight model and the sound all read it, so a sheltered cove is calm to look at, to fly through and to hear.
 
 The watershed is a 128 × 128 grid that moves surface water downhill, absorbs some into the soil and grows vegetation where it stays wet. Soil moisture is saved in `localStorage`. Two open tabs could overwrite each other's progress, so each save first checks that the stored snapshot is the one this tab last saw; if not, the tab adopts the newer one and drops its unsaved changes. A snapshot from a newer version of the site is left alone: the tab keeps flying on its own soil and stops saving. **Reset the watershed** replaces whatever is stored (`watershed-store.ts`).
+
+## Flowers on land and water
+
+The Kestrel scatters two streams of petals. The camera follows the fall until the first blooms open. Each landing plants a pair of flowers, and completing a grove starts a wave of blossoms from its centre. Flower runs use the same three groves as rain runs. The score accounts for the different release rates, so both aircraft types need about the same time over the grove. Flowers add no water to the watershed.
+
+The garden keeps the latest 2,048 flowers in eight patches. Each patch shares the same geometry, and the renderer skips patches outside the view. A visit changes the terrain mesh near a destination, so the garden samples the new surface under each root. The map counts all flowers planted during the visit. Resetting the watershed also clears the garden.
 
 ## A rainbow from the optics
 

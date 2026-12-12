@@ -55,9 +55,9 @@ export class RainRun {
     if (Math.hypot(x - g.x, z - g.z) < g.radius && terrainHeight(x, z) > 0)
       this.delivered[this.index] += amount;
   }
-  update(f: Flight) {
+  update(f: Flight, predict = predictWaterImpact) {
     if (!this.active) return;
-    this.impact.copy(predictWaterImpact(f.position, f.velocity, f.wind));
+    this.impact.copy(predict(f.position, f.velocity, f.wind));
     this.missed = !this.complete && f.position.z < this.grove.z - 240;
   }
   stop() {
@@ -139,11 +139,18 @@ export function createGroves(scene: T.Scene, run: RainRun) {
   const growth = [0, 0, 0];
   let lastTime = 0;
   return {
-    update(time: number) {
+    update(time: number, flowers = false) {
       const dt = time - lastTime;
       lastTime = time;
       root.visible = run.active;
       if (!run.active) return;
+      leaves.visible = !flowers;
+      rings.forEach((r, i) => {
+        r.visible = i === run.index && !(flowers && run.complete);
+        r.material.opacity = 0.65 + Math.sin(time * 1.5) * 0.1;
+        r.material.color.set(run.complete ? 0xbad780 : 0xf5d094);
+      });
+      if (flowers) return;
       for (let j = 0; j < 3; j++)
         growth[j] +=
           (clamp(run.delivered[j] / REQUIRED_WATER, 0, 1) - growth[j]) *
@@ -164,11 +171,6 @@ export function createGroves(scene: T.Scene, run: RainRun) {
       });
       leaves.instanceMatrix.needsUpdate = true;
       leaves.instanceColor!.needsUpdate = true;
-      rings.forEach((r, i) => {
-        r.visible = i === run.index;
-        r.material.opacity = 0.65 + Math.sin(time * 1.5) * 0.1;
-        r.material.color.set(run.complete ? 0xbad780 : 0xf5d094);
-      });
     },
   };
 }

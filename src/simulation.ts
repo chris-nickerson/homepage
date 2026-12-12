@@ -4,6 +4,7 @@ import { CameraFraming } from "./camera-framing";
 import { WatershedStore } from "./watershed-store";
 import { AdaptiveQuality } from "./adaptive-quality";
 import { Migration, inletRoute } from "./migration";
+import { Whale } from "./whale";
 import { flightSeed } from "./valley-wind";
 import * as T from "three";
 import { FlightPresentation } from "./flight-presentation";
@@ -21,7 +22,13 @@ import { createRivers } from "./rivers";
 import { createPlaces, places, type PlaceId } from "./places";
 import { RainRun, createGroves } from "./rainrun";
 import { SurfaceSpray } from "./surface-spray";
-import { WaterRelease } from "./water-release";
+import { DROPS_PER_SECOND, WaterRelease } from "./water-release";
+import {
+  FLOWERS_PER_SECOND,
+  FlowerRelease,
+  predictFlowerImpact,
+} from "./flowers";
+import { WingVapor } from "./wing-vapor";
 import { Arrival } from "./arrival";
 import { LookAround } from "./look-around";
 import { terrainHeight } from "./terrain";
@@ -31,6 +38,7 @@ export type Quality = "auto" | "high" | "low";
 export class Simulation {
   readonly seed = flightSeed(location.search, Math.random);
   migration!: Migration;
+  private whale!: Whale;
   readonly flight = new Flight();
   readonly presentation = new FlightPresentation();
   readonly watershed = new Watershed();
@@ -44,6 +52,16 @@ export class Simulation {
   manualApproach?: PlaceId;
   surfaceSpray!: SurfaceSpray;
   water!: WaterRelease;
+  private flowers?: FlowerRelease;
+  private vapor?: WingVapor;
+  private flowerView = 0;
+  private lastPetals = -Infinity;
+  get bloomCount() {
+    return this.flowers?.bloomCount ?? 0;
+  }
+  get trackingFlowers() {
+    return this.flowerView > 0.1;
+  }
   landmarks!: ReturnType<typeof createPlaces>;
   rivers!: ReturnType<typeof createRivers>;
   weather!: ReturnType<typeof createWeather>;
@@ -60,19 +78,28 @@ export class Simulation {
   paused = false;
   night = false;
   map = false;
-  heldWater = false;
-  private toggledWater = false;
-  get manualWater() {
-    return this.toggledWater || this.heldWater;
+  private releaseHeld = false;
+  private burstUntil = -Infinity;
+  private releaseToggled = false;
+  holdRelease(held: boolean) {
+    if (held && !this.releaseHeld && this.flight.jet && !this.paused)
+      this.burstUntil = this.elapsed + 0.24;
+    this.releaseHeld = held;
   }
-  toggleWater() {
-    this.toggledWater = !this.toggledWater;
-    return this.toggledWater;
+  get releaseRequested() {
+    return (
+      this.releaseToggled || this.releaseHeld || this.elapsed < this.burstUntil
+    );
   }
-  stopWater() {
-    this.toggledWater = this.heldWater = false;
+  toggleRelease() {
+    this.releaseToggled = !this.releaseToggled;
+    return this.releaseToggled;
   }
-  watering = false;
+  stopRelease() {
+    this.burstUntil = -Infinity;
+    this.releasing = this.releaseToggled = this.releaseHeld = false;
+  }
+  releasing = false;
   low = false;
   growing = false;
   groundTime = 0;
@@ -89,6 +116,8 @@ export class Simulation {
   frames = 0;
   elapsed = 0;
   onUpdate?: (s: Simulation) => void;
+  onInstruments?: (s: Simulation) => void;
+  private instrumentsAt = -Infinity;
   private lifetime = new AbortController();
   private frame = 0;
   private last = 0;
@@ -228,6 +257,8 @@ export class Simulation {
       this.flight.valley = this.world.wind;
       this.flight.enterInlet(inletRoute(this.seed).start);
       this.migration = new Migration(this.world.wind, this.low);
+      this.whale = new Whale(this.world.wind, this.low);
+      this.scene.add(this.whale.root);
       this.scene.add(this.migration.birds.mesh);
       if (this.migration.wakes) this.scene.add(this.migration.wakes.mesh);
       await this.yieldUnlessStopped();
@@ -260,6 +291,7 @@ export class Simulation {
         this.watershed.deposit(x, z, 1.0);
         this.rainRun.deposit(x, z, 1.0);
       });
+      this.configureAircraft();
       const rg = new T.BufferGeometry();
       rg.setAttribute("position", new T.BufferAttribute(this.routePoints, 3));
       rg.setDrawRange(0, 0);
@@ -399,6 +431,8 @@ export class Simulation {
   }
   selectAircraft(id: AircraftId) {
     if (id === this.aircraftId) return;
+    this.stopRelease();
+    this.vapor?.clear();
     const next = this.hangar.get(id) ?? createAircraft(id);
     this.hangar.set(id, next);
     next.root.position.copy(this.aircraft.root.position);
@@ -408,7 +442,42 @@ export class Simulation {
     this.scene.add(next.root);
     this.aircraft = next;
     this.aircraftId = id;
+    this.configureAircraft();
+    this.updateAircraft(0);
+    this.updateCamera(0, true);
     this.render();
+  }
+  private configureAircraft() {
+    this.flight.aircraftId = this.aircraftId;
+    this.flowerView = 0;
+    this.lastPetals = -Infinity;
+    if (!this.flight.jet) return;
+    this.vapor ??= new WingVapor(this.scene);
+    this.flowers ??= new FlowerRelease(
+      this.scene,
+      (x, z) => {
+        const run = this.rainRun;
+        if (!run.active || run.complete) return;
+        run.deposit(x, z, DROPS_PER_SECOND / FLOWERS_PER_SECOND);
+        if (run.complete) this.flowers!.bloomGrove(run.grove);
+      },
+      this.world.surfaceHeight,
+      this.world.water.position.y,
+    );
+  }
+  private updateAircraft(dt: number) {
+    this.aircraft.update(dt, {
+      bank: this.presentation.bank,
+      pitch: this.presentation.pitch,
+      steer: this.flight.controls.roll,
+      stickPitch: this.flight.controls.pitch,
+      speed: this.flight.airspeed,
+      loadFactor: this.flight.loadFactor,
+      throttle: this.flight.power,
+      time: this.elapsed,
+      night: this.night,
+      onWater: this.flight.onWater,
+    });
   }
   resize = () => {
     const w = this.host.clientWidth,
@@ -441,11 +510,41 @@ export class Simulation {
       this.render();
     }
   };
+  get flyby() {
+    return this.framing.passing;
+  }
+  get canFlyby() {
+    return (
+      !this.flight.assisted &&
+      !this.map &&
+      !this.rainRun.active &&
+      !this.arrival &&
+      !this.flight.onWater &&
+      !this.manualApproach
+    );
+  }
+  toggleFlyby() {
+    if (!this.canFlyby || this.paused) return;
+    if (this.flyby) this.framing.stopPass();
+    else {
+      this.look.clear();
+      this.framing.beginPass(
+        this.presentation.position,
+        this.flight.velocity,
+        this.elapsed,
+        this.presentation.bank,
+      );
+    }
+    this.updateCamera(0, true);
+  }
   get lookingAround() {
     return this.look.turned;
   }
   resetView() {
+    const passing = this.flyby;
+    this.framing.stopPass();
     this.look.reset();
+    if (passing && !this.paused) this.updateCamera(0, true);
     if (this.paused) {
       this.updateCamera(0, true);
       this.render();
@@ -526,30 +625,45 @@ export class Simulation {
     }
   }
   clear() {
+    this.stopRelease();
+    this.water.clear();
+    this.lastPetals = -Infinity;
+    this.flowerView = 0;
     this.watershed.clear();
+    this.flowers?.clear();
     this.storage.save(this.watershed, "reset");
     this.world.update(this.elapsed);
     this.render();
   }
   private step(dt: number) {
     this.elapsed += dt;
-    this.rainRun.update(this.flight);
-    const wasOnWater = this.flight.onWater;
+    this.rainRun.update(
+      this.flight,
+      this.flight.jet ? predictFlowerImpact : undefined,
+    );
     if (this.arrival) this.arrival.step(dt, this.flight);
     else if (this.flight.step(dt, this.input) === "boundary-reset") {
       this.endLeg();
       this.cutTo();
     }
-    if (wasOnWater && !this.flight.onWater && !this.arrival)
+    if (!this.flight.onWater && !this.flight.onApproach)
       this.manualApproach = undefined;
     this.surfaceSpray.update(dt, this.flight, this.flight.onWater);
     if (this.flight.onWater) {
-      this.stopWater();
+      this.stopRelease();
       this.rainRun.stop();
     }
-    this.watering = !this.arrival && !this.flight.onWater && this.manualWater;
-    if (this.watering) this.water.emit(dt, this.flight);
+    this.releasing =
+      !this.arrival && !this.flight.onWater && this.releaseRequested;
+    if (this.releasing) {
+      if (this.flight.jet) {
+        this.flowers!.emit(dt, this.flight);
+      } else this.water.emit(dt, this.flight);
+    }
     this.water.update(dt, this.flight.wind);
+    if (this.flight.jet && this.flowers?.falling)
+      this.lastPetals = this.elapsed;
+    this.flowers?.update(dt, this.flight.wind, Number(this.night));
     this.hydroClock += dt;
     if (this.hydroClock >= 0.2) {
       const groundDelta = this.hydroClock * (this.growing ? 12 : 1);
@@ -629,22 +743,29 @@ export class Simulation {
   /** Shows a new leg from its first frame. The camera, map, and trail restart so nothing is drawn between the old place and the new one. */
   private cutTo(focus?: { x: number; z: number }) {
     this.paused = false;
-    this.stopWater();
+    this.stopRelease();
+    this.vapor?.clear();
+    this.flowers?.clearFalling();
+    this.surfaceSpray.clear();
+    this.lastPetals = -Infinity;
+    this.flowerView = 0;
     this.world.focus(focus?.x, focus?.z);
+    this.flowers?.refreshGround();
     this.setMap(false);
     this.viewMix = 0;
     this.routeCount = 0;
     this.route.geometry.setDrawRange(0, 0);
     this.look.clear();
+    this.framing.stopPass();
     this.resetPresentation();
     this.updateCamera(1, true);
   }
   private resetPresentation() {
-    // Travel/reset must never interpolate through the landscape from the old location.
     this.accumulator = 0;
     this.presentation.reset(this.flight);
     this.aircraft.root.position.copy(this.presentation.position);
     this.aircraft.root.quaternion.copy(this.presentation.quaternion);
+    this.updateAircraft(0);
   }
   private updateCamera(dt: number, instant = false) {
     const p = this.presentation.position;
@@ -653,6 +774,37 @@ export class Simulation {
     this.surfaceMix +=
       (Number(this.flight.onWater) - this.surfaceMix) *
       (instant ? 1 : 1 - Math.exp(-dt * 0.85));
+    const passing = this.flyby;
+    if (passing && (look.dragging || !this.canFlyby)) this.framing.stopPass();
+    const following =
+      this.flight.assisted ||
+      this.flight.onApproach ||
+      this.rainRun.active ||
+      this.map ||
+      this.lookingAround ||
+      this.flight.onWater
+        ? 0
+        : 1 - this.flowerView;
+    this.framing.lens(
+      this.host.clientWidth,
+      dt,
+      this.flight.airspeed,
+      this.presentation.bank,
+      following,
+      instant,
+    );
+    if (passing) {
+      if (this.framing.pass(p, this.elapsed, this.host.clientHeight)) return;
+      instant = true;
+      this.framing.lens(
+        this.host.clientWidth,
+        0,
+        this.flight.airspeed,
+        this.presentation.bank,
+        following,
+        true,
+      );
+    }
     if (this.arrival) {
       this.framing.arrival(p, {
         arrival: this.arrival,
@@ -664,13 +816,31 @@ export class Simulation {
       return;
     }
     this.viewMix += (Number(this.map) - this.viewMix) * Math.min(1, dt * 1.8);
+    const tracking =
+      this.elapsed - this.lastPetals < 1.45 &&
+      !this.flight.onWater &&
+      (!this.rainRun.active || this.rainRun.complete);
+    this.flowerView = T.MathUtils.damp(
+      this.flowerView,
+      Number(tracking),
+      tracking ? 2.3 : 1.6,
+      dt,
+    );
+    if (this.flowerView < 0.001) this.flowerView = 0;
+    const { velocity } = this.flight;
+    const bearing = this.flight.onApproach
+      ? Math.atan2(velocity.x, -velocity.z)
+      : this.presentation.heading;
     this.framing.follow(p, {
-      heading: this.presentation.heading + look.yaw,
+      heading: bearing + look.yaw,
       assisted: this.flight.assisted,
       tilt: look.tilt,
       surfaceMix: this.surfaceMix,
       mapMix: this.viewMix,
       rainRunActive: this.rainRun.active,
+      jet: this.flight.jet,
+      climb: this.flight.velocity.y * following,
+      flowerView: this.flowerView,
       width: this.host.clientWidth,
       height: this.host.clientHeight,
       ease: instant ? 1 : 1 - Math.exp(-dt * (look.dragging ? 14 : 5)),
@@ -687,9 +857,21 @@ export class Simulation {
     this.renderer.shadowMap.enabled = shadowStrength > 0;
     this.renderer.shadowMap.needsUpdate = this.renderer.shadowMap.enabled;
     const visualTime = Math.max(0, this.elapsed - 1 / 60 + this.accumulator);
-    this.groves.update(this.elapsed);
+    if (this.flight.jet && this.vapor) {
+      if (this.flight.onWater || this.arrival) this.vapor.clear();
+      else
+        this.vapor.update(
+          this.aircraft.root,
+          visualTime,
+          this.presentation.bank,
+          this.night,
+          this.flowerView,
+        );
+    }
+    this.groves.update(this.elapsed, this.flight.jet);
     this.screenMaterial.uniforms.uTime.value = visualTime;
     this.migration.update(visualTime);
+    this.whale.update(visualTime, this.presentation.position);
     this.world.updateSun(this.presentation.position);
     this.world.setWake(
       this.presentation.position.x,
@@ -759,13 +941,7 @@ export class Simulation {
       this.presentation.sample(this.flight, this.accumulator * 60);
       this.aircraft.root.position.copy(this.presentation.position);
       this.aircraft.root.quaternion.copy(this.presentation.quaternion);
-      this.aircraft.update(delta, {
-        bank: this.presentation.bank,
-        pitch: this.presentation.pitch,
-        steer: this.input.roll,
-        throttle: this.flight.throttle,
-        onWater: this.flight.onWater,
-      });
+      this.updateAircraft(delta);
       this.marker.position.set(
         this.presentation.position.x,
         Math.max(
@@ -779,6 +955,10 @@ export class Simulation {
       );
       this.updateCamera(delta);
       this.render();
+      if (this.elapsed - this.instrumentsAt >= 1 / 30) {
+        this.instrumentsAt = this.elapsed;
+        this.onInstruments?.(this);
+      }
       this.frames++;
       this.adaptiveQuality.record(rawDelta);
       if (this.quality === "auto") {
@@ -808,7 +988,7 @@ export class Simulation {
     const points = [];
     for (const x of [-23, 23])
       for (const y of [-8, 8])
-        for (const z of [-13, 13])
+        for (const z of this.flight.jet ? [-20, 16] : [-13, 13])
           points.push(
             new T.Vector3(x, y, z)
               .applyQuaternion(this.aircraft.root.quaternion)
@@ -829,13 +1009,27 @@ export class Simulation {
       this.camera.matrixWorld,
       0,
     );
+    const towardEngine = this.presentation.position
+      .clone()
+      .sub(this.camera.position);
     return {
+      aircraftId: this.aircraftId,
+      bank: this.flight.bank,
+      sink: this.flight.touchdownSink,
+      loadFactor: this.flight.loadFactor,
+      stall: this.flight.stall,
+      releasing: this.releasing,
+      engineDistance: towardEngine.length(),
+      enginePan: towardEngine.normalize().dot(right),
       distance,
       pan: delta.dot(right) / Math.max(1, distance),
       time: this.elapsed,
+      jet: this.flight.jet,
+      flowers: this.bloomCount,
+      challenge: this.rainRun.active,
       exposure: this.flight.exposure,
       water: this.flight.onWater,
-      throttle: this.arrival && this.flight.onWater ? 0 : this.flight.throttle,
+      throttle: this.flight.power,
     };
   }
   private releaseEnvironments() {
@@ -853,8 +1047,10 @@ export class Simulation {
   setNight(value: boolean) {
     if (value === this.night) return;
     this.night = value;
+    this.updateAircraft(0);
     this.screenMaterial.uniforms.uNight.value = Number(value);
     this.world.setNight(value);
+    this.flowers?.update(0, this.flight.wind, Number(value));
     this.landmarks.setNight(value);
     this.landingLight.intensity = value ? 56000 : 0;
     this.useEnvironment();
@@ -880,6 +1076,14 @@ export class Simulation {
       onWater: this.flight.onWater,
       position: this.flight.position.toArray(),
       heading: this.flight.heading,
+      flyby: this.flyby,
+      bank: this.flight.bank,
+      pitch: this.flight.pitch,
+      airspeed: this.flight.airspeed,
+      groundSpeed: this.flight.speed,
+      power: this.flight.power,
+      stall: this.flight.stall,
+      loadFactor: this.flight.loadFactor,
       throttle: this.flight.throttle,
       look: { yaw: this.look.yaw, dragging: this.look.dragging },
       aircraftBounds: this.aircraftBounds(),
@@ -897,6 +1101,7 @@ export class Simulation {
         ),
       },
       delivered: this.watershed.delivered,
+      bloomCount: this.bloomCount,
       storageAvailable: this.storageAvailable,
       elapsed: this.elapsed,
       groundTime: this.groundTime,

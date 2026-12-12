@@ -27,26 +27,34 @@ export class SurfaceSpray {
     this.mesh.frustumCulled = false;
     scene.add(this.mesh);
   }
+  clear() {
+    this.life.fill(0);
+    this.positions.fill(-10000);
+    this.mesh.geometry.getAttribute("position").needsUpdate = true;
+    this.clock = 0;
+    this.wasWet = false;
+  }
   update(dt: number, f: Flight, wet: boolean) {
-    if (wet && !this.wasWet) this.clock += 100;
+    const impact = wet && !this.wasWet ? Math.min(1, f.touchdownSink / 5) : 0;
+    if (wet && !this.wasWet) this.clock += 64 + 145 * impact;
     this.wasWet = wet;
-    if (wet && f.speed > 2) this.clock += dt * Math.min(110, f.speed * 4);
+    if (wet && f.speed > 2) this.clock += dt * Math.min(208, f.speed * 6);
     const c = Math.cos(f.heading),
       s = Math.sin(f.heading);
     while (this.clock >= 1) {
       this.clock--;
       const i = this.cursor++ % 420,
         j = i * 3,
-        side = Math.random() > 0.5 ? 1 : -1;
-      this.positions[j] = f.position.x + side * c * 4.3;
+        side = i % 2 ? 1 : -1,
+        stern = 1 + Math.random() * 6,
+        fan = 2 + Math.random() * (4 + 6 * impact);
+      this.positions[j] = f.position.x + side * c * 4.3 - s * stern;
       this.positions[j + 1] = 0.6;
-      this.positions[j + 2] = f.position.z + side * s * 4.3;
-      this.velocities[j] =
-        f.velocity.x * 0.35 + side * c * (2 + Math.random() * 4);
+      this.positions[j + 2] = f.position.z + side * s * 4.3 + c * stern;
+      this.velocities[j] = f.velocity.x * 0.35 + side * c * fan;
       this.velocities[j + 1] =
-        1 + Math.random() * Math.min(9, 2 + f.speed * 0.18);
-      this.velocities[j + 2] =
-        f.velocity.z * 0.35 + side * s * (2 + Math.random() * 4);
+        1 + Math.random() * (Math.min(8, 2 + f.speed * 0.14) + 5 * impact);
+      this.velocities[j + 2] = f.velocity.z * 0.35 + side * s * fan;
       this.life[i] = 1.1;
     }
     for (let i = 0; i < 420; i++)

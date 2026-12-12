@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { collectErrors, ready, stats } from "./support";
+import { collectErrors, expectAircraftInFrame, ready, stats } from "./support";
 
 for (const [width, height] of [
   [1440, 900],
@@ -19,13 +19,14 @@ for (const [width, height] of [
       expect((await stats(page)).aircraftId).toBe("survey");
       for (const [id, place] of [
         ["survey", "memory"],
+        ["kestrel", "dock"],
         ["alder", "workshop"],
         ["marlin", "dock"],
       ]) {
         await hangar.click();
         const dialog = page.getByRole("dialog", { name: "The hangar" });
         const options = dialog.locator("[data-aircraft]");
-        await expect(options).toHaveCount(3);
+        await expect(options).toHaveCount(4);
         if (id === "survey")
           // Each preview decodes at the width scripts/render-hangar-previews.ts writes.
           for (const option of await options.all())
@@ -78,3 +79,38 @@ for (const [width, height] of [
     });
   });
 }
+
+test("a tap plants flowers, and changing planes restores the water release", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto("./?seed=42");
+  await ready(page);
+  await page.locator("#open-hangar").click();
+  await page.locator('[data-aircraft="kestrel"]').click();
+  await expect(page.locator("#water")).toHaveAccessibleName("Drop flowers");
+  await page.keyboard.press("Space");
+  await page.waitForFunction(
+    () => window.__AFTER_RAIN__!.stats().bloomCount > 0,
+  );
+  const planted = await stats(page);
+  expect(planted.delivered).toBe(0);
+  expectAircraftInFrame(planted);
+  await page.locator("#water").click();
+  await page.waitForFunction(
+    () => window.__AFTER_RAIN__!.stats().bloomCount > 60,
+  );
+  await page.locator("#open-hangar").click();
+  await page.locator('[data-aircraft="alder"]').click();
+  await expect(page.locator("#water")).toHaveAccessibleName("Release water");
+  expect((await stats(page)).delivered).toBe(0);
+  await page.locator("#water").click();
+  await page.waitForFunction(
+    () => window.__AFTER_RAIN__!.stats().delivered > 0,
+  );
+  await page.locator("#view").click();
+  await page.locator("#reset-world").click();
+  await expect(page.locator("#water")).toHaveAttribute("aria-pressed", "false");
+  expect((await stats(page)).bloomCount).toBe(0);
+  expect(errors).toEqual([]);
+});
