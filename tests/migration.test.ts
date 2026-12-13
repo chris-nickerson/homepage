@@ -4,6 +4,8 @@ import { Vector3 } from "three";
 import { landscapeMap } from "../src/landscape";
 import { Migration, inletRoute } from "../src/migration";
 import { Flight } from "../src/flight";
+import { fleet, type AircraftId } from "../src/fleet";
+import { inletSun } from "../src/atmosphere";
 import { terrainHeight } from "../src/terrain";
 import { flightSeed } from "../src/valley-wind";
 
@@ -68,6 +70,38 @@ test("each family remains in the same world location at different render rates a
     }
   }
 });
+test("each guided departure turns clear of both flocks and levels out", () => {
+  const neutral = { roll: 0, pitch: 0, throttle: 0 };
+  const bird = new Vector3();
+  for (const seed of [42, 43, 44]) {
+    const { wind } = landscapeMap(inletSun, seed);
+    const flock = new Migration(wind, false);
+    const departures = (Object.keys(fleet) as AircraftId[]).map((id) => {
+      const flight = new Flight();
+      flight.valley = wind;
+      flight.aircraftId = id;
+      flight.enterInlet(inletRoute(seed).start, "turn");
+      assert.ok(Math.abs(flight.heading) < 1e-6);
+      assert.ok(flight.bank > 0.1);
+      assert.ok(Math.abs(flight.loadFactor * Math.cos(flight.bank) - 1) < 1e-6);
+      return flight;
+    });
+    for (let frame = 0; frame < 20 * 60; frame++) {
+      flock.update(frame / 60);
+      const poses = flock.birds.mesh.instanceMatrix.array;
+      for (const flight of departures) {
+        for (let i = 12; i < poses.length; i += 16) {
+          bird.fromArray(poses, i);
+          assert.ok(bird.distanceToSquared(flight.position) > 30 ** 2);
+        }
+        if (frame === 4 * 60) assert.ok(flight.bank < -0.1);
+        if (frame > 15 * 60) assert.ok(Math.abs(flight.bank) < 0.05);
+        flight.step(1 / 60, neutral);
+      }
+    }
+  }
+});
+
 test("settled swans rest on navigable water and paddle clear of their neighbours", () => {
   const m = new Migration(landscapeMap(sun, 42).wind, false);
   for (let t = 85; t < 240; t += 2) {

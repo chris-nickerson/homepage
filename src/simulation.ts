@@ -262,7 +262,7 @@ export class Simulation {
       Object.assign(this.world.water.material.uniforms, this.shower.uniforms);
       this.flight.valley = this.world.wind;
       this.flight.surfaceHeight = this.world.surfaceHeight;
-      this.flight.enterInlet(inletRoute(this.seed).start);
+      this.flight.enterInlet(inletRoute(this.seed).start, "turn");
       this.migration = new Migration(this.world.wind, this.low);
       this.whale = new Whale(this.world.wind, this.low);
       this.scene.add(this.whale.root);
@@ -802,6 +802,8 @@ export class Simulation {
       this.framing.arrival(p, {
         arrival: this.arrival,
         landmark: this.landmarks.roots[this.arrival.place].position,
+        width: this.host.clientWidth,
+        height: this.host.clientHeight,
         orbit: look.yaw,
         tilt: look.tilt,
         ease: instant ? 1 : 1 - Math.exp(-dt * 0.8),
@@ -827,6 +829,7 @@ export class Simulation {
     this.framing.follow(p, {
       heading: bearing + look.yaw,
       assisted: this.flight.assisted,
+      inletTime: this.flight.inletTime,
       tilt: look.tilt,
       surfaceMix: this.surfaceMix,
       mapMix: this.viewMix,

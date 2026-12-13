@@ -102,19 +102,23 @@ export class CameraFraming {
     {
       arrival,
       landmark,
+      width,
+      height,
       orbit,
       tilt,
       ease,
     }: {
       arrival: Arrival;
       landmark: Vector3;
+      width: number;
+      height: number;
       orbit: number;
       tilt: number;
       ease: number;
     },
   ) {
     const { eye, aim } = this;
-    const portrait = this.camera.aspect < 0.8;
+    const portrait = this.camera.aspect <= 1.25;
     if (arrival.stage === "approach") {
       eye.set(portrait ? -12 : -63, portrait ? 35 : 27, portrait ? 190 : 105);
       aim.set(0, portrait ? 6 : 2, portrait ? -90 : -150);
@@ -130,7 +134,22 @@ export class CameraFraming {
         .copy(landmark)
         .sub(position)
         .multiplyScalar(portrait ? 0.42 : 0.34);
-      aim.y += portrait ? -5 : 9;
+      if (portrait) {
+        aim.y -= 5 + clamp((880 - height) * 0.065, 0, width <= 560 ? 5 : 18);
+      } else {
+        aim.y += 9;
+        // The story sits on the left. Its nearest subject is the station on
+        // one bank of the inlet and the aircraft's wing on the other.
+        const inset = Math.min(390, width * 0.42);
+        const span = waterSide > 0 ? 0.26 : 0.37;
+        const pan = clamp(inset + height * span - width / 2, 0, height * 0.29);
+        const focalLength =
+          (height * this.camera.projectionMatrix.elements[5]) / 2;
+        aim
+          .sub(eye)
+          .applyAxisAngle(vertical, Math.atan(pan / focalLength))
+          .add(eye);
+      }
     }
     eye.applyAxisAngle(vertical, orbit).add(position);
     eye.y = Math.max(eye.y + tilt * 90, terrainHeight(eye.x, eye.z) + 10);
@@ -143,6 +162,7 @@ export class CameraFraming {
     {
       heading,
       assisted,
+      inletTime = Infinity,
       tilt,
       surfaceMix,
       mapMix,
@@ -156,6 +176,7 @@ export class CameraFraming {
     }: {
       heading: number;
       assisted?: boolean;
+      inletTime?: number;
       tilt: number;
       surfaceMix: number;
       mapMix: number;
@@ -199,6 +220,20 @@ export class CameraFraming {
         rainRunActive ? -80 : portrait ? (height < 700 ? -110 : -45) : 10,
         -180,
       );
+    }
+    if (assisted && !rainRunActive && inletTime < 15) {
+      const close = 1 - MathUtils.smoothstep(inletTime, 0, 15);
+      if (portrait) {
+        const halfWidth = 1 / this.camera.projectionMatrix.elements[0];
+        const room = MathUtils.smoothstep(halfWidth, 0.2, 0.267);
+        const rise = MathUtils.smoothstep(height, 575, 780);
+        eye.lerp(offset.set(22, 24 + tilt * 110, 132), room * close);
+        aim.lerp(offset.set(-44, -97 + rise * 47, -180), room * close);
+      } else if (scenic) {
+        const room = MathUtils.smoothstep(this.camera.aspect, 1.18, 1.55);
+        eye.lerp(offset.set(-40, 12 + tilt * 110, 79), room * close);
+        aim.lerp(offset.set(22, 21, -180), room * close);
+      }
     }
     if (!assisted && !rainRunActive) {
       const lift = clamp(climb * 0.65, -21, 22);

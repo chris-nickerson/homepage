@@ -4,29 +4,27 @@ import { SwanFlock } from "./swan";
 import { seededRandom, smoothstep, terrainHeight } from "./terrain";
 import type { ValleyWind } from "./valley-wind";
 
-// World-space flight corridors. Arc length gives each family a cruising speed
-// independent of the aircraft, camera, frame rate and distance between knots.
 const crossing = [
-  [-210, 118, 2420],
-  [-58, 132, 2345],
-  [20, 126, 2230],
-  [-22, 87, 2045],
-  [-104, 53, 1880],
-  [-133, 26, 1650],
+  [-48, 164, 2415],
+  [22, 171, 2345],
+  [73, 159, 2210],
+  [59, 149, 2100],
+  [-19, 120, 1980],
+  [-113, 68, 1810],
+  [-133, 31, 1650],
   [-118, 8, 1460],
   [-144, 1.3, 1340],
 ];
-// Each departure uses a different reach of the same terrain.
 const routes = [
   { kind: "cove", start: [30, 108, 2750], points: crossing },
   {
     kind: "slope",
     start: [1260, 125, 2650],
     points: [
-      [1480, 104, 2270],
-      [1350, 132, 2200],
-      [1280, 144, 2110],
-      [1320, 153, 2010],
+      [1337, 178, 2290],
+      [1251, 185, 2220],
+      [1220, 176, 2100],
+      [1306, 169, 1990],
       [1535, 163, 1910],
       [1680, 165, 1820],
       [1770, 208, 1560],
@@ -45,11 +43,11 @@ const routes = [
     kind: "island",
     start: [-672, 100, 90],
     points: [
-      [-915, 106, -243],
-      [-754, 123, -310],
-      [-666, 121, -388],
-      [-724, 96, -502],
-      [-833, 83, -653],
+      [-729, 152, -295],
+      [-654, 159, -368],
+      [-614, 152, -468],
+      [-642, 144, -586],
+      [-780, 107, -690],
       [-991, 75, -815],
       [-1090, 56, -1010],
       [-1150, 43, -1300],

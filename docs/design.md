@@ -18,6 +18,8 @@ The sky panorama loads while the inlet is built. If it arrives in time, the firs
 
 ## Flight, landing and the camera
 
+The opening flight begins in a shallow bank. The autopilot steers an S-turn under the swans using the same controls as the pilot. Over 15 seconds the camera eases from a close view of the aircraft to its cruising distance. The glide follows the simulation clock so reading a story pauses it. On tall screens the horizontal field of view limits how close the lens can get while keeping both wingtips in frame.
+
 Physics runs at 60 Hz. The renderer interpolates between the last two physics poses (`flight-presentation.ts`). The one-tick delay keeps motion even on faster displays and keeps the floats above the water at touchdown. A new visit, a rain run or a trip across the edge of the map resets that history.
 
 Each aircraft has a fictional performance profile in `aerodynamics.ts`. In a turn, the bank tilts the lift vector, and the extra lift needed to hold altitude costs speed. At low airspeed the controls reduce the available bank. Pulling too hard in a climb can still stall the wing. The flight instruments show airspeed in flight and speed across the water when the floats are down.

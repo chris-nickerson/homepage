@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PerspectiveCamera, Vector3 } from "three";
+import { Arrival } from "../src/arrival";
 import { CameraFraming } from "../src/camera-framing";
+import { Flight } from "../src/flight";
 import { LookAround } from "../src/look-around";
+import { places } from "../src/places";
 import { terrainHeight } from "../src/terrain";
 
 const chase = {
@@ -13,6 +16,117 @@ const chase = {
   mapMix: 0,
   rainRunActive: false,
 };
+
+test("the opening glide keeps both Survey wingtips in view and settles into cruise", () => {
+  const position = new Vector3(30, 108, 2750);
+  const tips = [-22, 22].map((x) => new Vector3(x, 4.55, -1.9).add(position));
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [600, 1300],
+    [1440, 900],
+  ]) {
+    const camera = new PerspectiveCamera(
+      width < 600 ? 62 : 49,
+      width / height,
+      8,
+      35000,
+    );
+    const framing = new CameraFraming(camera);
+    const options = {
+      ...chase,
+      assisted: true,
+      jet: false,
+      heading: 0,
+      width,
+      height,
+      ease: 1,
+    };
+    framing.follow(position, options);
+    const cruise = camera.position.clone();
+    const previous = new Vector3();
+    for (let frame = 0; frame <= 15 * 60; frame++) {
+      framing.follow(position, { ...options, inletTime: frame / 60 });
+      camera.updateMatrixWorld();
+      for (const tip of tips) {
+        const { x, y, z } = tip.clone().project(camera);
+        assert.ok(
+          Math.abs(x) < 0.97 && Math.abs(y) < 0.97 && Math.abs(z) < 1,
+          `${width}×${height}, frame ${frame}, wingtip at ${x}, ${y}, ${z}`,
+        );
+      }
+      if (frame === 0 && (width === 390 || width === 1440))
+        assert.ok(
+          camera.position.distanceTo(position) <
+            0.85 * cruise.distanceTo(position),
+        );
+      if (frame) assert.ok(previous.distanceTo(camera.position) < 0.2);
+      previous.copy(camera.position);
+    }
+    assert.ok(camera.position.distanceTo(cruise) < 0.001);
+  }
+});
+
+test("the landing pan keeps both wingtips clear of the story text on either shore", () => {
+  for (const [width, height, textRight, textTop] of [
+    [320, 568, 297, 330],
+    [375, 667, 313, 416],
+    [390, 844, 298, 520],
+    [568, 320, 245, 110],
+    [667, 282, 252, 75],
+    [720, 540, 285, 220],
+    [800, 800, 316, 490],
+    [844, 390, 305, 130],
+    [1024, 768, 340, 435],
+    [1440, 900, 380, 525],
+  ]) {
+    const camera = new PerspectiveCamera(
+      width < 600 ? 62 : 49,
+      width / height,
+      8,
+      35000,
+    );
+    for (const id of ["memory", "workshop", "dock"] as const) {
+      const framing = new CameraFraming(camera);
+      const flight = new Flight();
+      const arrival = new Arrival(id, flight);
+      const { x, z } = places[id];
+      const landmark = new Vector3(
+        x,
+        Math.max(3, terrainHeight(x, z), terrainHeight(x, z + 28)),
+        z,
+      );
+      for (let frame = 0; frame < 20 * 60; frame++) {
+        arrival.step(1 / 60, flight);
+        framing.arrival(flight.position, {
+          arrival,
+          landmark,
+          width,
+          height,
+          orbit: 0,
+          tilt: 0,
+          ease: frame ? 1 - Math.exp(-0.8 / 60) : 1,
+        });
+        if (arrival.stage === "approach") continue;
+        camera.updateMatrixWorld();
+        for (const side of [-22, 22]) {
+          const tip = new Vector3(side, 4.55, -1.9)
+            .applyQuaternion(flight.quaternion)
+            .add(flight.position)
+            .project(camera);
+          const left = ((1 + tip.x) * width) / 2;
+          const top = ((1 - tip.y) * height) / 2;
+          assert.ok(
+            Math.abs(tip.x) < 1 &&
+              Math.abs(tip.y) < 1 &&
+              (left > textRight || top < textTop),
+            `${id} at ${width}×${height}, frame ${frame}, wingtip at ${left}, ${top}`,
+          );
+        }
+      }
+    }
+  }
+});
 
 test("the map keeps a high aircraft and its ground ring clear of the watershed panel", () => {
   for (const [width, height, left, bottom] of [

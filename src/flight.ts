@@ -23,6 +23,17 @@ const PLANING_POWER = 0.7;
 const LANDING_DEPTH = 0.7;
 const TAXI_DEPTH = 0.4;
 const FLIGHT_CEILING = 2700;
+
+function inletCourse(seconds: number) {
+  const turn = 0.18 * Math.cos(0.7 * seconds);
+  return 0.025 - turn * (1 - smoothstep(4.5, 9, seconds));
+}
+
+function steeringDemand(course: number, heading: number) {
+  const error = course - heading;
+  return clamp(1.4 * Math.atan2(Math.sin(error), Math.cos(error)), -0.72, 0.72);
+}
+
 export class Flight {
   position = new Vector3(-900, 1080, 3400);
   /** World velocity in m/s, including wind drift. */
@@ -67,6 +78,11 @@ export class Flight {
   risingAir = 0;
   private inletStart?: number;
   private inletAltitude = 108;
+  get inletTime() {
+    return this.inletStart === undefined
+      ? Infinity
+      : this.elapsed - this.inletStart;
+  }
   get loadFactor() {
     return this.controls.load;
   }
@@ -105,13 +121,19 @@ export class Flight {
     this.trimLift();
   }
 
-  enterInlet(start = [30, 108, 2750]) {
+  enterInlet(start = [30, 108, 2750], entry: "level" | "turn" = "level") {
     this.reset();
     this.position.set(start[0], start[1], start[2]);
     this.sampleWind();
+    this.air.copy(this.velocity);
     this.velocity.add(this.wind);
     this.speed = this.velocity.length();
+    if (entry === "turn") {
+      this.bank = -steeringDemand(inletCourse(0), this.heading);
+      this.controls.load = 1 / Math.cos(this.bank);
+    }
     this.trimLift();
+    this.alignWithAir(0);
     this.inletAltitude = start[1];
     this.inletStart = this.elapsed;
   }
@@ -203,14 +225,12 @@ export class Flight {
     }
     this.routeIndex = nextIndex;
     const target = this.route[(this.routeIndex + 8) % 240];
-    const opening =
-      this.inletStart !== undefined && this.elapsed - this.inletStart < 31;
+    const time = this.inletTime;
+    const opening = time < 31;
     const desired = opening
-      ? 0.025
+      ? inletCourse(time)
       : Math.atan2(target.x - this.position.x, this.position.z - target.z);
-    let error = desired - this.heading;
-    error = Math.atan2(Math.sin(error), Math.cos(error));
-    const roll = clamp(error * 1.4, -0.72, 0.72) / this.type.bankLimit;
+    const roll = steeringDemand(desired, this.heading) / this.type.bankLimit;
     const ahead = terrainHeight(
       this.position.x + Math.sin(this.heading) * 350,
       this.position.z - Math.cos(this.heading) * 350,

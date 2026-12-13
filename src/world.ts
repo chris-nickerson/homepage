@@ -66,6 +66,7 @@ export async function createWorld(
   sunlight.shadow.radius = 2;
   const sky = createInletSky();
   const night = sky.material.uniforms.uNight;
+  headwall.material.uniforms.uNight = night;
   let keyLight = sun;
   scene.add(sky);
   const moisture = new T.DataTexture(

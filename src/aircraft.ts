@@ -25,7 +25,10 @@ export function createAircraft(id: AircraftId) {
     leather,
     wood,
   } = airframe;
-  // Longitudinal cross sections, with the cockpit cut out of the upper fuselage.
+  enamel.color.setHex(0xd33f22);
+  enamel.roughness = 0.31;
+  enamel.clearcoatRoughness = 0.17;
+  metal.roughness = 0.24;
   const profile = new T.CatmullRomCurve3([
     new T.Vector3(0.73, 0.75, -4.4),
     new T.Vector3(0.98, 0.99, -3.15),
@@ -75,14 +78,17 @@ export function createAircraft(id: AircraftId) {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
-      float a=cos(vHull.x*6.283185);float sweep=.18+.10*sin((vHull.y+1.)*.55);float side=abs(a-sweep);
-      float band=1.-smoothstep(.10,.13,side);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.014,.048,.056),band);
-      float pin=(1.-smoothstep(.015,.028,abs(side-.14)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.71,.52),pin);
+      float sweep=.18+.10*sin((vHull.y+1.)*.55);
+      float side=abs(cos(vHull.x*6.283185)-sweep);
+      float feather=clamp(.55*fwidth(side),.008,.15);
+      float border=1.-smoothstep(.22-feather,.22+feather,side);
+      float band=1.-smoothstep(.125-feather,.125+feather,side);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.76,.43),border);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.044,.045),band);
     `,
     );
   };
   mesh(bodyGeo, bodyPaint);
-  // Rolled aluminium cowling with a recessed radial engine and inspection fasteners.
   const cowlPoints = [
     new T.Vector2(0.78, -4.64),
     new T.Vector2(0.94, -4.58),
@@ -149,7 +155,14 @@ export function createAircraft(id: AircraftId) {
     }
     rod([side * 0.7, -0.6, -3.1], [side * 0.87, -1.05, -2.4], 0.11, metal);
   }
-  wing(22, 3.3, 2.12, -1.1, undefined, { braced: true, lightTips: true });
+  const upperSpan = 22;
+  const upperWing = wing(upperSpan, 3.3, 2.12, -1.1, undefined, {
+    braced: true,
+    lightTips: true,
+  });
+  const linen = upperWing.material as T.MeshStandardMaterial;
+  linen.color.setHex(0xffeac3);
+  linen.roughness = 0.42;
   wing(20.5, 3.05, -0.56, -0.35);
   for (const side of [-1, 1]) {
     const struts = [-2.1, -0.58].map((z) => ({
@@ -158,16 +171,22 @@ export function createAircraft(id: AircraftId) {
     }));
     for (const { lower, upper } of struts) {
       const strut = rod(lower, upper, 0.085, petrol);
-      strut.scale.z = 0.65;
+      strut.scale.z = 1.55;
       for (const [x, y, z] of [lower, upper])
-        ellipsoid(x, y, z, 0.13, 0.05, 0.18, metal);
+        ellipsoid(x, y, z, 0.145, 0.185, 0.19, metal);
     }
     rod(struts[0].lower, struts[1].upper, 0.017, metal);
     rod(struts[1].lower, struts[0].upper, 0.017, metal);
+    rod([side * 1.7, 2.12, 0.2], struts[1].lower, 0.022, petrol);
+    rod([side * 1.05, -0.39, -0.1], struts[1].upper, 0.023, metal);
     rod([side * 0.65, 0.65, -2], [side * 1.7, 2.12, -2.05], 0.065, petrol);
     rod([side * 0.7, 0.72, -0.1], [side * 1.7, 2.12, 0.2], 0.065, petrol);
   }
-  wing(7.3, 1.65, 0.12, 5.05, cream);
+  const tailSpan = 7.3;
+  const tail = wing(tailSpan, 1.65, 0.12, 5.05, linen);
+  const tailUV = tail.geometry.attributes.uv;
+  for (let i = 0; i < tailUV.count; i++)
+    tailUV.setX(i, tailUV.getX(i) * (upperSpan / tailSpan));
   const finShape = new T.Shape();
   finShape.moveTo(-1.1, 0);
   finShape.bezierCurveTo(-0.6, 0.3, -0.4, 2.25, 0.35, 2.35);
@@ -184,19 +203,34 @@ export function createAircraft(id: AircraftId) {
   });
   finGeo.rotateY(-Math.PI / 2);
   finGeo.translate(0.0475, 0.1, 4.85);
-  mesh(finGeo, enamel);
-  const finStripe = [
-    new T.Vector3(0.125, 0.42, 4.2),
-    new T.Vector3(0.125, 0.9, 4.4),
-    new T.Vector3(0.125, 1.5, 4.69),
-    new T.Vector3(0.125, 2.0, 4.96),
-  ];
-  tube(finStripe, 0.038, cream);
-  tube(
-    finStripe.map((p) => new T.Vector3(-p.x, p.y, p.z)),
-    0.038,
-    cream,
-  );
+  const finPaint = enamel.clone();
+  finPaint.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec2 vFin;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n vFin=position.zy;",
+      );
+    shader.fragmentShader =
+      "varying vec2 vFin;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+      vec2 p = vFin - vec2(5.25,1.43);
+      float r = length(p);
+      float aa = clamp(.55*fwidth(r),.003,.14);
+      vec3 ivory = vec3(1.,.85,.58), pine = vec3(.009,.047,.048);
+      float ridge = max(.25 - 1.31*abs(p.x-.08),.06 - 1.12*abs(p.x+.23));
+      vec3 crest = mix(pine,ivory,smoothstep(ridge-aa,ridge+aa,p.y));
+      crest = mix(crest,vec3(.89,.22,.04),1.-smoothstep(.093-aa,.093+aa,length(p-vec2(-.17,.21))));
+      crest = mix(crest,ivory,smoothstep(.405-aa,.405+aa,r));
+      diffuseColor.rgb=mix(diffuseColor.rgb,crest,1.-smoothstep(.487-aa,.487+aa,r));
+      float stripe=abs(p.y+.70+.14*p.x);
+      diffuseColor.rgb=mix(diffuseColor.rgb,ivory,1.-smoothstep(.065-aa,.065+aa,stripe));
+    `,
+      );
+  };
+  mesh(finGeo, finPaint);
   const elevator = new T.Group();
   elevator.position.set(0, 0.19, 5.62);
   root.add(elevator);
@@ -206,8 +240,7 @@ export function createAircraft(id: AircraftId) {
   root.add(rudder);
   ellipsoid(0, 0.55, 0.2, 0.07, 0.87, 0.4, enamel, rudder);
   for (const side of [-1, 1])
-    rod([0, 1.75, 5.25], [side * 2.9, 0.18, 5.15], 0.016, metal);
-  // Recessed cockpit tub, leather coaming, seat, harness and gauge panel.
+    rod([0, 1.48, 4.8], [side * 2.9, 0.18, 5.15], 0.02, metal);
   const cockpitPoints: T.Vector3[] = [];
   for (let i = 0; i < 64; i++) {
     const a = (i / 64) * Math.PI * 2,
@@ -338,12 +371,12 @@ export function createAircraft(id: AircraftId) {
     wood,
   );
   const glass = new T.MeshPhysicalMaterial({
-    color: 0xc3dfdf,
+    color: 0x87c9d1,
     roughness: 0.09,
     metalness: 0.08,
     clearcoat: 1,
     transparent: true,
-    opacity: 0.28,
+    opacity: 0.44,
     side: T.DoubleSide,
     depthWrite: false,
   });
@@ -384,7 +417,7 @@ export function createAircraft(id: AircraftId) {
     }
   const windscreen = mesh(surface(screenPos, screenUV, screenIdx), glass);
   windscreen.castShadow = false;
-  tube(top, 0.019, metal);
+  tube(top, 0.032, metal);
   tube(base, 0.024, metal);
   airframe.addPropeller(id, 0, 0, -4.83);
   const plane = airframe.finish(elevator, [rudder], new T.Vector3(0, 0.795, 2));
