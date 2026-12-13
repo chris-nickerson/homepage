@@ -11,6 +11,24 @@ import { terrainHeight } from "../src/terrain";
 
 const dt = 1 / 60;
 
+test("a flower pass descending from a high summit reaches the inlet", () => {
+  const f = new Flight();
+  f.aircraftId = "kestrel";
+  f.position.set(1756, 3271, -4071);
+  f.velocity.set(-177, -27, -20);
+  f.heading = Math.atan2(f.velocity.x, -f.velocity.z);
+  f.quaternion.setFromAxisAngle(new Vector3(0, 1, 0), -f.heading);
+  const guide = predictFlowerImpact(f.position, f.velocity, f.wind);
+  assert.equal(guide.y, 2);
+  const flowers = new FlowerRelease(new Scene());
+  for (let i = 0; i < 60; i++) {
+    flowers.emit(dt, f);
+    flowers.update(dt, f.wind, 0);
+  }
+  for (let i = 0; i < 600; i++) flowers.update(dt, f.wind, 0);
+  assert.equal(flowers.bloomCount, FLOWERS_PER_SECOND * 2);
+});
+
 test("the flower guide tracks both streams in crosswind over water and land", () => {
   for (const start of [
     [30, 108, 2750],

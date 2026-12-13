@@ -2,6 +2,32 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { collectErrors, ready, stats } from "./support";
 
+test("opening a postcard during a fly-in keeps the captured flight paused", async ({
+  page,
+}) => {
+  await page.goto("./?seed=42");
+  await ready(page);
+  await page.getByRole("button", { name: "Meet Chris", exact: true }).click();
+  const now = new Date();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(new Date(now.getTime() + 1000));
+  await page.locator('[data-visit="dock"]').press("Enter");
+  await expect(page.locator("#travel-veil")).toHaveClass(/cover/);
+  await page.keyboard.press("c");
+  await expect(page.locator("#postcard")).toBeVisible();
+  const { elapsed } = await stats(page);
+  await page.clock.runFor(600);
+  await expect(page.locator("#travel-veil")).not.toHaveClass(/cover/);
+  expect(await stats(page)).toMatchObject({
+    paused: true,
+    arrival: null,
+    elapsed,
+  });
+  await page.keyboard.press("Escape");
+  await page.clock.runFor(100);
+  await expect.poll(async () => (await stats(page)).paused).toBe(false);
+});
+
 test("a saved postcard contains the flight and closing it restores the pilot’s pause choice", async ({
   page,
 }) => {

@@ -1033,8 +1033,9 @@ html:not(.profile-ready) .introduction {
   right: 45px;
   bottom: 105px;
   font-size: 12px;
-  max-width: 230px;
+  max-width: min(230px, 36vw);
   line-height: 1.6;
+  margin: 0;
 }
 .fallback-mode .instruments {
   display: none;
@@ -1136,7 +1137,7 @@ html:not(.profile-ready) .introduction {
     left: 26px;
     gap: 15px;
     flex-wrap: wrap;
-    max-width: 400px;
+    max-width: min(400px, 100% - 268px);
   }
   .watershed-panel {
     left: 26px;
@@ -1154,6 +1155,8 @@ html:not(.profile-ready) .introduction {
   .identity strong span {
     display: none;
   }
+}
+@media (max-width: 760px) {
   .world-tools button span {
     position: absolute;
     width: 1px;
@@ -1368,13 +1371,6 @@ html:not(.profile-ready) .introduction {
   }
   .sheet-tools {
     padding-inline: 15px;
-  }
-  #fallback-note {
-    bottom: 91px;
-    left: 24px;
-    right: auto;
-    font-size: 10px;
-    max-width: 200px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1686,7 +1682,7 @@ html:not(.profile-ready) .introduction {
   .place-panel {
     left: 25px;
     bottom: 75px;
-    width: 330px;
+    width: min(330px, 100% - 50px);
   }
   .place-panel h2 {
     font-size: 30px;
@@ -1735,6 +1731,24 @@ html:not(.profile-ready) .introduction {
   .toast {
     bottom: 60px;
   }
+  #fallback-note {
+    right: 25px;
+    bottom: 82px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 680px) and (min-height: 501px), (max-width: 560px) {
+  .fallback-mode .introduction {
+    bottom: 124px;
+  }
+  #fallback-note {
+    bottom: 84px;
+    inset-inline: var(--edge);
+    max-width: none;
+    font-size: 11px;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
 }
 @media (min-width: 561px) and (max-height: 380px),
   (min-width: 561px) and (min-height: 501px) and (max-height: 560px) {
@@ -1751,7 +1765,7 @@ html:not(.profile-ready) .introduction {
 .site-header nav button {
   text-shadow: inherit;
 }
-@media (max-width: 560px), (max-height: 500px) and (max-width: 960px) {
+@media (max-width: 560px), (max-height: 580px) {
   .watershed-panel {
     display: flex;
     flex-wrap: wrap;
@@ -1791,10 +1805,33 @@ html:not(.profile-ready) .introduction {
     flex-basis: 100%;
   }
 }
+@media (min-width: 561px) and (min-height: 581px) and (max-height: 775px) {
+  .watershed-panel {
+    bottom: 105px;
+    padding: 17px 22px;
+  }
+  .watershed-panel h2 {
+    font-size: 24px;
+    margin-bottom: 8px;
+  }
+  .watershed-panel > p {
+    margin: 8px 0;
+  }
+  .map-metrics,
+  .watershed-panel .growth-button {
+    margin-block: 12px;
+  }
+  .map-metrics strong {
+    font-size: 24px;
+  }
+}
 @media (max-height: 500px) and (max-width: 960px) {
   .watershed-panel {
     bottom: 62px;
     max-width: calc(100% - 50px);
+  }
+  .watershed-panel #persistence-note {
+    flex-basis: min(190px, 100%);
   }
 }
 .flight-lessons {
@@ -2175,7 +2212,7 @@ html:not(.profile-ready) .introduction {
   }
   .landing-panel {
     left: 26px;
-    top: 165px;
+    top: 180px;
   }
   .pilot-power {
     right: 27px;
@@ -2288,15 +2325,22 @@ html:not(.profile-ready) .introduction {
 @media (max-height: 500px) {
   .landing-panel {
     left: 25px;
-    top: 112px;
+    top: 66px;
     max-width: 300px;
-    padding: 12px 17px;
+    padding: 10px 13px;
   }
-  .landing-panel h2 {
-    font-size: 21px;
+  .landing-panel h2,
+  .landing-approach .pilot-help,
+  .landing-approach .world-caption,
+  .on-water .world-caption {
+    display: none;
   }
-  .landing-panel p {
+  .landing-panel > p {
     font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .landing-panel > div {
+    gap: 8px;
   }
   .pilot-power {
     bottom: 145px;
@@ -2788,8 +2832,43 @@ html:not(.profile-ready) .introduction {
     line-height: 1.4;
     margin-bottom: 16px;
   }
+}
+@media (min-width: 460px) and (max-height: 380px) {
+  .introduction,
+  .fallback-mode .introduction {
+    bottom: 66px;
+    left: var(--edge);
+    right: auto;
+  }
+  .introduction h1 {
+    font-size: clamp(37px, 100svh - 225px, 65px);
+    margin-bottom: 6px;
+  }
+  .intro-copy {
+    font-size: 12px;
+    line-height: 1.4;
+    margin-bottom: 9px;
+  }
+  #experience:not(.piloting, .map-view, .visiting) .world-caption {
+    top: 64px;
+    left: auto;
+    right: 24px;
+  }
   #fallback-note {
-    bottom: 64px;
+    inset: auto 24px 66px auto;
+    max-width: min(230px, 100% - 345px);
+    line-height: 1.35;
+  }
+  .place-panel > p:first-child,
+  .visiting:has(#autopilot[hidden]) .world-caption {
+    display: none;
+  }
+  .place-panel h2 {
+    font-size: 26px;
+  }
+  .place-panel > p {
+    font-size: 12px;
+    margin-bottom: 8px;
   }
 }
 #flyby {
@@ -2874,6 +2953,32 @@ html:not(.profile-ready) .introduction {
   }
   .piloting .toast {
     bottom: calc(var(--stick-bottom) + 126px);
+  }
+}
+@media (pointer: coarse) and (min-width: 561px) and (min-height: 501px) and (max-height: 650px) {
+  #experience:is(.landing-approach, .on-water) .world-caption {
+    top: 82px;
+  }
+  .landing-panel {
+    top: 134px;
+    padding: 10px 14px;
+  }
+  .landing-panel h2,
+  .landing-panel > p {
+    margin-bottom: 6px;
+  }
+  .landing-panel h2 {
+    font-size: 20px;
+  }
+  .landing-panel > p {
+    font-size: 12px;
+  }
+  :is(.landing-approach, .on-water) .toast {
+    right: var(--edge);
+    left: auto;
+    transform: none;
+    white-space: normal;
+    max-width: calc(100% - 414px);
   }
 }
 @media (pointer: coarse) and (min-width: 561px) and (max-height: 500px) {
@@ -2982,5 +3087,26 @@ html:not(.profile-ready) .introduction {
   .on-water .landing-panel .primary {
     min-height: 36px;
     padding: 8px 11px;
+  }
+}
+@media (pointer: coarse) and (min-width: 561px) and (max-height: 315px) {
+  .piloting :is(.landing-panel, .rain-panel) {
+    left: calc(var(--stick-edge) + 120px);
+  }
+  .piloting .rain-panel {
+    width: calc(100% - var(--stick-edge) - 145px);
+    grid-template-columns: 134px 1fr 110px;
+    column-gap: 8px;
+    padding: 4px 8px;
+  }
+  :is(.landing-approach, .on-water) .toast,
+  .watershed-panel .map-legend {
+    display: none;
+  }
+  .watershed-panel {
+    padding-block: 6px;
+  }
+  .watershed-panel h2 {
+    font-size: 16px;
   }
 }

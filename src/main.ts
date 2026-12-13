@@ -163,6 +163,7 @@ function closeDialog() {
   updateUI();
 }
 function openDialog(id: string) {
+  cancelTravel();
   releaseControls();
   const dialog = $(id) as HTMLDialogElement;
   const pauseOnClose =
@@ -473,17 +474,29 @@ function updateRainUI() {
     : run.grove.name;
   $("grove-distance").textContent = `${Math.round(guide.distance / 10) * 10} m`;
 }
-async function travel(move: (simulation: Simulation) => void) {
-  if (!sim) return;
+let travelTimer: number | undefined;
+function cancelTravel() {
+  if (travelTimer === undefined) return;
+  clearTimeout(travelTimer);
+  travelTimer = undefined;
+  $("travel-veil").classList.remove("cover");
+}
+function travel(move: (simulation: Simulation) => void) {
+  if (!sim || travelTimer !== undefined) return;
   closeDialog();
   $("travel-veil").classList.add("cover");
-  await new Promise<void>((resolve) =>
-    setTimeout(resolve, reduced.matches ? 0 : 380),
+  const timer = window.setTimeout(
+    () => {
+      if (!sim) return;
+      move(sim);
+      updateUI();
+      requestAnimationFrame(() => {
+        if (travelTimer === timer) cancelTravel();
+      });
+    },
+    reduced.matches ? 0 : 380,
   );
-  if (!sim) return;
-  move(sim);
-  updateUI();
-  requestAnimationFrame(() => $("travel-veil").classList.remove("cover"));
+  travelTimer = timer;
 }
 function startRainRun(index = 0, fresh = false) {
   return travel((simulation) => {
@@ -650,11 +663,6 @@ function readStory(id: PlaceId) {
   openDialog("story");
 }
 function visit(id: PlaceId) {
-  if (!sim) {
-    toast("The flight is still loading. You can read the story now.");
-    readStory(id);
-    return;
-  }
   return travel((simulation) => {
     simulation.visit(id);
     const c = placeContent[id];
@@ -749,7 +757,7 @@ function fallback() {
   updateUI();
   experience.classList.remove("flight-ready");
   experience.classList.add("fallback-mode");
-  $("travel-veil").classList.remove("cover");
+  cancelTravel();
   $("story-visit").hidden = true;
   $("fallback-note").hidden = false;
   $("world-status").textContent = "Static view";

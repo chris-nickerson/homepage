@@ -91,6 +91,7 @@ test.describe("while the renderer downloads", () => {
     try {
       expect(artwork.ok()).toBe(true);
       await expect(page.locator("#fly")).toBeDisabled();
+      await expect(page.locator("#story-visit")).toBeDisabled();
       const loading = page.locator(loadingScreen);
       for (const [width, height] of [
         [390, 844],
@@ -184,6 +185,7 @@ test.describe("while the renderer downloads", () => {
       await route.continue();
     }
     await ready(page);
+    await expect(page.locator("#story-visit")).toBeEnabled();
     await expect(page.locator("#fallback")).toBeHidden();
     await expect(page.locator("#about")).toBeVisible();
   });

@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BufferAttribute, Scene } from "three";
 import { Flight } from "../src/flight";
-import { WaterRelease, DROPS_PER_SECOND } from "../src/water-release";
+import {
+  WaterRelease,
+  DROPS_PER_SECOND,
+  predictWaterImpact,
+} from "../src/water-release";
 import { SurfaceSpray } from "../src/surface-spray";
 
 const dt = 1 / 60;
@@ -69,7 +73,7 @@ test("float spray settles at rest and restarts on contact after a clear", () => 
   assert.ok(spray.mesh.visible);
 });
 
-test("continuous release wraps the water buffer without losing or replaying low drops", () => {
+test("a continuous low pass only draws drops still in the air", () => {
   const f = new Flight();
   f.position.set(0, 12, 0);
   let impacts = 0;
@@ -80,7 +84,30 @@ test("continuous release wraps the water buffer without losing or replaying low 
     water.emit(1 / DROPS_PER_SECOND, f);
     tick();
   }
+  assert.equal(water.mesh.geometry.drawRange.count, 2 * capacity - impacts);
   for (let i = 0; i < 240; i++) tick();
   assert.equal(impacts, 2 * capacity);
+  expectIdle(water, tick);
+});
+
+test("a sustained release at the flight ceiling reaches the inlet in full", () => {
+  const f = new Flight();
+  f.position.set(0, 2700, 0);
+  f.velocity.set(0, 0, -50);
+  f.wind.set(0, 0, 0);
+  const aim = predictWaterImpact(f.position, f.velocity, f.wind);
+  assert.equal(aim.y, 2);
+  let impacts = 0;
+  const water = new WaterRelease(new Scene(), () => impacts++);
+  const tick = () => water.update(dt, f.wind);
+  const seconds = 16;
+  for (let i = 0; i < seconds * 60; i++) {
+    water.emit(dt, f);
+    tick();
+  }
+  assert.equal(impacts, 0);
+  assert.equal(water.mesh.geometry.drawRange.count, seconds * DROPS_PER_SECOND);
+  for (let i = 0; i < 25 * 60; i++) tick();
+  assert.equal(impacts, seconds * DROPS_PER_SECOND);
   expectIdle(water, tick);
 });

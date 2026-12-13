@@ -261,6 +261,7 @@ export class Simulation {
       );
       Object.assign(this.world.water.material.uniforms, this.shower.uniforms);
       this.flight.valley = this.world.wind;
+      this.flight.surfaceHeight = this.world.surfaceHeight;
       this.flight.enterInlet(inletRoute(this.seed).start);
       this.migration = new Migration(this.world.wind, this.low);
       this.whale = new Whale(this.world.wind, this.low);
@@ -313,10 +314,11 @@ export class Simulation {
       this.scene.add(this.marker);
       this.resize();
       this.resetPresentation();
-      this.updateCamera(1, true);
       await this.compilePrograms();
       this.resize();
+      this.updateCamera(1, true);
       this.storage.refresh(this.watershed);
+      this.runoff.update(this.watershed);
       // Prepare the shadow framebuffer and landing material programs at startup.
       // Otherwise their allocation lands in the first frame after float contact.
       this.render(true);
@@ -354,7 +356,7 @@ export class Simulation {
             (event.key === SAVE_KEY || event.key === null) &&
             this.storage.refresh(this.watershed)
           )
-            this.redrawPausedWatershed();
+            this.refreshRunoff();
         },
         options,
       );
@@ -478,7 +480,6 @@ export class Simulation {
     const size = this.renderer.getSize(new T.Vector2());
     const sizeChanged = size.x !== w || size.y !== h;
     this.camera.aspect = w / h;
-    this.camera.fov = w < 600 ? 62 : 49;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
     this.renderer.getDrawingBufferSize(size);
@@ -608,13 +609,12 @@ export class Simulation {
     this.resize();
   }
   save(reason: "periodic" | "blur" = "periodic") {
-    if (this.storage.save(this.watershed, reason)) this.redrawPausedWatershed();
+    if (this.storage.save(this.watershed, reason)) this.refreshRunoff();
   }
-  private redrawPausedWatershed() {
-    if (this.ready && this.paused) {
-      this.world.update(this.elapsed);
-      this.render();
-    }
+  private refreshRunoff() {
+    if (!this.ready) return;
+    this.runoff.update(this.watershed);
+    if (this.paused) this.render();
   }
   clear() {
     this.stopRelease();
@@ -624,8 +624,7 @@ export class Simulation {
     this.watershed.clear();
     this.flowers?.clear();
     this.storage.save(this.watershed, "reset");
-    this.world.update(this.elapsed);
-    this.render();
+    this.refreshRunoff();
   }
   private step(dt: number) {
     this.elapsed += dt;
@@ -945,13 +944,6 @@ export class Simulation {
       this.aircraft.root.quaternion.copy(this.presentation.quaternion);
       this.updateAircraft(delta);
       this.updateCamera(delta);
-      this.render();
-      const tick = Math.floor(Math.round(this.elapsed * 60) / 2);
-      if (tick !== this.instrumentTick) {
-        this.instrumentTick = tick;
-        this.onInstruments?.(this);
-      }
-      this.frames++;
       this.adaptiveQuality.record(rawDelta);
       if (this.quality === "auto") {
         const current = this.renderer.getPixelRatio();
@@ -968,6 +960,13 @@ export class Simulation {
           this.resize();
         }
       }
+      this.render();
+      const tick = Math.floor(Math.round(this.elapsed * 60) / 2);
+      if (tick !== this.instrumentTick) {
+        this.instrumentTick = tick;
+        this.onInstruments?.(this);
+      }
+      this.frames++;
     }
     this.uiClock += rawDelta;
     if (this.uiClock > 0.3) {

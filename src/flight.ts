@@ -22,6 +22,7 @@ const SIDE = new Vector3(1, 0, 0);
 const PLANING_POWER = 0.7;
 const LANDING_DEPTH = 0.7;
 const TAXI_DEPTH = 0.4;
+const FLIGHT_CEILING = 2700;
 export class Flight {
   position = new Vector3(-900, 1080, 3400);
   /** World velocity in m/s, including wind drift. */
@@ -61,6 +62,7 @@ export class Flight {
   private force = new Vector3();
   private euler = new Euler(0, 0, 0, "YXZ");
   valley?: ValleyWind;
+  surfaceHeight?: (x: number, z: number) => number;
   exposure = 0.2;
   risingAir = 0;
   private inletStart?: number;
@@ -152,21 +154,22 @@ export class Flight {
     if (this.onWater) {
       this.spool(dt, this.throttle);
       this.stepWater(dt, input);
-      return;
+    } else {
+      const altitude = this.position.y;
+      let roll = input.roll,
+        pitch = input.pitch;
+      if (this.takeoffTrim > 0) {
+        this.takeoffTrim -= dt;
+        if (input.pitch < -0.2) this.takeoffTrim = 0;
+        else pitch = Math.max(pitch, 0.45);
+      }
+      if (this.assisted) {
+        this.throttle = 0.65;
+        ({ roll, pitch } = this.guidance());
+      }
+      this.stepAir(dt, roll, pitch);
+      this.resolveContact(altitude);
     }
-    let roll = input.roll,
-      pitch = input.pitch;
-    if (this.takeoffTrim > 0) {
-      this.takeoffTrim -= dt;
-      if (input.pitch < -0.2) this.takeoffTrim = 0;
-      else pitch = Math.max(pitch, 0.45);
-    }
-    if (this.assisted) {
-      this.throttle = 0.65;
-      ({ roll, pitch } = this.guidance());
-    }
-    this.stepAir(dt, roll, pitch);
-    this.resolveContact();
     const outside =
       Math.abs(this.position.x) > 6800 || Math.abs(this.position.z) > 6800;
     if (outside) {
@@ -225,9 +228,15 @@ export class Flight {
     return { roll, pitch };
   }
 
+  private groundHeight(x: number, z: number) {
+    const ground = terrainHeight(x, z);
+    if (ground < -LANDING_DEPTH || !this.surfaceHeight) return ground;
+    return Math.max(ground, this.surfaceHeight(x, z));
+  }
+
   private stepAir(dt: number, roll: number, pitch: number) {
     const type = this.type;
-    const here = terrainHeight(this.position.x, this.position.z);
+    const here = this.groundHeight(this.position.x, this.position.z);
     const height = this.position.y - Math.max(0, here);
     const air = this.air.copy(this.velocity).sub(this.wind);
     const speed = Math.max(1, air.length());
@@ -314,10 +323,11 @@ export class Flight {
     targetPath = Math.min(
       targetPath,
       -0.28 + reserve * (type.pathLimit + 0.28),
+      clamp((FLIGHT_CEILING - 10 - this.position.y) / (speed * 2), -0.15, 1),
     );
     const aheadX = this.position.x + this.velocity.x * 2.5;
     const aheadZ = this.position.z + this.velocity.z * 2.5;
-    const ahead = terrainHeight(aheadX, aheadZ);
+    const ahead = this.groundHeight(aheadX, aheadZ);
     if (ahead > 0 && (here > 0 || ahead > 8)) {
       const desired = Math.max(here + 32, ahead + 40);
       targetPath = Math.max(
@@ -325,11 +335,6 @@ export class Flight {
         clamp((desired - this.position.y) / (speed * 2.4), -1, 0.45),
       );
     }
-    targetPath = Math.min(
-      targetPath,
-      clamp((2690 - this.position.y) / (speed * 2), -0.15, 1),
-    );
-
     if (this.assisted || pitch <= 0.1 || this.takeoffTrim > 0) {
       const liftMargin =
         (type.maxLift * 0.88 - trim) * pressure * Math.cos(this.bank);
@@ -389,8 +394,13 @@ export class Flight {
       .multiply(this.incidence.setFromAxisAngle(SIDE, nose));
   }
 
-  private resolveContact() {
-    const ground = terrainHeight(this.position.x, this.position.z);
+  private resolveContact(previousAltitude: number) {
+    const ceiling = Math.max(FLIGHT_CEILING, previousAltitude);
+    if (this.position.y >= ceiling) {
+      this.position.y = ceiling;
+      this.velocity.y = Math.min(0, this.velocity.y);
+    }
+    const ground = this.groundHeight(this.position.x, this.position.z);
     if (!this.assisted && this.floatsReachWater(ground)) this.touchDown();
     else if (ground >= -LANDING_DEPTH || this.assisted) {
       const floor = Math.max(12, ground + 20);
@@ -398,10 +408,6 @@ export class Flight {
         this.position.y = floor;
         this.velocity.y = Math.max(0, this.velocity.y);
       }
-    }
-    if (this.position.y >= 2700) {
-      this.position.y = 2700;
-      this.velocity.y = Math.min(0, this.velocity.y);
     }
   }
   spool(dt: number, setting: number) {
@@ -524,7 +530,6 @@ export class Flight {
       this.liftOff();
     this.euler.set(this.pitch, -this.heading, this.bank);
     this.quaternion.setFromEuler(this.euler);
-    this.speed = this.velocity.length();
   }
   reset() {
     this.inletStart = undefined;
