@@ -7,7 +7,7 @@ import { seededRandom, terrainHeight } from "./terrain";
 
 /** Flower drops per second. Each impact plants a pair of blossoms. */
 export const FLOWERS_PER_SECOND = 26;
-const MAX_FALL = 8;
+const MAX_FALL = 10;
 const PATCH_SIZE = 256;
 const PATCHES = 8;
 const MAX_CANOPY_HEIGHT = 25;

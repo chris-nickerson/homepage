@@ -143,6 +143,43 @@ test("a cut draws the aircraft at its new place on the first frame", async ({
   expect(cuts.mapped, "the map leaves a paused aircraft").toEqual(cuts.before);
 });
 
+test("resolution changes preserve the paused lens and draw the first resized frame", async ({
+  page,
+}) => {
+  await startProbe(page);
+  await installClock(page);
+  const result = await page.evaluate(() => {
+    const { probe: sim, step } = window as unknown as {
+      probe: any;
+      step: (hz: number) => void;
+    };
+    sim.setPilot(true);
+    sim.toggleFlyby();
+    sim.setPaused(true);
+    const lens = sim.camera.fov;
+    sim.setQuality("low");
+    const pausedLens = sim.camera.fov;
+    sim.setQuality("auto");
+    sim.setPaused(false);
+    const initial = sim.renderer.getPixelRatio();
+    sim.adaptiveQuality.nextRatio = () => initial * 0.8;
+    step(60);
+    const gl: WebGL2RenderingContext = sim.renderer.getContext();
+    const pixel = new Uint8Array(4);
+    gl.readPixels(100, 100, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    return {
+      lens,
+      pausedLens,
+      initial,
+      ratio: sim.renderer.getPixelRatio(),
+      color: pixel[0] + pixel[1] + pixel[2],
+    };
+  });
+  expect(result.pausedLens).toBe(result.lens);
+  expect(result.ratio).toBeLessThan(result.initial);
+  expect(result.color).toBeGreaterThan(0);
+});
+
 test("GPU timings lower the pixel ratio and let it recover", async ({
   page,
 }) => {

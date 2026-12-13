@@ -5,7 +5,9 @@ import { places } from "./places";
 
 const vertical = new Vector3(0, 1, 0);
 const mapOffset = new Vector3(800, 3600, 2500);
+const mapYaw = Math.atan2(mapOffset.x, mapOffset.z);
 const mapPullback = new Vector3(mapOffset.x, 0, mapOffset.z).setLength(1200);
+const mapRight = new Vector3(mapOffset.z, 0, -mapOffset.x).normalize();
 
 export class CameraFraming {
   private readonly eye = new Vector3();
@@ -16,6 +18,7 @@ export class CameraFraming {
   private readonly chaseAim = new Vector3();
   private bearing = 0;
   private mapBlend = 0;
+  private mapTurn = 0;
   private terrainLift = 0;
 
   private readonly passEye = new Vector3();
@@ -231,15 +234,52 @@ export class CameraFraming {
       .copy(this.chaseAim)
       .applyAxisAngle(vertical, -this.bearing)
       .add(position);
-    this.clearTerrain(position, ease);
-    // Match the landscape .watershed-panel breakpoint so the strip clears the aircraft.
-    const phoneStrip = height <= 500 && width <= 960;
-    offset.set(position.x + 300, 0, position.z - 200);
-    if (portrait || phoneStrip) offset.add(mapPullback);
     this.mapBlend = MathUtils.lerp(this.mapBlend, mapMix, ease);
-    aim.lerp(offset, this.mapBlend);
-    eye.lerp(offset.add(mapOffset), this.mapBlend);
+    if (this.mapBlend > 0.0001) this.frameMap(position, width, height);
+    else this.mapTurn = 0;
+    this.clearTerrain(position, ease);
     this.apply(1);
+  }
+
+  private frameMap(position: Vector3, width: number, height: number) {
+    const { eye, aim, offset, mapBlend } = this;
+    const lift = Math.max(0, position.y - 400);
+    const tilt = Math.max(0.05, 1 - lift / mapOffset.y);
+    const landscapeStrip = height <= 500 && width <= 960;
+    if (width <= 560 || landscapeStrip) {
+      const compact = landscapeStrip && width < 600 ? 0.4 : 0;
+      offset
+        .set(300, lift - position.y, -200)
+        .addScaledVector(mapPullback, 1 + compact + lift / mapOffset.length());
+    } else {
+      const depth =
+        Math.hypot(mapOffset.x * tilt, mapOffset.z * tilt, mapOffset.y + lift) +
+        lift * 0.5;
+      const unitsPerPixel =
+        (2 * depth) / (height * this.camera.projectionMatrix.elements[5]);
+      const panelWidth = 400;
+      offset
+        .set(0, lift - position.y, 0)
+        .addScaledVector(mapRight, -0.5 * panelWidth * unitsPerPixel);
+    }
+    if (mapBlend > 0.9999) this.mapTurn = 0;
+    const yaw = Math.atan2(eye.x - aim.x, eye.z - aim.z);
+    const turn = mapYaw - yaw - this.mapTurn;
+    this.mapTurn += Math.atan2(Math.sin(turn), Math.cos(turn));
+    aim.lerpVectors(eye, aim, eye.distanceTo(position) / eye.distanceTo(aim));
+    this.orbitToMap(aim, position);
+    offset.addScaledVector(mapOffset, tilt);
+    offset.y = mapOffset.y + 2 * lift - position.y;
+    this.orbitToMap(eye, position);
+  }
+
+  private orbitToMap(point: Vector3, position: Vector3) {
+    point
+      .sub(position)
+      .applyAxisAngle(vertical, this.mapTurn)
+      .lerp(this.offset, this.mapBlend ** 2)
+      .applyAxisAngle(vertical, this.mapTurn * (this.mapBlend - 1))
+      .add(position);
   }
 
   private clearTerrain(position: Vector3, ease: number) {

@@ -1,8 +1,33 @@
 import { expect, test } from "@playwright/test";
-import { ready, stats } from "./support";
+import type { Simulation } from "../src/simulation";
+import { ready, startProbe, stats } from "./support";
 
 /** The key visitors' saves already live under. Changing it needs a migration, not a new test fixture. */
 const SAVE_KEY = "after-rain.watershed.v1";
+
+test("a paused map redraws runoff after a storage change and a reset", async ({
+  page,
+}) => {
+  await startProbe(page);
+  const result = await page.evaluate((key) => {
+    const sim = (window as unknown as { probe: Simulation }).probe;
+    sim.setMap(true);
+    const { watershed, runoff } = sim;
+    const channels = () =>
+      runoff.mesh.visible ? runoff.mesh.geometry.drawRange.count : 0;
+    const saved = watershed.snapshot();
+    saved.moisture[watershed.index(-900, 2400)] = 10;
+    saved.delivered = 10;
+    localStorage.setItem(key, JSON.stringify(saved));
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+    const restored = channels();
+    sim.clear();
+    return { restored, cleared: channels(), elapsed: sim.elapsed };
+  }, SAVE_KEY);
+  expect(result.restored).toBeGreaterThan(0);
+  expect(result.cleared).toBe(0);
+  expect(result.elapsed).toBe(0);
+});
 
 test("progress written in another tab survives a focus handoff", async ({
   context,

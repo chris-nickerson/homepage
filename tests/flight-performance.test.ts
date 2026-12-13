@@ -4,6 +4,12 @@ import { Flight, type FlightInput } from "../src/flight";
 import { fleet, type AircraftId } from "../src/fleet";
 import { places } from "../src/places";
 import { landscapeMap } from "../src/landscape";
+import {
+  riverCenter,
+  terrainHeight,
+  terrainMeshHeight,
+  WORLD_SIZE,
+} from "../src/terrain";
 import { Vector3 } from "three";
 
 const ids = Object.keys(fleet) as AircraftId[];
@@ -92,6 +98,42 @@ test("switching from a fast jet to a floatplane retrims without a speed or altit
     assert.ok(Math.abs(f.position.y - y) < 2, id);
     assert.ok(f.airspeed < velocity.length(), id);
   }
+});
+
+test("a high pass clears the summit and the low-detail mesh, then descends smoothly", () => {
+  const f = manual("kestrel");
+  f.position.set(2870, 2690, -2600);
+  f.setThrottle(1);
+  const segments = 300;
+  f.surfaceHeight = (x, z) =>
+    terrainMeshHeight(x, z, segments, (index) =>
+      terrainHeight(
+        ((index % (segments + 1)) / segments - 0.5) * WORLD_SIZE,
+        (Math.floor(index / (segments + 1)) / segments - 0.5) * WORLD_SIZE,
+      ),
+    );
+  let peak = 0;
+  for (let i = 0; i < 60 * 30; i++) {
+    const previous = f.position.y;
+    assert.equal(f.step(dt, neutral), undefined);
+    const { x, y, z } = f.position;
+    peak = Math.max(peak, y);
+    assert.ok(y >= Math.max(terrainHeight(x, z), f.surfaceHeight(x, z)) + 20);
+    assert.ok(previous - y < 1);
+  }
+  assert.ok(peak > 3300);
+  assert.ok(f.position.y < peak - 100);
+});
+
+test("water taxi across the inlet boundary cuts back to assisted flight", () => {
+  const f = manual("survey");
+  f.position.set(riverCenter(-6800), 6.6, -6799.9);
+  f.velocity.set(0, 0, -12);
+  f.onWater = true;
+  assert.equal(f.step(dt, neutral), "boundary-reset");
+  assert.ok(f.assisted);
+  assert.equal(f.onWater, false);
+  assert.equal(f.step(dt, neutral), undefined);
 });
 
 test("a slow pull can stall, then releasing the stick and adding power restores control", () => {

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { GRAVITY } from "./aerodynamics";
 import { AIRFRAME_SCALE, NOZZLE_HEIGHT } from "./airframe";
 import type { Flight } from "./flight";
 import { terrainHeight } from "./terrain";
@@ -8,10 +9,9 @@ const CARRIED_VELOCITY = 0.65;
 const SINK = 5;
 const SINK_SPREAD = 3;
 const WIND_DRAG = 0.15;
-const GRAVITY = 9.81;
-const DROPS = 2800;
 export const DROPS_PER_SECOND = 230;
-const HIDDEN = -100000;
+const MAX_FALL = 30;
+const DROPS = MAX_FALL * DROPS_PER_SECOND;
 
 const surface = (x: number, z: number) => Math.max(0, terrainHeight(x, z));
 
@@ -27,7 +27,7 @@ export function predictWaterImpact(
   const v = velocity.clone().multiplyScalar(CARRIED_VELOCITY);
   v.y = -(SINK + SINK_SPREAD / 2);
   const dt = 1 / 30;
-  for (let i = 0; i < 600; i++) {
+  for (let i = 0; i < MAX_FALL / dt; i++) {
     v.x += (wind.x - v.x) * WIND_DRAG * dt;
     v.z += (wind.z - v.z) * WIND_DRAG * dt;
     v.y -= GRAVITY * dt;
@@ -43,14 +43,13 @@ export function predictWaterImpact(
 
 /** A bounded buffer of ballistic drops. A drop that reaches the ground or the sea reports where. */
 export class WaterRelease {
-  private positions = new Float32Array(DROPS * 3).fill(HIDDEN);
+  private positions = new Float32Array(DROPS * 3);
   private readonly buffer = new T.BufferAttribute(this.positions, 3).setUsage(
     T.DynamicDrawUsage,
   );
   private readonly nozzle = new T.Vector3();
   private velocities = new Float32Array(DROPS * 3);
-  private life = new Float32Array(DROPS);
-  private cursor = 0;
+  private count = 0;
   private emission = 0;
   readonly mesh: T.Points;
   constructor(
@@ -75,10 +74,9 @@ export class WaterRelease {
   }
   emit(dt: number, f: Flight) {
     this.emission += dt * DROPS_PER_SECOND;
-    while (this.emission >= 1) {
+    while (this.emission >= 1 && this.count < DROPS) {
       this.emission--;
-      const i = this.cursor++ % DROPS,
-        j = i * 3;
+      const j = this.count++ * 3;
       this.nozzle
         .set((Math.random() - 0.5) * 20, NOZZLE.y, NOZZLE.z)
         .applyQuaternion(f.quaternion)
@@ -89,46 +87,43 @@ export class WaterRelease {
       this.velocities[j + 1] = -SINK - Math.random() * SINK_SPREAD;
       this.velocities[j + 2] =
         f.velocity.z * CARRIED_VELOCITY + (Math.random() - 0.5) * 4;
-      this.life[i] = 20;
     }
   }
   update(dt: number, wind: T.Vector3) {
-    if (!this.cursor) return;
-    let end = 0;
-    const limit = Math.min(this.cursor, DROPS);
-    for (let i = 0; i < limit; i++) {
-      if (this.life[i] <= 0) continue;
-      const j = i * 3;
-      this.life[i] -= dt;
-      this.velocities[j] += (wind.x - this.velocities[j]) * WIND_DRAG * dt;
-      this.velocities[j + 1] -= GRAVITY * dt;
-      this.velocities[j + 2] +=
-        (wind.z - this.velocities[j + 2]) * WIND_DRAG * dt;
-      this.positions[j] += this.velocities[j] * dt;
-      this.positions[j + 1] += this.velocities[j + 1] * dt;
-      this.positions[j + 2] += this.velocities[j + 2] * dt;
-      const x = this.positions[j],
-        z = this.positions[j + 2];
-      if (this.positions[j + 1] < surface(x, z)) {
+    if (!this.count) return;
+    const { positions, velocities } = this;
+    let active = 0;
+    for (let i = 0; i < this.count * 3; i += 3) {
+      const vx = velocities[i] + (wind.x - velocities[i]) * WIND_DRAG * dt;
+      const vy = velocities[i + 1] - GRAVITY * dt;
+      const vz =
+        velocities[i + 2] + (wind.z - velocities[i + 2]) * WIND_DRAG * dt;
+      const x = positions[i] + vx * dt;
+      const y = positions[i + 1] + vy * dt;
+      const z = positions[i + 2] + vz * dt;
+      if (y <= surface(x, z)) {
         this.onImpact(x, z);
-        this.life[i] = 0;
+        continue;
       }
-      if (this.life[i] <= 0) this.positions[j + 1] = HIDDEN;
-      else end = i + 1;
+      const j = active++ * 3;
+      positions[j] = x;
+      positions[j + 1] = y;
+      positions[j + 2] = z;
+      velocities[j] = vx;
+      velocities[j + 1] = vy;
+      velocities[j + 2] = vz;
     }
-    this.mesh.geometry.setDrawRange(0, end);
-    this.mesh.visible = end > 0;
-    if (!end) {
-      this.cursor = 0;
-      return;
-    }
+    this.count = active;
+    this.mesh.geometry.setDrawRange(0, active);
+    this.mesh.visible = active > 0;
+    if (!active) return;
     this.buffer.clearUpdateRanges();
-    this.buffer.addUpdateRange(0, end * 3);
+    this.buffer.addUpdateRange(0, active * 3);
     this.buffer.needsUpdate = true;
   }
   clear() {
     this.emission = 0;
-    this.cursor = 0;
+    this.count = 0;
     this.mesh.geometry.setDrawRange(0, 0);
     this.mesh.visible = false;
   }

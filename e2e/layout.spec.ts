@@ -1,5 +1,85 @@
 import { expect, test } from "@playwright/test";
-import { collectErrors, expectNoHorizontalScroll, ready } from "./support";
+import {
+  collectErrors,
+  expectNoHorizontalScroll,
+  ready,
+  stats,
+} from "./support";
+
+test("the static-view message leaves both homepage actions clear", async ({
+  page,
+}) => {
+  await page.goto("./?fallback");
+  const note = page.locator("#fallback-note");
+  await expect(note).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [568, 320],
+    [667, 282],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const actions = (await page.locator(".hero-actions").boundingBox())!;
+    const header = (await page.locator(".site-header").boundingBox())!;
+    const title = (await page.locator("#title").boundingBox())!;
+    expect(title.y).toBeGreaterThan(header.y + header.height);
+    const message = (await note.boundingBox())!;
+    const toolbar = (await page.locator(".bottom-bar").boundingBox())!;
+    expect(
+      message.x >= actions.x + actions.width ||
+        message.y >= actions.y + actions.height,
+    ).toBe(true);
+    expect(message.y + message.height).toBeLessThan(toolbar.y);
+  }
+});
+
+test.describe("compact touch layouts", () => {
+  test.use({ hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+
+  test("the watershed clears navigation and the approach leaves the stick usable", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 540 });
+    await page.goto("./");
+    await ready(page);
+    await page.locator("#view").tap();
+    for (const [width, height] of [
+      [1280, 720],
+      [1025, 1025],
+      [800, 600],
+      [667, 282],
+      [568, 320],
+      [960, 540],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const panel = (await page.locator("#watershed-panel").boundingBox())!;
+      const header = (await page.locator(".site-header").boundingBox())!;
+      const caption = (await page.locator(".world-caption").boundingBox())!;
+      expect(panel.y).toBeGreaterThan(header.y + header.height);
+      expect(
+        panel.y > caption.y + caption.height ||
+          panel.x + panel.width < caption.x,
+      ).toBe(true);
+      await expect
+        .poll(async () => {
+          const { aircraftBounds: plane } = await stats(page);
+          const left = (width * (plane.left + 1)) / 2;
+          const bottom = (height * (1 - plane.bottom)) / 2;
+          return left > panel.x + panel.width || bottom < panel.y;
+        })
+        .toBe(true);
+    }
+    await page.locator("#view").tap();
+    await page.locator("#help").tap();
+    await page.locator("#practice-landing").tap();
+    const approach = page.locator("#landing-panel");
+    await expect(approach).toBeVisible();
+    const guide = (await approach.boundingBox())!;
+    const stick = (await page.locator("#joystick").boundingBox())!;
+    expect(guide.y + guide.height).toBeLessThan(stick.y);
+  });
+});
 
 for (const [width, height] of [
   [1920, 1080],
