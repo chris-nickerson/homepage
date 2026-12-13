@@ -130,7 +130,27 @@
         <button id="autopilot" hidden>Let it fly</button>
       </div>
       <section class="introduction" aria-labelledby="title">
-        <p class="small-intro">Hi, I’m</p>
+        <p class="small-intro">
+          <span>Hi, I’m</span>
+          <svg viewBox="0 0 200 70" aria-hidden="true" focusable="false">
+            <path
+              pathLength="1"
+              d="M5 24C19 9 33 5 29 17L11 57Q17 46 20 38M48 55C39 60 43 47 49 34S63 9 60 8C55 7 44 33 43 36M8 46Q2 42 26 36Q44 31 60 31"
+            />
+            <path
+              pathLength="1"
+              d="M68 32C63 40 57 54 64 51Q69 49 77 41M74 19L72 22M80 49Q78 55 72 60"
+            />
+            <path
+              pathLength="1"
+              d="M98 23Q92 18 113 14L137 10M123 13L105 49M94 52Q109 47 122 46M143 10L137 22"
+            />
+            <path
+              pathLength="1"
+              d="M129 39Q144 22 141 31L133 48C138 41 152 22 154 28C155 31 148 43 148 46Q168 17 166 29C164 37 157 50 169 45Q181 40 196 27"
+            />
+          </svg>
+        </p>
         <h1 id="title"><b id="hero-name">Chris</b><span>.</span></h1>
         <p class="intro-copy">
           I’m a software engineer in California. I build AI agents that help
@@ -340,16 +360,25 @@
           <p><strong id="airspeed">103</strong><small>kn</small></p>
         </div>
         <div class="compass" aria-hidden="true">
-          <span>N</span
-          ><svg viewBox="0 0 50 50">
-            <circle cx="25" cy="25" r="21.5" />
+          <span>N</span>
+          <svg viewBox="0 0 50 50">
+            <circle
+              cx="25"
+              cy="25"
+              r="24"
+              stroke-dasharray=".6 1.494"
+              stroke-width="1.8"
+            />
+            <circle cx="25" cy="25" r="21" />
             <path
               class="dial-ticks"
               d="M25 4v4m21 17h-4M25 46v-4M4 25h4m2.3-14.7 2 2m27.4-2-2 2m2 27.4-2-2m-27.4 2 2-2"
             />
             <g id="compass-needle">
-              <path fill="#efba88" d="m25 9 5 16-5-2-5 2z" />
-              <path fill="#eff0df" d="m25 41-5-16 5 2 5-2z" />
+              <path fill="#ffb183" d="M25 9l4 16h-8z" />
+              <path fill="#fff6df" d="M25 41l-4-16h8z" />
+              <path fill="#172f38" opacity=".36" d="M25 9v32l4-16z" />
+              <circle cx="25" cy="25" r="1.6" fill="#183337" stroke="#fff3dc" />
             </g>
           </svg>
         </div>
@@ -507,6 +536,13 @@
         Save postcard
       </a>
     </dialog>
+    <template id="sheet-byline"
+      ><div class="byline" aria-hidden="true">
+        <svg viewBox="0 0 64 50" focusable="false">
+          <use href="./icons.svg#biplane"></use></svg
+        >Chris Nickerson
+      </div></template
+    >
     <dialog
       id="hangar"
       class="sheet hangar-sheet"
@@ -596,59 +632,103 @@
         </button>
       </div>
       <div class="sheet-inner">
-        <h2 id="places-heading">Around the inlet</h2>
+        <h2 id="places-heading">Around the <em>inlet</em></h2>
         <p class="bio">
           Read a story here or take a six-second flight to the shore.
         </p>
         <div class="place-list">
           <article>
-            <svg viewBox="0 0 80 72" aria-hidden="true" focusable="false">
-              <use href="./icons.svg#field-station"></use>
+            <svg
+              class="place-print"
+              viewBox="0 0 160 110"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <use href="./places.svg#memory"></use>
             </svg>
             <div>
+              <p class="sheet-kicker">The field station</p>
               <h3>A little about me</h3>
-              <p>The field station · Where I’m from and how I got into AI</p>
+              <p class="place-summary">Where I’m from and how I got into AI.</p>
               <div class="place-actions">
                 <button data-visit="memory" disabled>
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <use href="./icons.svg#flight"></use></svg
                   >Fly in
                 </button>
-                <button data-story="memory">Read now</button>
+                <button data-story="memory">
+                  Read now<svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="./icons.svg#arrow-right"></use>
+                  </svg>
+                </button>
               </div>
             </div>
           </article>
           <article>
-            <svg viewBox="0 0 80 72" aria-hidden="true" focusable="false">
-              <use href="./icons.svg#workshop"></use>
+            <svg
+              class="place-print"
+              viewBox="0 0 160 110"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <use href="./places.svg#workshop"></use>
             </svg>
             <div>
+              <p class="sheet-kicker">The workshop</p>
               <h3>A few things I’ve built</h3>
-              <p>The workshop · Writer Agent, iOS apps, and side projects</p>
+              <p class="place-summary">
+                Writer Agent, iOS apps and side projects.
+              </p>
               <div class="place-actions">
                 <button data-visit="workshop" disabled>
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <use href="./icons.svg#flight"></use></svg
                   >Fly in
                 </button>
-                <button data-story="workshop">Read now</button>
+                <button data-story="workshop">
+                  Read now<svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="./icons.svg#arrow-right"></use>
+                  </svg>
+                </button>
               </div>
             </div>
           </article>
           <article>
-            <svg viewBox="0 0 80 72" aria-hidden="true" focusable="false">
-              <use href="./icons.svg#dock"></use>
+            <svg
+              class="place-print"
+              viewBox="0 0 160 110"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <use href="./places.svg#dock"></use>
             </svg>
             <div>
+              <p class="sheet-kicker">The quiet dock</p>
               <h3>Away from the keyboard</h3>
-              <p>The quiet dock · Hiking, travel, and airplanes</p>
+              <p class="place-summary">Hiking, travel and airplanes.</p>
               <div class="place-actions">
                 <button data-visit="dock" disabled>
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <use href="./icons.svg#flight"></use></svg
                   >Fly in
                 </button>
-                <button data-story="dock">Read now</button>
+                <button data-story="dock">
+                  Read now<svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="./icons.svg#arrow-right"></use>
+                  </svg>
+                </button>
               </div>
             </div>
           </article>
@@ -897,8 +977,23 @@
         </button>
       </div>
       <div class="sheet-inner">
-        <p class="sheet-kicker" id="story-kicker"></p>
-        <h2 id="story-heading"></h2>
+        <div class="story-title">
+          <div>
+            <p class="sheet-kicker" id="story-kicker"></p>
+            <h2 id="story-heading"></h2>
+          </div>
+          <svg
+            id="story-print"
+            class="place-print"
+            viewBox="0 0 160 110"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <use href="./places.svg#memory"></use>
+            <use href="./places.svg#workshop"></use>
+            <use href="./places.svg#dock"></use>
+          </svg>
+        </div>
         <div id="story-body"></div>
         <button
           id="story-visit"
@@ -944,6 +1039,14 @@
         <h2 id="contact-heading">My links</h2>
         <div class="contact-links" id="contact-links"></div>
       </div>
+      <img
+        class="inlet-print"
+        src="./images/inlet-print.svg"
+        alt=""
+        width="640"
+        height="420"
+        fetchpriority="low"
+      />
     </dialog>
     <dialog
       id="notes"

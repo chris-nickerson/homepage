@@ -193,6 +193,28 @@ test("entering the inlet starts aligned to the airflow, even in a crosswind", ()
   }
 });
 
+test("the opening bank starts in trim and crosswind changes drift without changing the turn", () => {
+  for (const id of ids) {
+    const calm = manual(id),
+      windy = manual(id);
+    windy.wind.set(3, 0, -1);
+    for (const f of [calm, windy]) {
+      f.enterInlet(undefined, "turn");
+      const initial = f.quaternion.clone();
+      assert.ok(Math.abs(f.heading) < 0.0001, id);
+      fly(f, dt);
+      assert.ok(initial.angleTo(f.quaternion) < 0.01, id);
+      fly(f, 1);
+    }
+    assert.ok(windy.heading < -0.01, id);
+    assert.ok(Math.abs(windy.heading - calm.heading) < 1e-6, id);
+    assert.ok(
+      Math.abs(windy.position.x - calm.position.x - 3 * (1 + dt)) < 1e-6,
+      id,
+    );
+  }
+});
+
 test("crosswind approaches and liftoffs keep the nose moving smoothly", () => {
   const place = Object.values(places)[0];
   for (const id of ids) {

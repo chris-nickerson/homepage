@@ -32,15 +32,18 @@ function litWindows(glass: T.MeshStandardMaterial, night: T.IUniform<boolean>) {
       shader.fragmentShader.replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
+      float room = vPane.z;
+      vec2 pane = vPane.xy;
+      float blind = 1. - smoothstep(.76 + .2 * room, .80 + .2 * room, pane.y);
+      float lamp = exp(-3. * length((pane - vec2(.24 + .46 * room,.65)) * vec2(.8,1.3)));
       if (uStationNight) {
-        float room = vPane.z;
-        vec2 pane = vPane.xy;
-        float blind = 1. - smoothstep(.76 + .2 * room, .80 + .2 * room, pane.y);
-        float lamp = exp(-3. * length((pane - vec2(.24 + .46 * room,.65)) * vec2(.8,1.3)));
         vec3 interior = mix(vec3(.72,.23,.052),vec3(1.,.64,.28),room);
         float occupied = room < .19 ? .12 : .85 + room;
         totalEmissiveRadiance =
           interior * occupied * (.55 + 2.2 * lamp) * (.28 + .72 * blind);
+      } else {
+        float glassLight = (.19 + 1.4 * lamp + .17 * pane.y) * (.42 + .65 * room);
+        totalEmissiveRadiance *= glassLight * (.3 + .7 * blind) * vec3(1.28,1.04,1.);
       }`,
       );
   };

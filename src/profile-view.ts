@@ -100,6 +100,10 @@ function bindTripPhotoViewer() {
   });
 }
 export function populateProfile() {
+  const byline = document.querySelector<HTMLTemplateElement>("#sheet-byline")!;
+  document
+    .querySelectorAll(".sheet:not(#story) .sheet-tools")
+    .forEach((toolbar) => toolbar.prepend(byline.content.cloneNode(true)));
   renderBio(document.getElementById("bio")!);
   renderParagraphs(document.getElementById("about-personal")!, profile.aboutMe);
   renderLinks(document.getElementById("contact-links")!);
@@ -108,6 +112,14 @@ export function populateProfile() {
 
 export function renderStory(id: PlaceId) {
   const content = placeContent[id];
+  document
+    .querySelectorAll<SVGUseElement>("#story-print use")
+    .forEach((print) =>
+      print.toggleAttribute(
+        "hidden",
+        print.href.baseVal !== `./places.svg#${id}`,
+      ),
+    );
   document.getElementById("story-kicker")!.textContent = content.title;
   document.getElementById("story-heading")!.textContent =
     `${content.subtitle}.`;

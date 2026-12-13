@@ -1,6 +1,6 @@
 import * as T from "three";
 import { fbm, noise, smoothstep, WORLD_SIZE } from "./terrain";
-import { noiseGLSL } from "./shaders";
+import { alpenglowGLSL, noiseGLSL } from "./shaders";
 
 const summits = [
   [-8100, -12700, 3110, 4650, 4600, -0.31],
@@ -100,7 +100,9 @@ export function createHeadwall(sun: T.Vector3, low: boolean) {
       varying vec2 vGlacier;
       varying vec3 vPosition, vNormal;
       uniform vec3 uSun;
+      uniform float uNight;
       ${noiseGLSL}
+      ${alpenglowGLSL}
       void main() {
         vec3 p = vPosition, n = normalize(vNormal);
         vec2 bedding = vec2(p.x*.0035+p.z*.0007, p.y*.0026);
@@ -117,6 +119,8 @@ export function createHeadwall(sun: T.Vector3, low: boolean) {
         rock *= .68 + crag*.24 + flute*.17 + strata*.16;
         vec3 snowColor = mix(vec3(.27,.43,.66),vec3(1.32,1.07,.79),sun);
         vec3 color = mix(rock,snowColor,snow);
+        float relief = .30*(crag-.72) + .48*(flute-.48) + .12*strata;
+        color += alpenglow(n,p.y,relief,snow,1.-uNight);
         float folds = p.z*.018 + 4.*vGlacier.y*vGlacier.y + 1.9*crag;
         float crease = (1.-smoothstep(.03,.32,abs(sin(folds))))*(1.-smoothstep(.4,1.5,fwidth(folds)));
         float moraine = 1.-smoothstep(.04,.17,abs(vGlacier.y-.53+.09*crag));

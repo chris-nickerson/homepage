@@ -1,6 +1,6 @@
 import * as T from "three";
 import { stormOpening } from "./atmosphere";
-import { noiseGLSL, slopeNormalGLSL } from "./shaders";
+import { alpenglowGLSL, noiseGLSL, slopeNormalGLSL } from "./shaders";
 import { seededRandom } from "./terrain";
 
 export function graniteRelief() {
@@ -114,6 +114,7 @@ uniform vec3 uSun;
 uniform vec2 uDetailCenter;
 uniform float uLandTime, uDetailRadius, uIsDetail, uSurvey, uWorldSize, uNight;
 ${stormOpening}
+${alpenglowGLSL}
 ${noiseGLSL}
 ${slopeNormalGLSL}
 float resolved(float footprint){return 1.-smoothstep(.3,.8,footprint);}
@@ -181,8 +182,9 @@ const color = `
 
   float accumulation = (p.y-1270.)*.00084 + (shelter-.48)*1.22 -
                        steep*.94 + face.z*.13 + (scree-.48)*.44;
+  float fluting = (plates.g-.56)*.28 + (scree-.48)*.34 - .095*split;
   float snow = smoothstep(-.045,.055,accumulation) *
-               (1.-smoothstep(.42,.71,steep+(split-.4)*.115));
+               (1.-smoothstep(.42,.71,steep+(split-.4)*.115-fluting));
   vec3 firn = mix(vec3(.40,.59,.68),vec3(.88,.93,.95),
                   smoothstep(.05,.42,accumulation)*.68 + grain*.20);
   ground = mix(ground,firn,snow);
@@ -206,7 +208,7 @@ const normal = `
   vec2 microSlope = surfaceSlope(vWorldPos.xz*.045+vWorldPos.y*.012, 5)*1.75
                   + surfaceSlope(vWorldPos.xz*.21, 1)*.35;
   float sampleWidth = max(length(dFdx(vWorldPos)), length(dFdy(vWorldPos)));
-  microSlope += rockCoverage * (1.-smoothstep(4.,16.,sampleWidth)) *
+  microSlope += rockCoverage * (1.-smoothstep(.6,1.9,sampleWidth)) *
                 vec2(dFdx(rockRelief), dFdy(rockRelief));
   normal = slopeNormal(normal, -vViewPosition, microSlope);
 `;
@@ -254,6 +256,7 @@ export function shadeAlpineSurface(
       (uIsDetail > .5 && patchRegion >= uDetailRadius)) discard;
   vec3 bounce = mix(vec3(.95,.34,.12), vec3(.19,.54,.95), uNight);
   outgoingLight += bounce * ridge * (.16+.68*snow);
+  outgoingLight += alpenglow(face,p.y,fluting,snow,(1.-.75*shelter)*(1.-uNight)*(1.-uSurvey));
   #include <opaque_fragment>
 `,
       );

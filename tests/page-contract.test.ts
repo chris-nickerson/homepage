@@ -49,6 +49,21 @@ test("page buttons name a real dialog or place", () => {
       );
 });
 
+test("the directory and each story use illustrations from the place sprite", () => {
+  const prints = new Set(
+    all(read("public/places.svg"), /<symbol\b[^>]*\bid="([^"]+)"/g),
+  );
+  const references = all(page, /href="\.\/places\.svg#([^"]+)"/g);
+  for (const id of Object.keys(places)) {
+    assert.ok(prints.has(id), `missing illustration for ${id}`);
+    assert.equal(
+      references.filter((place) => place === id).length,
+      2,
+      `expected both a directory and a story illustration for ${id}`,
+    );
+  }
+});
+
 test("browser tests select elements and simulation members that exist", () => {
   const simulation = read("src/simulation.ts");
   let checked = 0;

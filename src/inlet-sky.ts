@@ -40,6 +40,7 @@ export function bakeInletEnvironment(
   night = false,
 ) {
   const sky = createInletSky();
+  sky.material.defines.BAKE_INLET = 1;
   sky.material.uniforms.uNight.value = Number(night);
   if (panorama) setInletSkyPanorama(sky, panorama);
   const scene = new T.Scene();

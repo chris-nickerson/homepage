@@ -94,6 +94,13 @@ for (const [width, height] of [
         await page.locator(`[data-story="${id}"]`).first().click();
         const story = page.locator("#story");
         await expect(page.locator("#story-heading")).toHaveText(heading);
+        const print = story.locator("#story-print use:not([hidden])");
+        await expect(print).toHaveAttribute("href", `./places.svg#${id}`);
+        await expect
+          .poll(() =>
+            print.evaluate((use: SVGUseElement) => use.getBBox().width),
+          )
+          .toBeGreaterThan(0);
         await expect(story).toHaveJSProperty("scrollTop", 0);
         if (id === "memory") {
           const { beforeLink, link, afterLink } = profile.bio;
@@ -252,6 +259,18 @@ for (const [width, height] of [
           page.getByRole("button", { name: "Back to the sky", exact: true }),
         ).toHaveCount(1);
         await expect(page.locator("#autopilot")).toBeHidden();
+        const postcard = (await page
+          .locator("#postcard-camera")
+          .boundingBox())!;
+        const night = (await page.locator("#night-flight").boundingBox())!;
+        expect(night.x - (postcard.x + postcard.width)).toBeGreaterThanOrEqual(
+          8,
+        );
+        const actions = (await page
+          .locator("#place-panel > div")
+          .boundingBox())!;
+        const toolbar = (await page.locator(".bottom-bar").boundingBox())!;
+        expect(actions.y + actions.height).toBeLessThan(toolbar.y);
         const landed = await stats(page);
         expect(landed.onWater).toBe(true);
         expect(landed.position[1]).toBeLessThan(8);

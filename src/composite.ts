@@ -32,14 +32,16 @@ varying vec2 vUv;varying vec3 vRay;
 ${hazeGLSL}
 ${viewDepthGLSL}
 float sunbeams(vec3 ray,float sunward) {
- float falloff=uSunVisibility*smoothstep(.89,.994,sunward);
+ float falloff=uSunVisibility*smoothstep(.876,.995,sunward);
  if(falloff<=0.) return 0.;
  vec3 right=normalize(vec3(-uSun.z,0.,uSun.x));
  vec2 offset=vec2(dot(ray,right),dot(ray,cross(uSun,right)));
  float spread=length(offset);
- float fan=offset.x/max(.01,spread)+.025*sin(uTime*.04);
- float bands=.46+.22*sin(13.*fan-.6)+.13*sin(29.*fan+.2)+.055*sin(69.*fan);
- return bands*smoothstep(.005,.067,offset.y)*falloff;
+ float fan=offset.x/max(.01,spread)+.031*sin(uTime*.063);
+ float gaps=.48+.25*sin(12.*fan-.6)+.16*sin(29.*fan+.2)+.085*sin(69.*fan);
+ float veil=.90+.08*sin(fan*105.+uTime*.067)+.04*sin(fan*207.);
+ float rays=smoothstep(.06,1.04,gaps)*veil;
+ return rays*smoothstep(.005,.09,offset.y)*falloff;
 }
 void main(){
  float depth=texture2D(uDepth,vUv).r;
@@ -78,7 +80,11 @@ void main(){
      c+=vec3(.82,.34,.102)*scattered;
    }
  }
- if (uNight<.5) c+=vec3(.52,.254,.085)*beamDepth*sunbeams(ray,sunward);
+ if (uNight<.5) {
+   float halo=exp(-length(ray-uSun)*14.)*uSunVisibility;
+   c+=vec3(.55,.251,.074)*beamDepth*sunbeams(ray,sunward);
+   c+=vec3(.63,.263,.094)*halo*smoothstep(48.,660.,distanceTo);
+ }
  vec4 clouds=texture2D(uClouds,vUv);
  if(any(greaterThan(clouds,vec4(.001)))){
  vec2 pixel=vUv*uCloudSize-.5,base=floor(pixel),f=fract(pixel);

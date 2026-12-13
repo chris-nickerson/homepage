@@ -226,15 +226,24 @@ export class SwanFlock {
       side: T.DoubleSide,
     });
     plumage.onBeforeCompile = (shader) => {
-      // Cool reflected fill keeps white underwings legible above dark water.
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <emissivemap_fragment>",
-        "#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(.10,.13,.15);",
-      );
+      shader.fragmentShader =
+        "varying float vFeather;\n" +
+        shader.fragmentShader.replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(.092,.102,.115);
+        #if NUM_DIR_LIGHTS > 0
+          vec3 lightRay = directionalLights[0].direction;
+          float backlit = max(0.,dot(lightRay,-normalize(vViewPosition)));
+          float transmitted = vFeather * smoothstep(.12,.96,backlit);
+          totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color * vec3(.30,.205,.136) * transmitted;
+        #endif`,
+        );
       shader.vertexShader =
         `
         attribute vec3 stroke, swimming, swimNormal;
         attribute float wingSide;
+        varying float vFeather;
         vec2 bend(vec2 v, float a) { float c=cos(a), s=sin(a); return vec2(c*v.x-s*v.y,s*v.x+c*v.y); }
       ` + shader.vertexShader;
       shader.vertexShader = shader.vertexShader
@@ -246,6 +255,7 @@ export class SwanFlock {
         float shoulder = wingSide*(.07+stroke.y*(.07+.67*sin(phase)))*spread;
         float wrist = wingSide*(-.10+stroke.y*(-.18+.43*sin(phase-1.03)))*spread;
         float hand = smoothstep(2.05,2.78,abs(position.x));
+        vFeather = spread * smoothstep(.6,4.5,abs(position.x));
         vec3 objectNormal = normalize(mix(normal,swimNormal,stroke.z));
         objectNormal.xy = bend(objectNormal.xy, shoulder+wrist*hand);
       `,
