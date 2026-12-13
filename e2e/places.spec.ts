@@ -31,6 +31,39 @@ for (const [width, height] of [
       reducedMotion: still ? "reduce" : "no-preference",
     });
 
+    test("story navigation leaves room for the keyboard focus ring", async ({
+      page,
+    }) => {
+      await page.goto("./?fallback");
+      await page.getByRole("button", { name: "Get to know me" }).press("Enter");
+      await page.locator('[data-story="memory"]').first().press("Enter");
+      const story = page.locator("#story");
+      const back = story.getByRole("button", { name: "All stories" });
+      const close = story.getByRole("button", { name: "Close story" });
+      await expect(back).toBeFocused();
+      await expect(back).toBeInViewport({ ratio: 1 });
+      await expect(close).toBeInViewport({ ratio: 1 });
+      const [left, right] = await story
+        .locator(".sheet-tools button")
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const { x, y, width, height } = button.getBoundingClientRect();
+            const style = getComputedStyle(button);
+            const ring =
+              parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+            return { x, width, height, center: y + height / 2, ring };
+          }),
+        );
+      expect(Math.min(left.height, right.height)).toBeGreaterThanOrEqual(44);
+      expect(Math.abs(left.center - right.center)).toBeLessThan(1);
+      const gap = right.x - left.x - left.width;
+      expect(gap).toBeGreaterThanOrEqual(12);
+      expect(gap).toBeGreaterThan(left.ring);
+      await back.press("Enter");
+      await expect(story).toBeHidden();
+      await expect(page.locator("#places")).toBeVisible();
+    });
+
     test("each story reads from the top, pauses the flight and returns focus", async ({
       page,
     }) => {
