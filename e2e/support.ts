@@ -91,8 +91,8 @@ export function rgbDifference(before: number[], after: number[]) {
 }
 
 /** Starts a second, hand-driven Simulation from the production chunk on a page whose own renderer is
- * switched off by ?fallback, and leaves it on `window.probe` with its frame loop stopped. Tests that use
- * it reach past the public API, so `probe` is untyped. */
+ * switched off by ?fallback, and returns a handle to it with its frame loop stopped. Tests reach its
+ * private members as `sim["name"]`, which TypeScript allows and still checks. */
 export async function startProbe(page: Page, seed = 42) {
   const [module] = await Promise.all([
     page.waitForRequest(simulationModule),
@@ -100,15 +100,17 @@ export async function startProbe(page: Page, seed = 42) {
   ]);
   await page.goto(`./?seed=${seed}&fallback`);
   await page.locator(".fallback-mode").waitFor();
-  await page.evaluate(async (url) => {
-    const { Simulation } = await import(url);
+  return page.evaluateHandle(async (url) => {
+    const { Simulation }: typeof import("../src/simulation") = await import(
+      url
+    );
     const host = document.createElement("div");
     host.style.cssText = "position:fixed;inset:0";
     document.body.append(host);
     const sim = await Simulation.create(host, true, "survey");
-    cancelAnimationFrame(sim.frame);
+    cancelAnimationFrame(sim["frame"]);
     while (!sim.stats().skyReady)
       await new Promise((resolve) => setTimeout(resolve, 50));
-    Object.assign(window, { probe: sim });
+    return sim;
   }, module.url());
 }

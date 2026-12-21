@@ -113,13 +113,12 @@ test.describe("night lighting", () => {
       browserName !== "chromium",
       "pixel counts are calibrated on Chromium",
     );
-    await startProbe(page);
-    const lit = await page.evaluate(() => {
-      const sim = (window as unknown as { probe: any }).probe;
+    const probe = await startProbe(page);
+    const lit = await probe.evaluate((sim) => {
       sim.setNight(true);
-      const gl: WebGL2RenderingContext = sim.renderer.getContext();
+      const gl = sim.renderer.getContext() as WebGL2RenderingContext;
       function pixels(x: number, y: number, width: number, height: number) {
-        sim.render();
+        sim["render"]();
         const rgba = new Uint8Array(width * height * 4);
         gl.readPixels(x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
         return rgba;
@@ -141,11 +140,11 @@ test.describe("night lighting", () => {
       sim.practiceLanding("dock");
       sim.setPaused(true);
       sim.flight.position.y = 7;
-      sim.resetPresentation();
-      sim.updateCamera(0, true);
+      sim["resetPresentation"]();
+      sim["updateCamera"](0, true);
       const water = () => pixels(460, 130, 175, 115);
       const litWater = water();
-      sim.landingLight.intensity = 0;
+      sim["landingLight"].intensity = 0;
       const unlitWater = water();
       const landing = count(litWater, (i) => litWater[i] - unlitWater[i] > 12);
 
@@ -155,8 +154,7 @@ test.describe("night lighting", () => {
       const seaward = () => pixels(96, 260, 280, 80);
       const beam = seaward();
       const update = sim.landmarks.update;
-      sim.landmarks.update = (time: number, aircraft: unknown) =>
-        update(time + 14, aircraft);
+      sim.landmarks.update = (time, aircraft) => update(time + 14, aircraft);
       const turned = seaward();
       const lighthouse = count(beam, (i) => beam[i] - turned[i] > 12);
 
