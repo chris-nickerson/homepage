@@ -1,6 +1,6 @@
 import * as T from "three";
 import { inletSun } from "./atmosphere";
-import { screenVertex, viewDepthGLSL, type SceneUniforms } from "./composite";
+import { screenVertex, viewDepthGLSL } from "./composite";
 import { noiseGLSL } from "./shaders";
 import { seededRandom } from "./terrain";
 
@@ -78,6 +78,11 @@ async function billows(pause: () => Promise<void>) {
   texture.needsUpdate = true;
   return texture;
 }
+
+type SceneUniforms = Record<
+  "uDepth" | "uNearFar" | "uProjectionInverse" | "uCameraWorld" | "uCamera",
+  T.IUniform
+>;
 
 /** The deck as a slab of raymarched cloud, with the rain that hangs below it. It swallows the summits,
  * can be flown through, and is lit from the inside by each discharge. It draws into the clouds'

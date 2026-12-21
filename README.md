@@ -45,7 +45,6 @@ The browser tests render the inlet on the GPU, so they run locally rather than i
 - `index.html` holds every element of the page, the workshop stories and the no-JavaScript copy. The biography and links are in `src/profile.ts`.
 - `src/main.ts` runs the page: dialogs, controls, and `updateUI`, which redraws the panels from the simulation about three times a second. `tests/page-contract.test.ts` checks that the ids and data attributes the code and the browser tests look up exist.
 - `src/simulation.ts` builds the inlet without blocking the page, then steps the physics at a fixed 60 Hz and renders each frame.
-- `src/render-pipeline.ts` draws the inlet and the clouds into their own targets and composites them (`src/composite.ts`). It also compiles their programs at startup.
 - `src/flight.ts` is manual and automatic flight, including landing on and taking off from the water. `src/aerodynamics.ts` defines each aircraft’s performance. `src/arrival.ts` is the guided approach to a berth.
 - `src/kestrel.ts` builds the jet. `src/flowers.ts` tracks falling petals and roots each plant on the rendered surface. The shaders in `src/flower-materials.ts` animate growth.
 - `src/terrain.ts` defines the height of the land. `src/world.ts` builds the terrain, forest, water and sky from it.

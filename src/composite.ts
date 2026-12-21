@@ -1,17 +1,5 @@
-import type { DepthTexture, Matrix4, Vector2, Vector3 } from "three";
 import { stormOpening } from "./atmosphere";
 import { noiseGLSL } from "./shaders";
-
-/** The scene camera, the depth it drew and the size of the cloud layer, shared by reference between the
- * composite and everything drawn into that layer. */
-export type SceneUniforms = {
-  uDepth: { value: DepthTexture };
-  uCloudSize: { value: Vector2 };
-  uNearFar: { value: Vector2 };
-  uProjectionInverse: { value: Matrix4 };
-  uCameraWorld: { value: Matrix4 };
-  uCamera: { value: Vector3 };
-};
 
 /** Optical depth of the valley haze along `delta` from a viewer at `height`.
  * An analytic integral through a height-dependent atmosphere, stable for horizontal rays. */
