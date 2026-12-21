@@ -26,6 +26,8 @@ import {
 } from "./alpine-surface";
 import { shoreline } from "./shore";
 import { places } from "./places";
+import { LiveWater } from "./live-water";
+import type { StormUniforms } from "./storm-sky";
 import { createInletSky } from "./inlet-sky";
 import { waterFragment, waterVertex } from "./shaders";
 
@@ -34,6 +36,7 @@ export async function createWorld(
   low: boolean,
   hydrology: Watershed,
   seed: number,
+  storm: StormUniforms,
   pause: () => Promise<void>,
 ) {
   const sun = inletSun;
@@ -64,7 +67,7 @@ export async function createWorld(
   sunlight.shadow.bias = -0.0001;
   sunlight.shadow.normalBias = 0.35;
   sunlight.shadow.radius = 2;
-  const sky = createInletSky();
+  const sky = createInletSky(storm);
   const night = sky.material.uniforms.uNight;
   headwall.material.uniforms.uNight = night;
   let keyLight = sun;
@@ -94,6 +97,8 @@ export async function createWorld(
       uLandscape: { value: landscape },
       uSun: { value: sun },
       uNight: night,
+      uWet: storm.uWet,
+      uStorm: storm.uStorm,
       uLandTime: landTime,
       uDetailCenter: detailCenter,
       uDetailRadius: detailRadius,
@@ -106,7 +111,7 @@ export async function createWorld(
       uWorldSize: { value: WORLD_SIZE },
     });
   // Coarse and focused ground differ only by a uniform; share their compiled program.
-  material.customProgramCacheKey = () => "filtered-terrain-v1";
+  material.customProgramCacheKey = () => "filtered-terrain-v2";
   const geometry = new T.PlaneGeometry(
     WORLD_SIZE,
     WORLD_SIZE,
@@ -441,12 +446,17 @@ export async function createWorld(
     low ? 256 : 512,
     { type: T.HalfFloatType, depthTexture: new T.DepthTexture(1, 1) },
   );
+  const liveWater = new LiveWater(low, landscape);
   const waterMat = new T.ShaderMaterial({
     vertexShader: waterVertex,
     fragmentShader: waterFragment,
     lights: true,
     uniforms: {
       ...T.UniformsUtils.clone(T.UniformsLib.lights),
+      ...storm,
+      uLive: { value: liveWater.texture },
+      uLiveFrame: { value: liveWater.frame },
+      uLiveTexel: { value: liveWater.texel },
       uWaves: { value: createWaveSlopeTexture() },
       uLandscape: { value: landscape },
       uWindAxis: { value: new T.Vector2(wind.east, wind.south) },
@@ -459,8 +469,6 @@ export async function createWorld(
       uSun: { value: sun },
       uTextureMatrix: { value: new T.Matrix4() },
       uReflectReady: { value: 0 },
-      uWake: { value: new T.Vector4() },
-      uWakeHeading: { value: 0 },
     },
   });
   const water = new T.Mesh(new T.PlaneGeometry(waterSize, waterSize), waterMat);
@@ -551,15 +559,20 @@ export async function createWorld(
     surfaceHeight: (x: number, z: number) => surfaceHeight(x, z),
     sunVisibility: (eye: T.Vector3) =>
       sunlightVisibility(eye, skylineHeight, farGeo.parameters.width / 2),
-    setWake: (
-      x: number,
-      z: number,
-      speed: number,
-      active: boolean,
+    liveWater,
+    moveWater: (
+      renderer: T.WebGLRenderer,
+      { x, z }: T.Vector3,
       heading: number,
     ) => {
-      waterMat.uniforms.uWake.value.set(x, z, speed, active ? 1 : 0);
-      waterMat.uniforms.uWakeHeading.value = heading;
+      liveWater.update(renderer, x, z, heading);
+      waterMat.uniforms.uLive.value = liveWater.texture;
+    },
+    /** The deck takes the direct light first and leaves the sky's. */
+    setStorm: (cover: number) => {
+      const dark = night.value > 0.5;
+      sunlight.intensity = (dark ? 1.75 : 3.7) * (1 - 0.82 * cover);
+      hemi.intensity = (dark ? 0.57 : 1.02) * (1 - 0.2 * cover);
     },
     treeCount: locations.length,
     resizeReflection: (width: number, height: number) => {
@@ -574,8 +587,6 @@ export async function createWorld(
       night.value = Number(isNight);
       keyLight = isNight ? inletMoon : sun;
       sunlight.color.setHex(isNight ? 0xbad1ff : 0xffd39a);
-      sunlight.intensity = isNight ? 1.75 : 3.7;
-      hemi.intensity = isNight ? 0.57 : 1.02;
       (scene.fog as T.FogExp2).color.setHex(isNight ? 0x495b77 : 0x9ba8af);
       reflectionFog.color.setHex(isNight ? 0x4d5c75 : 0xb7b1aa);
     },

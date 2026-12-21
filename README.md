@@ -1,10 +1,12 @@
 # After Rain
 
-The source of [chrisnickerson.dev](https://chrisnickerson.dev), Chris Nickerson's portfolio. The page opens over an alpine inlet. **Get to know me** leads to three short stories. **Go flying** hands you the controls.
+The source of [chrisnickerson.dev](https://chrisnickerson.dev), Chris Nickerson's portfolio. The page opens over an alpine inlet as a storm breaks. **Get to know me** leads to three short stories. **Go flying** hands you the controls.
 
 Try the same turn in the Survey Biplane and Marlin Twin. The biplane banks quickly, while the heavier twin takes longer to roll. In free flight, turn on sound and tap **Flyby** or press **V** to hear the plane go past.
 
 Open **?** and choose **Practice a water landing** to start on final approach to the dock. Lift the nose gently just above the water. To go around, raise power past 60% before touchdown.
+
+Press **Call the rain**, or **T** while flying, to bring a storm up the inlet. Waterfalls start on the cliffs, lightning finds the high ground, and the rainbow is brightest once it has passed. Climb through the cloud to see the peaks standing out of it.
 
 The three floatplanes water the hillsides. Choose **Kestrel Bloom** in the **Hangar** to fly a jet that plants wildflowers on land and lilies on water. Hold **Space** or **Bloom** for a short pass, or toggle **Drop flowers** for a continuous trail. For a challenge, open **?** and choose **Try a flower run**.
 
@@ -47,6 +49,8 @@ The browser tests render the inlet on the GPU, so they run locally rather than i
 - `src/kestrel.ts` builds the jet. `src/flowers.ts` tracks falling petals and roots each plant on the rendered surface. The shaders in `src/flower-materials.ts` animate growth.
 - `src/terrain.ts` defines the height of the land. `src/world.ts` builds the terrain, forest, water and sky from it.
 - `src/hydrology.ts` moves water across the watershed, and `src/watershed-store.ts` saves it in `localStorage`.
+- `src/storm.ts` is the life of a storm. `src/storm-sky.ts` raymarches its cloud, `src/lightning.ts` grows each bolt, `src/cascades.ts` finds where the waterfalls run, and `src/rain.ts` and `src/storm-audio.ts` do the rest.
+- `src/live-water.ts` solves the waves around the aircraft on the GPU.
 - `src/rainbow.ts` computes the rainbow's colours; `src/shower.ts` and `src/shaders.ts` draw it.
 - The [scripts](scripts/README.md) regenerate the baked images.
 

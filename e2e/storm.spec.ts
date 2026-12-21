@@ -1,0 +1,109 @@
+import { expect, test } from "@playwright/test";
+import {
+  collectErrors,
+  expectNoHorizontalScroll,
+  ready,
+  rgbDifference,
+  sceneSamples,
+  stats,
+} from "./support";
+
+test("the page opens as a storm breaks, and says nothing about it", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto("./?seed=42");
+  await ready(page);
+  expect((await stats(page)).storm.rain).toBeGreaterThan(0.5);
+  await expect(page.locator("#storm")).toHaveAccessibleName("Call the rain");
+  const storm = await sceneSamples(page);
+  await expect
+    .poll(async () => (await stats(page)).storm.phase, { timeout: 30_000 })
+    .toBe("afterglow");
+  expect((await stats(page)).storm.strikes).toBe(1);
+  expect(rgbDifference(storm, await sceneSamples(page))).toBeGreaterThan(15);
+  await expect(page.locator("#toast")).toBeEmpty();
+  expect(errors).toEqual([]);
+});
+
+test("resizing while a bolt shows keeps the scene on screen", async ({
+  page,
+}) => {
+  const broken: string[] = [];
+  page.on("console", (message) => {
+    if (/framebuffer/i.test(message.text())) broken.push(message.text());
+  });
+  await page.goto("./?seed=42");
+  await page.waitForFunction(
+    () => (window.__AFTER_RAIN__?.stats().storm.strikes ?? 0) > 0,
+    undefined,
+    { polling: "raf", timeout: 30_000 },
+  );
+  // The bolt shows from about a third of a second after the discharge until two seconds after it.
+  const { width, height } = page.viewportSize()!;
+  for (let i = 1; i <= 6; i++) {
+    await page.setViewportSize({ width: width - i * 20, height });
+    await page.waitForTimeout(150);
+  }
+  expect(broken).toEqual([]);
+});
+
+test("rain gathers when it is called and clears when it is dismissed", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto("./?seed=42");
+  await ready(page);
+  const storm = page.locator("#storm");
+  await expect(storm).toHaveAccessibleName("Call the rain");
+  await expect
+    .poll(async () => (await stats(page)).storm.phase, { timeout: 30_000 })
+    .toBe("afterglow");
+  const calm = await sceneSamples(page);
+  await storm.click();
+  await expect(storm).toHaveAttribute("aria-pressed", "true");
+  await expect(storm).toHaveAccessibleName("Clear the sky");
+  await expect
+    .poll(async () => (await stats(page)).storm.rain, { timeout: 60_000 })
+    .toBeGreaterThan(0.7);
+  expect(rgbDifference(calm, await sceneSamples(page))).toBeGreaterThan(20);
+  // Letter shortcuts work only while the flight has focus.
+  await page.locator("#scene").focus();
+  await page.keyboard.press("t");
+  await expect(storm).toHaveAttribute("aria-pressed", "false");
+  await expect
+    .poll(async () => (await stats(page)).storm.phase, { timeout: 60_000 })
+    .toBe("afterglow");
+  expect(errors).toEqual([]);
+});
+
+test.describe("with reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("a storm waits for the visitor to resume, and every control fits", async ({
+    page,
+  }) => {
+    await page.goto("./?seed=42");
+    await ready(page);
+    await page.locator("#storm").click();
+    await expect(page.locator("#toast")).toContainText("Resume");
+    expect((await stats(page)).storm.cover).toBe(0);
+    for (const width of [320, 390, 431, 561, 700, 801, 961, 1024, 1200, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expectNoHorizontalScroll(page);
+      const boxes = await page
+        .locator(".bottom-bar button:visible")
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const { left, right } = button.getBoundingClientRect();
+            return { id: button.id, left, right };
+          }),
+        );
+      boxes.forEach(({ id, left, right }, i) => {
+        const limit = boxes[i + 1]?.left ?? width;
+        expect(left, `#${id} at ${width}px`).toBeGreaterThanOrEqual(0);
+        expect(right, `#${id} at ${width}px`).toBeLessThanOrEqual(limit);
+      });
+    }
+  });
+});

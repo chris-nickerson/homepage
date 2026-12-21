@@ -2,9 +2,14 @@ import * as T from "three";
 import { inletSun } from "./atmosphere";
 import { seededRandom, clamp, terrainHeight, hash } from "./terrain";
 import { Watershed, GRID } from "./hydrology";
+import type { StormUniforms } from "./storm-sky";
 
 /** Raymarched cloud volumes, self-shadowed toward the sun, with density from a generated 3D noise texture. */
-export function createWeather(scene: T.Scene, low: boolean) {
+export function createWeather(
+  scene: T.Scene,
+  low: boolean,
+  storm: StormUniforms,
+) {
   const random = seededRandom(442);
   const n = 48,
     data = new Uint8Array(n * n * n);
@@ -17,7 +22,7 @@ export function createWeather(scene: T.Scene, low: boolean) {
   noise.unpackAlignment = 1;
   noise.needsUpdate = true;
   const vertex = `varying vec3 vLocal;void main(){vLocal=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-  const fragment = `precision highp sampler3D;uniform mat4 projectionMatrix;uniform mat4 modelMatrix;uniform sampler2D uDepth;uniform vec2 uResolution;uniform mat4 uProjectionInverse;uniform mat4 uCameraWorld;uniform sampler3D uNoise;uniform mat4 uInverse;uniform float uTime;uniform vec3 uLightRay;varying vec3 vLocal;
+  const fragment = `precision highp sampler3D;uniform mat4 projectionMatrix;uniform mat4 modelMatrix;uniform sampler2D uDepth;uniform vec2 uResolution;uniform mat4 uProjectionInverse;uniform mat4 uCameraWorld;uniform sampler3D uNoise;uniform mat4 uInverse;uniform float uTime;uniform vec3 uLightRay;uniform float uStorm,uFlash;varying vec3 vLocal;
  float density(vec3 p){
   vec3 q=p*vec3(2.5,2.,2.5)+vec3(uTime*.004,0.,uTime*.001);
   float f=texture(uNoise,q*.12).r*.57+texture(uNoise,q*.29+4.).r*.28+texture(uNoise,q*.67+8.).r*.15;
@@ -38,7 +43,7 @@ export function createWeather(scene: T.Scene, low: boolean) {
   float stepSize=(exitT-entry)/float(STEPS);float t=entry+stepSize*.5;vec4 acc=vec4(0.);
   for(int i=0;i<STEPS;i++){
    vec3 p=ro+rd*t;float d=density(p);
-   if(d>.008){float shade=density(p+.13*uLightRay)*.65+density(p+.27*uLightRay)*.35;float light=exp(-shade*4.5);vec3 c=mix(vec3(.19,.23,.32),vec3(1.07,.82,.60),light);float alpha=1.-exp(-d*stepSize*10.);acc.rgb+=(1.-acc.a)*alpha*c;acc.a+=(1.-acc.a)*alpha;if(acc.a>.98)break;}
+   if(d>.008){float shade=density(p+.13*uLightRay)*.65+density(p+.27*uLightRay)*.35;float light=exp(-shade*4.5);vec3 c=mix(mix(vec3(.19,.23,.32),vec3(1.07,.82,.60),light),vec3(.055,.07,.09)+.07*light,uStorm)+vec3(.30,.35,.5)*uFlash*uStorm;float alpha=1.-exp(-d*stepSize*10.*(1.-uStorm));acc.rgb+=(1.-acc.a)*alpha*c;acc.a+=(1.-acc.a)*alpha;if(acc.a>.98)break;}
    t+=stepSize;
   }
   if(acc.a<.005)discard;gl_FragColor=vec4(acc.rgb/max(acc.a,.001),acc.a);
@@ -58,6 +63,8 @@ export function createWeather(scene: T.Scene, low: boolean) {
       vertexShader: vertex,
       fragmentShader: fragment,
       uniforms: {
+        uStorm: storm.uStorm,
+        uFlash: storm.uFlash,
         uLightRay: {
           value: new T.Vector3(
             inletSun.x / sx,
@@ -89,7 +96,10 @@ export function createWeather(scene: T.Scene, low: boolean) {
     clouds.push(cloud);
   }
   function update(time: number) {
+    // The storm deck takes these clouds in.
+    const gone = storm.uStorm.value > 0.98;
     clouds.forEach((c, i) => {
+      c.visible = !gone;
       (c.material as T.ShaderMaterial).uniforms.uTime.value = time + i * 100;
     });
   }

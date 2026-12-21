@@ -7,6 +7,7 @@ interface FlightControls {
   togglePause: () => void;
   toggleView: () => void;
   flyby: () => void;
+  toggleStorm: () => void;
   takePostcard: () => void;
   scene: HTMLElement;
   joystick: HTMLElement;
@@ -20,6 +21,7 @@ export function bindFlightControls({
   togglePause,
   toggleView,
   flyby,
+  toggleStorm,
   takePostcard,
   scene,
   joystick,
@@ -110,6 +112,10 @@ export function bindFlightControls({
     if (e.repeat) return;
     if (k === "v") {
       flyby();
+      return;
+    }
+    if (k === "t") {
+      toggleStorm();
       return;
     }
     if (k === "r") {

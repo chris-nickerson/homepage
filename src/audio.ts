@@ -1,9 +1,11 @@
 import { createAircraftAudio, type AircraftSound } from "./aircraft-audio";
+import { createStormAudio } from "./storm-audio";
 
 export class Soundscape {
   private ctx?: AudioContext;
   private master?: GainNode;
   private aircraft?: ReturnType<typeof createAircraftAudio>;
+  private storm?: ReturnType<typeof createStormAudio>;
   private suspendTimer?: number;
   private lastBloom = -Infinity;
   private flowers = 0;
@@ -16,6 +18,7 @@ export class Soundscape {
       gain.gain.value = 0;
       gain.connect(ctx.destination);
       this.aircraft = createAircraftAudio(ctx, gain);
+      this.storm = createStormAudio(ctx, gain);
     }
     const ctx = this.ctx;
     clearTimeout(this.suspendTimer);
@@ -45,7 +48,11 @@ export class Soundscape {
     void this.ctx?.close();
     this.ctx = undefined;
     this.aircraft = undefined;
+    this.storm = undefined;
     this.master = undefined;
+  }
+  thunder(distance: number, pan: number, strength: number) {
+    if (this.enabled) this.storm?.thunder(distance, pan, strength);
   }
   groveReached() {
     this.chime([523.25, 659.25, 783.99], 0.1);
@@ -127,6 +134,7 @@ export class Soundscape {
       pan: number;
       flowers: number;
       challenge: boolean;
+      rain: number;
     },
   ) {
     const previousCount = this.flowers;
@@ -135,6 +143,7 @@ export class Soundscape {
     if (surface && this.enabled && !paused) {
       const { jet, flowers, time } = surface;
       this.aircraft!.update(speed, surface);
+      this.storm!.update(surface.rain);
       if (jet && !surface.challenge && flowers > previousCount) {
         if (time - this.lastBloom > 2)
           this.chime([784, 1174.66, 1318.51], 0.048);

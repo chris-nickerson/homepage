@@ -6,6 +6,7 @@ import { fleet, isAircraftId, type AircraftId } from "./fleet";
 import { Soundscape } from "./audio";
 import { createPostcard } from "./postcard";
 import type { Quality, Simulation } from "./simulation";
+import type { StormPhase } from "./storm";
 import type { PlaceId } from "./places";
 
 /** The browser tests in e2e/ read the flight and set up landings through this hook. */
@@ -269,6 +270,12 @@ function updateUI(refreshInstruments = true) {
   const paused = !!sim?.paused,
     releasing = !!sim?.releaseRequested;
   $("night-flight").setAttribute("aria-pressed", String(!!sim?.night));
+  $("storm").setAttribute("aria-pressed", String(!!sim?.storm.active));
+  setText(
+    $("storm").querySelector("span")!,
+    sim?.storm.active ? "Clear the sky" : "Call the rain",
+  );
+  if (!paused) announceStorm();
   $("pause").setAttribute("aria-pressed", String(paused));
   $("pause").setAttribute(
     "aria-label",
@@ -593,6 +600,46 @@ function takePostcard() {
 }
 $("postcard-camera").addEventListener("click", takePostcard);
 $("view").addEventListener("click", toggleView);
+const stormToasts: Partial<Record<StormPhase, string>> = {
+  gathering: "Rain’s on the way.",
+  breaking: "The storm is moving off.",
+  afterglow: "After rain.",
+};
+let announcedStorm: StormPhase = "clear";
+/** The storm the page opens under passes without comment. */
+let stormCalled = false;
+function announceStorm() {
+  const phase = sim?.storm.phase ?? "clear";
+  if (phase === announcedStorm) return;
+  announcedStorm = phase;
+  const message = stormToasts[phase];
+  if (stormCalled && message) toast(message);
+}
+function toggleStorm() {
+  if (!sim) return;
+  const coming = sim.toggleStorm();
+  stormCalled = true;
+  if (sim.paused) {
+    announcedStorm = sim.storm.phase;
+    toast(
+      coming
+        ? "Resume the simulation to bring in the rain."
+        : "Resume the simulation to clear the sky.",
+    );
+  }
+  updateUI();
+}
+$("storm").addEventListener("click", (event) => {
+  toggleStorm();
+  if (
+    event.detail > 0 &&
+    sim &&
+    !sim.flight.assisted &&
+    !sim.map &&
+    !sim.arrival
+  )
+    $("scene").focus({ preventScroll: true });
+});
 $("night-flight").addEventListener("click", (event) => {
   if (!sim) return;
   sim.setNight(!sim.night);
@@ -720,6 +767,7 @@ const { releaseControls, releaseHeldControls } = bindFlightControls({
   togglePause,
   toggleView,
   flyby,
+  toggleStorm,
   takePostcard,
   scene: $("scene"),
   joystick: $("joystick"),
@@ -802,6 +850,8 @@ requestAnimationFrame(() =>
       showAircraft();
       sim.onUpdate = () => updateUI(false);
       sim.onInstruments = updateInstruments;
+      sim.onThunder = (distance, pan, strength) =>
+        sound.thunder(distance, pan, strength);
       setFlightAvailable(true);
       if (dialogSession || (reduced.matches && !sim.paused))
         sim.setPaused(true);

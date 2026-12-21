@@ -50,13 +50,35 @@ The double rainbow opposite the clearing is computed rather than painted. `rainb
 
 The bow is drawn on a column of rain that stays on the far side of the inlet from the camera. Rays that miss the column return early, so the shower costs little when it is out of view. The water shader traces the same column along the reflected ray, so the inlet mirrors the bow.
 
+## After the rain, and calling it back
+
+The page opens in the last seconds of a storm. One bolt strikes, the deck tears open toward the sun, and within ten seconds the inlet is lit, with water running off the cliffs. That is what the name means, so it is the first thing a visitor sees. With reduced motion the page opens on the moment after instead. The opening storm passes without a message, because the visitor did not ask for it. **Call the rain** brings one back.
+
+`storm.ts` holds five quantities: cloud cover, rainfall, water on the rock, streamflow and charge. Each relaxes toward whatever drives it, so a storm can be called or cleared at any moment without a jump. The streams rise after the rain and run on once it has stopped.
+
+**Lightning is limited for safety.** Flashes that fill the view more than three times a second can trigger seizures. A storm never flashes twice within 2.4 seconds, each strike brightens only once, and reduced motion dims the flash to a fifth. Real lightning flickers; this does not.
+
+A bolt grows from its tips (`lightning.ts`). Each tip keeps its heading, is pulled down the field and bent by uneven air, and now and then splits. A branch leaves at a sharp angle with less charge, so it tapers out. Near the land the tips lean toward high ground, which is why peaks are struck. An earlier version grew on a lattice by dielectric breakdown. It was closer to the physics and looked like coral. Every third discharge is a crawler, which spreads along the underside of the cloud. The bolt is drawn at full resolution into a target of its own, and the smaller mip levels of that target are its glare. The thunder is delayed by the distance to the strike.
+
+The waterfalls follow the land. `cascades.ts` floods the terrain upward from the sea with a priority queue, which gives every cell a way down, then adds up the hillside that drains through each one. Bigger catchments make wider falls. Neighbouring streams are thinned out so that a cliff carries a few falls that read as water, with spray where they drop steeply.
+
+From below, the cloud deck is a surface, not a volume. Six octaves of noise give it folds, and the sun, low under the far edge of the deck, rakes across them. Within a few hundred metres of the base it becomes a raymarched slab that can be flown through. Cover is lost toward the sun first, so the break opens where the light is. The flash lights the land in the composite pass, using normals recovered from the depth buffer, so no material needs another light. Above the deck there is no rain, and lightning shows only as a glow inside the cloud.
+
+Storm rain tops up ground the pilot has already watered. Dry hillsides stay dry on the map, which still shows where the aircraft has been. Gusts fade below 70 m to keep a landing in the rain fair.
+
+## Live water
+
+A 307 m square of water around the aircraft is simulated on the GPU (`live-water.ts`). Floats, propwash, released water and the whale press on it; wakes and rings follow from the wave equation. In deep water long waves outrun short ones, which is what spreads a wake into feathers. That relation is not a derivative, so it is applied as a small convolution, as in Tessendorf's iWave. Waves shorter than about eight cells travel within a fifth of their true speed; longer ones run slow because the kernel cannot see them whole.
+
+Everything that presses on the water also raises a ring around itself, so the volume stays the same and no dent is left behind. The solver stops when the water has been left alone for 24 seconds. Phones use a coarser grid.
+
 ## Night flight
 
 **Night flight** relights the same scene with moonlight, an aurora, the landing light and the station lamps. The lights and materials exist in both modes, with zero intensity by day, because three.js recompiles programs when the number of lights changes, and doing that mid-flight stalls a frame for up to half a second. The lamps and windows are attached to their buildings, so their reflections stay put as the pilot turns.
 
 ## Rendering choices
 
-- Clouds and rain render at reduced resolution and are composited with four depth-aware taps against the full-resolution scene, so mountain edges stay sharp.
+- Clouds and rain render at reduced resolution and are composited with four depth-aware taps against the full-resolution scene, or up to sixteen during a storm, so mountain edges stay sharp.
 - The near clip plane is 8 m, comfortably inside the chase camera's distance, to keep depth precision for distant shorelines.
 - Equal-size terrain tiles share an index buffer unless the tile omits hidden lake bed. The original height grid still drives the shoreline and flower placement. A higher-detail patch is built around the destination of each visit.
 - The same surface heights determine when a ridge cuts off the sunbeams. Each reflection mirrors the camera’s bank, and a camera cut refreshes the water immediately.

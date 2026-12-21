@@ -112,7 +112,7 @@ const declarations = `
 uniform sampler2D uLandscape, uShelter, uGranite, uCanopy, uMoisture;
 uniform vec3 uSun;
 uniform vec2 uDetailCenter;
-uniform float uLandTime, uDetailRadius, uIsDetail, uSurvey, uWorldSize, uNight;
+uniform float uLandTime, uDetailRadius, uIsDetail, uSurvey, uWorldSize, uNight, uWet, uStorm;
 ${stormOpening}
 ${alpenglowGLSL}
 ${noiseGLSL}
@@ -199,6 +199,8 @@ const color = `
   ground *= mix(vec3(.55,.68,.86),vec3(1.40,1.12,.88),clearing);
   float underTrees = texture2D(uCanopy, uv).r * (1.-woodland.r*.5);
   ground *= mix(vec3(1.),vec3(.28,.39,.46),underTrees);
+  float soaked = uWet*(1.-snow);
+  ground *= 1.-.34*soaked;
   float gray = dot(ground,vec3(.21,.72,.07));
   ground = mix(ground,vec3(gray*.76,gray*.91,gray*.83),uSurvey*.65);
   diffuseColor.rgb = mix(ground,vec3(.10,.46,.22),uSurvey*clamp(wet.r+wet.b,0.,1.)*.9);
@@ -221,6 +223,8 @@ type AlpineUniforms = Record<
   | "uMoisture"
   | "uSun"
   | "uNight"
+  | "uWet"
+  | "uStorm"
   | "uDetailCenter"
   | "uLandTime"
   | "uDetailRadius"
@@ -255,8 +259,14 @@ export function shadeAlpineSurface(
   if ((uIsDetail < .5 && patchRegion < uDetailRadius) ||
       (uIsDetail > .5 && patchRegion >= uDetailRadius)) discard;
   vec3 bounce = mix(vec3(.95,.34,.12), vec3(.19,.54,.95), uNight);
-  outgoingLight += bounce * ridge * (.16+.68*snow);
-  outgoingLight += alpenglow(face,p.y,fluting,snow,(1.-.75*shelter)*(1.-uNight)*(1.-uSurvey));
+  outgoingLight += bounce * ridge * (.16+.68*snow) * (1.-uStorm);
+  outgoingLight += alpenglow(face,p.y,fluting,snow,(1.-.75*shelter)*(1.-uNight)*(1.-uSurvey)*(1.-uStorm));
+  if (soaked > .01) {
+    // A film of water on the rock mirrors the low sun.
+    vec3 toSun = normalize((viewMatrix*vec4(uSun,0.)).xyz);
+    float sheen = pow(max(0.,dot(reflect(-normalize(vViewPosition),normal),toSun)),9.);
+    outgoingLight += vec3(1.,.56,.27)*sheen*soaked*(1.-uStorm)*(1.-uNight)*(.10+.55*exposedRock)*(1.-woodland.r)*(1.-uSurvey);
+  }
   #include <opaque_fragment>
 `,
       );
