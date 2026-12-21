@@ -2,7 +2,8 @@ import { bindFlightControls } from "./flight-controls";
 import "./style.css";
 import { animateEclipse } from "./eclipse";
 import { placeContent, populateProfile, renderStory } from "./profile-view";
-import { fleet, isAircraftId, type AircraftId } from "./fleet";
+import { fleet } from "./fleet";
+import { createHangar, showAircraft } from "./hangar";
 import { Soundscape } from "./audio";
 import { createPostcard } from "./postcard";
 import type { Quality, Simulation } from "./simulation";
@@ -43,106 +44,10 @@ function toast(text: string) {
   );
 }
 populateProfile();
-const aircraftKey = "chris-home.aircraft";
-let chosenAircraft: AircraftId = "survey";
-try {
-  const saved = localStorage.getItem(aircraftKey);
-  if (isAircraftId(saved)) chosenAircraft = saved;
-} catch {
-  /* The hangar also works without local storage. */
-}
-const hangarOptions = $("hangar-options");
-for (const [id, model] of Object.entries(fleet)) {
-  const card = document.createElement("button");
-  card.type = "button";
-  card.dataset.aircraft = id;
-  card.setAttribute("aria-pressed", String(id === chosenAircraft));
-  const preview = document.createElement("img");
-  preview.src = `${import.meta.env.BASE_URL}images/aircraft-${id}.webp`;
-  preview.alt = "";
-  preview.loading = "lazy";
-  preview.width = 560;
-  preview.height = 340;
-  const caption = document.createElement("span");
-  const name = document.createElement("strong");
-  name.textContent = model.name;
-  const description = document.createElement("small");
-  description.textContent = model.description;
-  caption.append(name, description);
-  if (id === "kestrel") {
-    const flower = $("water")
-      .querySelector("svg")!
-      .cloneNode(true) as SVGSVGElement;
-    flower.querySelector("use")!.setAttribute("href", "./icons.svg#flower");
-    name.prepend(flower);
-  }
-  card.append(preview, caption);
-  hangarOptions.append(card);
-}
-function showAircraft() {
-  const jet = chosenAircraft === "kestrel";
-  experience.classList.toggle("kestrel", jet);
-  $("scene").setAttribute(
-    "aria-label",
-    `${fleet[chosenAircraft].name} over an alpine inlet`,
-  );
-  $("water")
-    .querySelector("use")!
-    .setAttribute("href", jet ? "./icons.svg#flower" : "./icons.svg#drop");
-  $("touch-water").setAttribute(
-    "aria-label",
-    jet ? "Hold to drop flowers" : "Hold to release water",
-  );
-  $("touch-water").textContent = jet ? "Bloom" : "Spray";
-  $("release-key").textContent = jet ? "flowers" : "water";
-  $("watershed-intro").textContent = jet
-    ? "Follow your flight path to find the wildflowers and lilies you planted on this visit."
-    : "Water the hillside and you can watch the runoff make its way down to the inlet.";
-  $("rain-invitation").textContent = jet
-    ? "Try a flower run"
-    : "Try a rain run";
-  $("rain-heading").textContent = jet ? "The flower run" : "The rain run";
-  $("rain-brief")
-    .querySelector(".close")!
-    .setAttribute("aria-label", jet ? "Close flower run" : "Close rain run");
-  $("run-goal").textContent = jet
-    ? "See if you can bring all three groves into bloom."
-    : "See if you can water all three groves from the plane.";
-  $("run-drop").replaceChildren(
-    Object.assign(document.createElement("span"), {
-      textContent: jet ? "Drop flowers" : "Release water",
-    }),
-    jet
-      ? " Hold Space or Bloom. Flowers count when they take root in the grove."
-      : " Hold Space or Spray. Drops count when they hit the grove.",
-  );
-  $("start-run").textContent = jet
-    ? "Start the flower run"
-    : "Start the rain run";
-  document
-    .querySelector(".rain-progress")!
-    .setAttribute("aria-label", jet ? "Grove in bloom" : "Grove watered");
-}
-hangarOptions.addEventListener("click", (event) => {
-  const card = (event.target as HTMLElement).closest("button");
-  const id = card?.dataset.aircraft;
-  if (!sim || !isAircraftId(id)) return;
+const hangar = createHangar((id) => {
+  if (!sim) return;
   sim.selectAircraft(id);
-  chosenAircraft = id;
-  try {
-    localStorage.setItem(aircraftKey, id);
-  } catch {
-    /* Session selection remains active. */
-  }
-  hangarOptions
-    .querySelectorAll("button")
-    .forEach((button) =>
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.aircraft === id),
-      ),
-    );
-  showAircraft();
+  hangar.choose(id);
   closeDialog();
   const canDrop = !sim.arrival && !sim.landed && !sim.map;
   if (canDrop || (!sim.flight.assisted && !sim.arrival))
@@ -593,7 +498,7 @@ function takePostcard() {
   if (!sim) return;
   openDialog("postcard");
   postcard.capture(sim.renderer.domElement, {
-    aircraft: fleet[chosenAircraft].name,
+    aircraft: fleet[sim.aircraftId].name,
     altitude: sim.flight.position.y,
     night: sim.night,
   });
@@ -847,11 +752,11 @@ requestAnimationFrame(() =>
       const started = await Simulation.create(
         $("scene"),
         reduced.matches,
-        chosenAircraft,
+        hangar.saved,
       );
       sim = started;
       experience.classList.add("flight-ready");
-      showAircraft();
+      showAircraft(sim.aircraftId);
       sim.onUpdate = () => updateUI(false);
       sim.onInstruments = updateInstruments;
       sim.onThunder = (distance, pan, strength) =>
