@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import type { Simulation } from "../src/simulation";
 import { ready, startProbe, stats } from "./support";
 
 /** The key visitors' saves already live under. Changing it needs a migration, not a new test fixture. */
@@ -8,9 +7,8 @@ const SAVE_KEY = "after-rain.watershed.v1";
 test("a paused map redraws runoff after a storage change and a reset", async ({
   page,
 }) => {
-  await startProbe(page);
-  const result = await page.evaluate((key) => {
-    const sim = (window as unknown as { probe: Simulation }).probe;
+  const probe = await startProbe(page);
+  const result = await probe.evaluate((sim, key) => {
     sim.setMap(true);
     const { watershed, runoff } = sim;
     const channels = () =>

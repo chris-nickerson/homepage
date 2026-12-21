@@ -64,8 +64,7 @@ test("the directory and each story use illustrations from the place sprite", () 
   }
 });
 
-test("browser tests select elements and simulation members that exist", () => {
-  const simulation = read("src/simulation.ts");
+test("browser tests select elements that exist", () => {
   let checked = 0;
   for (const { name, text } of browserTests) {
     for (const id of all(text, /["'`\s,(]#([a-z][\w-]*)/g)) {
@@ -85,14 +84,6 @@ test("browser tests select elements and simulation members that exist", () => {
         page.includes(`data-${attribute}="${value}"`),
         `${name} selects [data-${attribute}="${value}"]`,
       );
-    }
-    for (const member of all(text, /\bsim\.(\w+)/g)) {
-      assert.match(
-        simulation,
-        new RegExp(`^  (?:private |readonly |get )*${member}\\b`, "m"),
-        `${name} uses Simulation.${member}`,
-      );
-      checked++;
     }
   }
   assert.ok(checked > 50, `only ${checked} references were found`);
