@@ -31,12 +31,9 @@ import {
 import { WingVapor } from "./wing-vapor";
 import { Arrival } from "./arrival";
 import { LookAround } from "./look-around";
-import { seededRandom, terrainHeight } from "./terrain";
-import { StormCycle } from "./storm";
-import { DECK_BASE, createStormSky, stormUniforms } from "./storm-sky";
-import { Lightning, type Strike } from "./lightning";
-import { createCascades } from "./cascades";
-import { Rain } from "./rain";
+import { terrainHeight } from "./terrain";
+import { InletStorm } from "./inlet-storm";
+import { stormUniforms } from "./storm-sky";
 import { FLOAT_HEIGHT } from "./float-contact";
 
 export type Quality = "auto" | "high" | "low";
@@ -74,16 +71,7 @@ export class Simulation {
   runoff!: Runoff;
   world!: Awaited<ReturnType<typeof createWorld>>;
   shower!: Shower;
-  readonly storm = new StormCycle(this.seed);
-  private readonly weatherUniforms = stormUniforms();
-  private readonly stormRandom = seededRandom(this.seed ^ 0x2b7e);
-  private stormSky!: Awaited<ReturnType<typeof createStormSky>>;
-  private cascades!: Awaited<ReturnType<typeof createCascades>>;
-  private lightning!: Lightning;
-  private rain!: Rain;
-  private strikes = 0;
-  /** Reports each discharge, so the sound of it can follow. */
-  onThunder?: (distance: number, pan: number, strength: number) => void;
+  storm!: InletStorm;
   aircraft!: ReturnType<typeof createAircraft>;
   private readonly hangar = new Map<
     AircraftId,
@@ -145,7 +133,6 @@ export class Simulation {
   private readonly look = new LookAround();
   private readonly listenerRight = new T.Vector3();
   private readonly soundOffset = new T.Vector3();
-  private readonly viewport = new T.Vector2();
   private surfaceMix = 0;
   private readonly adaptiveQuality = new AdaptiveQuality();
   private route!: T.Line;
@@ -196,10 +183,11 @@ export class Simulation {
       const gl = this.renderer.getContext() as WebGL2RenderingContext;
       this.renderMetrics = new RenderMetrics(gl);
       this.loadPanorama();
+      const weather = stormUniforms();
       this.pipeline = new RenderPipeline(
         this.renderer,
         this.camera,
-        this.weatherUniforms,
+        weather,
         this.low,
       );
       this.renderer.shadowMap.enabled = true;
@@ -222,7 +210,7 @@ export class Simulation {
         this.low,
         this.watershed,
         this.seed,
-        this.weatherUniforms,
+        weather,
         () => this.yieldUnlessStopped(),
       );
       this.shower = new Shower(
@@ -254,29 +242,22 @@ export class Simulation {
         this.pipeline.clouds,
         this.low,
         this.pipeline.view,
-        this.weatherUniforms,
+        weather,
       );
       const pause = (delay?: number) => this.yieldUnlessStopped(delay);
-      this.stormSky = await createStormSky(
-        this.pipeline.clouds,
-        this.low,
-        this.pipeline.view,
-        this.weatherUniforms,
+      this.storm = await InletStorm.create(
+        {
+          scene: this.scene,
+          camera: this.camera,
+          world: this.world,
+          pipeline: this.pipeline,
+          uniforms: weather,
+          seed: this.seed,
+          low: this.low,
+          still: this.paused,
+        },
         pause,
       );
-      this.cascades = await createCascades(
-        this.scene,
-        this.world.surfaceHeight,
-        this.weatherUniforms,
-        pause,
-      );
-      this.lightning = new Lightning(
-        this.scene,
-        this.pipeline.view.uDepth.value,
-        this.seed,
-        terrainHeight,
-      );
-      this.rain = new Rain(this.scene, this.low, this.weatherUniforms);
       this.pipeline.clouds.add(this.shower.mesh);
       this.runoff = new Runoff(this.scene);
       this.groves = createGroves(this.scene, this.rainRun);
@@ -315,7 +296,6 @@ export class Simulation {
       this.marker.visible = false;
       this.scene.add(this.marker);
       this.resize();
-      this.storm.arriveAtTheEnd(this.paused);
       this.resetPresentation();
       await this.pipeline.compile(
         this.scene,
@@ -454,7 +434,7 @@ export class Simulation {
     this.renderer.setSize(w, h);
     this.renderer.getDrawingBufferSize(size);
     this.pipeline.resize(size.x, size.y, this.low || this.quality === "low");
-    this.lightning.target.setSize(size.x, size.y);
+    this.storm.resize(size.x, size.y);
     this.world.resizeReflection(size.x, size.y);
     this.refreshReflection = true;
     if (this.paused && this.ready) {
@@ -588,72 +568,6 @@ export class Simulation {
     this.storage.save(this.watershed, "reset");
     this.refreshRunoff();
   }
-  /** Calls the storm in, or sends one away early. Returns whether one is on its way. */
-  toggleStorm() {
-    if (this.storm.active) this.storm.dismiss();
-    else {
-      this.strikes = 0;
-      this.storm.call();
-    }
-    return this.storm.active;
-  }
-  private stepStorm(dt: number) {
-    if (this.storm.step(dt)) this.discharge();
-    this.lightning.step(dt);
-    this.flight.storm = this.storm.wind;
-  }
-  private discharge() {
-    // Strikes fall ahead of the camera, where the pilot can see them. In landscape most fall on the
-    // right, clear of the introduction.
-    const { camera } = this;
-    const ahead = camera.getWorldDirection(new T.Vector3());
-    const half = Math.atan(
-      Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * camera.aspect,
-    );
-    const crawler = this.strikes++ % 3 === 2;
-    const origin = new T.Vector3();
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const across =
-        camera.aspect > 1.2
-          ? -0.3 + 1.05 * this.stormRandom()
-          : 1.3 * (this.stormRandom() - 0.5);
-      const bearing = Math.atan2(ahead.x, -ahead.z) + across * half;
-      const range = (crawler ? 2600 : 1500) + this.stormRandom() * 1900;
-      origin.set(
-        camera.position.x + Math.sin(bearing) * range,
-        DECK_BASE + (crawler ? -210 : 60),
-        camera.position.z - Math.cos(bearing) * range,
-      );
-      if (this.inSight(origin.x, crawler ? origin.y : 350, origin.z)) break;
-    }
-    this.lightning.brightness = matchMedia("(prefers-reduced-motion: reduce)")
-      .matches
-      ? 0.2
-      : 1;
-    this.lightning.strike(origin, crawler, (strike) => this.thunder(strike));
-  }
-  /** Whether no mountain stands between the camera and a point. */
-  private inSight(x: number, y: number, z: number) {
-    const from = this.camera.position;
-    for (let i = 1; i < 32; i++) {
-      const t = i / 32;
-      const ground = terrainHeight(
-        from.x + (x - from.x) * t,
-        from.z + (z - from.z) * t,
-      );
-      if (ground > from.y + (y - from.y) * t) return false;
-    }
-    return true;
-  }
-  private thunder({ light, ground }: Strike) {
-    const offset = light.clone().sub(this.camera.position);
-    const right = new T.Vector3().setFromMatrixColumn(
-      this.camera.matrixWorld,
-      0,
-    );
-    const distance = offset.length();
-    this.onThunder?.(distance, offset.dot(right) / distance, ground ? 1 : 0.55);
-  }
   /** Everything that touches the inlet pushes on the same water. */
   private pressWater() {
     const { flight } = this;
@@ -703,7 +617,8 @@ export class Simulation {
   }
   private step(dt: number) {
     this.elapsed += dt;
-    this.stepStorm(dt);
+    this.storm.step(dt);
+    this.flight.storm = this.storm.cycle.wind;
     this.rainRun.update(
       this.flight,
       this.flight.jet ? predictFlowerImpact : undefined,
@@ -735,8 +650,8 @@ export class Simulation {
     this.hydroClock += dt;
     if (this.hydroClock >= 0.2) {
       const groundDelta = this.hydroClock * (this.growing ? 12 : 1);
-      if (this.storm.rain > 0.05)
-        this.watershed.rain(this.storm.rain * groundDelta * 0.12);
+      const { rain } = this.storm.cycle;
+      if (rain > 0.05) this.watershed.rain(rain * groundDelta * 0.12);
       for (let t = 0; t < groundDelta; t += 0.2)
         this.watershed.step(Math.min(0.2, groundDelta - t));
       this.groundTime += groundDelta;
@@ -923,34 +838,6 @@ export class Simulation {
     });
     (this.scene.fog as T.FogExp2).density = 0.000024 - this.viewMix * 0.00001;
   }
-  private showWeather(time: number) {
-    const { storm, weatherUniforms: u } = this;
-    // The survey map reads the ground, so the weather clears out of its way.
-    const seen = 1 - this.viewMix;
-    u.uStorm.value = storm.cover < 0.003 ? 0 : storm.cover * seen;
-    u.uRain.value = storm.rain < 0.003 ? 0 : storm.rain * seen;
-    u.uWet.value = storm.wet;
-    u.uAfterglow.value = storm.afterglow * seen;
-    u.uFlash.value = this.lightning.flash * seen;
-    u.uFlashAt.value.copy(this.lightning.light);
-    this.scene.environmentIntensity = 0.8 * (1 - 0.45 * storm.cover);
-    this.world.setStorm(u.uStorm.value * u.uBelow.value);
-    const { x: width, y: height } = this.renderer.getDrawingBufferSize(
-      this.viewport,
-    );
-    // From above the deck, or over the map, only the glow inside the cloud shows.
-    if (u.uBelow.value < 0.5) this.lightning.mesh.visible = false;
-    this.stormSky.update(time, this.camera.position, this.viewMix);
-    this.cascades.update(time, storm.discharge, this.viewMix);
-    this.rain.update(
-      time,
-      this.camera,
-      this.flight.wind,
-      width,
-      height,
-      this.night,
-    );
-  }
   private render(prepareLanding = false) {
     this.renderMetrics.begin();
     if (this.marker.visible) {
@@ -981,10 +868,12 @@ export class Simulation {
     const sunVisibility = this.night
       ? 0
       : this.world.sunVisibility(this.camera.position) *
-        (1 -
-          T.MathUtils.smoothstep(this.storm.cover, 0.35, 0.95) *
-            this.weatherUniforms.uBelow.value);
-    this.showWeather(visualTime);
+        this.storm.sunVisibility;
+    this.storm.show(visualTime, {
+      survey: this.viewMix,
+      wind: this.flight.wind,
+      night: this.night,
+    });
     this.migration.update(visualTime);
     this.whale.update(visualTime, this.presentation.position);
     this.world.updateSun(this.presentation.position);
@@ -998,29 +887,24 @@ export class Simulation {
     this.rivers.update(visualTime, this.watershed.delivered);
     this.landmarks.update(visualTime, this.presentation.position);
     this.weather.update(visualTime);
+    const { cycle } = this.storm;
     this.shower.update(
       visualTime,
       this.camera.position,
       this.viewMix,
       this.paused,
       this.night,
-      (1 - this.storm.cover) * (1 + 0.4 * this.storm.afterglow),
+      (1 - cycle.cover) * (1 + 0.4 * cycle.afterglow),
     );
     if (
       this.frames % (this.low || this.quality === "low" ? 3 : 2) === 0 ||
       this.paused ||
       this.refreshReflection
     ) {
-      // Rain is drawn around the camera, not around its reflection.
-      const raining = this.rain.mesh.visible;
-      this.rain.mesh.visible = false;
-      this.lightning.reflected.visible = this.lightning.mesh.visible;
-      this.world.reflect(this.renderer, this.camera);
-      this.lightning.reflected.visible = false;
-      this.rain.mesh.visible = raining;
+      this.storm.reflect(() => this.world.reflect(this.renderer, this.camera));
       this.refreshReflection = false;
     }
-    this.pipeline.draw(this.scene, this.lightning, {
+    this.pipeline.draw(this.scene, this.storm.lightning, {
       time: visualTime,
       night: this.night,
       sunVisibility,
@@ -1130,7 +1014,7 @@ export class Simulation {
       jet: this.flight.jet,
       flowers: this.bloomCount,
       challenge: this.rainRun.active,
-      rain: this.storm.rain,
+      rain: this.storm.cycle.rain,
       exposure: this.flight.exposure,
       water: this.flight.onWater,
       throttle: this.flight.power,
@@ -1185,12 +1069,12 @@ export class Simulation {
       skyReady: Boolean(this.panorama),
       night: this.night,
       storm: {
-        phase: this.storm.phase,
-        cover: this.storm.cover,
-        rain: this.storm.rain,
-        discharge: this.storm.discharge,
-        strikes: this.strikes,
-        streams: this.cascades.streams,
+        phase: this.storm.cycle.phase,
+        cover: this.storm.cycle.cover,
+        rain: this.storm.cycle.rain,
+        discharge: this.storm.cycle.discharge,
+        strikes: this.storm.strikes,
+        streams: this.storm.streams,
       },
       paused: this.paused,
       aircraftId: this.aircraftId,

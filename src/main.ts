@@ -175,10 +175,10 @@ function updateUI(refreshInstruments = true) {
   const paused = !!sim?.paused,
     releasing = !!sim?.releaseRequested;
   $("night-flight").setAttribute("aria-pressed", String(!!sim?.night));
-  $("storm").setAttribute("aria-pressed", String(!!sim?.storm.active));
+  $("storm").setAttribute("aria-pressed", String(!!sim?.storm.cycle.active));
   setText(
     $("storm").querySelector("span")!,
-    sim?.storm.active ? "Clear the sky" : "Call the rain",
+    sim?.storm.cycle.active ? "Clear the sky" : "Call the rain",
   );
   if (!paused) announceStorm();
   $("pause").setAttribute("aria-pressed", String(paused));
@@ -514,7 +514,7 @@ let announcedStorm: StormPhase = "clear";
 /** The storm the page opens under passes without comment. */
 let stormCalled = false;
 function announceStorm() {
-  const phase = sim?.storm.phase ?? "clear";
+  const phase = sim?.storm.cycle.phase ?? "clear";
   if (phase === announcedStorm) return;
   announcedStorm = phase;
   const message = stormToasts[phase];
@@ -522,10 +522,10 @@ function announceStorm() {
 }
 function toggleStorm() {
   if (!sim) return;
-  const coming = sim.toggleStorm();
+  const coming = sim.storm.toggle();
   stormCalled = true;
   if (sim.paused) {
-    announcedStorm = sim.storm.phase;
+    announcedStorm = sim.storm.cycle.phase;
     toast(
       coming
         ? "Resume the simulation to bring in the rain."
@@ -759,7 +759,7 @@ requestAnimationFrame(() =>
       showAircraft(sim.aircraftId);
       sim.onUpdate = () => updateUI(false);
       sim.onInstruments = updateInstruments;
-      sim.onThunder = (distance, pan, strength) =>
+      sim.storm.onThunder = (distance, pan, strength) =>
         sound.thunder(distance, pan, strength);
       setFlightAvailable(true);
       if (dialogSession || (reduced.matches && !sim.paused))
