@@ -1,12 +1,14 @@
 import * as T from "three";
 import { inletMoon, inletSun } from "./atmosphere";
 import { skyVertex, skyFragment } from "./shaders";
+import { stormUniforms } from "./storm-sky";
 
-export function createInletSky() {
+export function createInletSky(storm = stormUniforms()) {
   const skyMat = new T.ShaderMaterial({
     vertexShader: skyVertex,
     fragmentShader: skyFragment,
     uniforms: {
+      ...storm,
       uTime: { value: 0 },
       uSun: { value: inletSun },
       uMoon: { value: inletMoon },

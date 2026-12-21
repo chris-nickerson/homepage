@@ -2,8 +2,11 @@ import * as T from "three";
 import { inletRoute } from "./migration";
 import { seededRandom, smoothstep } from "./terrain";
 import type { ValleyWind } from "./valley-wind";
+import type { LiveWater } from "./live-water";
 
 type Section = [number, number, number, number];
+/** Seconds from one breach to the next. */
+const INTERVAL = 47;
 const skin = 0x182933;
 const ivory = 0xe5e4d9;
 
@@ -229,12 +232,20 @@ export class Whale {
     this.root.add(this.body, this.spray);
   }
 
+  /** Pushes the water aside as the whale leaves it and again as it falls back. */
+  press(time: number, water: LiveWater) {
+    if (!this.root.visible) return;
+    const t = (time % INTERVAL) - 4.8;
+    const { x, z } = this.root.position;
+    if (t > -1.7 && t < -1) water.press(x + 12, z, 5, 22, 2.5);
+    if (t > 1.1 && t < 1.8) water.press(x - 13, z, 9, -30, 4);
+  }
+
   update(time: number, aircraft: T.Vector3) {
-    const interval = 47;
-    const t = (time % interval) - 4.8;
+    const t = (time % INTERVAL) - 4.8;
     this.root.visible = t >= -2.5 && t <= 7.5;
     if (!this.root.visible) return;
-    const angle = Math.floor(time / interval) * 2.4;
+    const angle = Math.floor(time / INTERVAL) * 2.4;
     const position = this.root.position.copy(this.pool);
     position.x += 55 * Math.sin(angle);
     position.z += 40 * (1 - Math.cos(angle));

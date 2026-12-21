@@ -76,6 +76,8 @@ export class Flight {
   surfaceHeight?: (x: number, z: number) => number;
   exposure = 0.2;
   risingAir = 0;
+  /** Storm wind, from none to a full gale. */
+  storm = 0;
   private inletStart?: number;
   private inletAltitude = 108;
   get inletTime() {
@@ -161,11 +163,23 @@ export class Flight {
     const gust =
       Math.sin(phase + this.elapsed * 0.63) * 0.32 +
       Math.sin(phase * 2.6 - this.elapsed * 1.13) * 0.14;
-    const speed = (this.valley.speed + gust) * (0.25 + this.exposure * 0.75);
+    const speed =
+      (this.valley.speed + gust) *
+      (0.25 + this.exposure * 0.75) *
+      (1 + this.storm * 1.5);
+    // Rough air fades near the surface, so a landing in the rain stays fair.
+    const rough = this.storm * smoothstep(10, 70, y);
+    const t = this.elapsed;
+    const across =
+      rough * (1.5 * Math.sin(phase * 1.7 + t * 1.9) + Math.sin(t * 3.7));
+    const updraft =
+      rough *
+      (1.7 * Math.sin(phase * 1.3 + t * 1.31) +
+        1.1 * Math.sin(phase * 3.1 - t * 2.9));
     this.wind.set(
-      this.valley.east * speed,
-      this.risingAir,
-      this.valley.south * speed,
+      this.valley.east * speed - this.valley.south * across,
+      this.risingAir + updraft,
+      this.valley.south * speed + this.valley.east * across,
     );
   }
   step(dt: number, input: FlightInput) {
@@ -189,6 +203,11 @@ export class Flight {
         this.throttle = 0.65;
         ({ roll, pitch } = this.guidance());
       }
+      roll +=
+        this.storm *
+        smoothstep(10, 70, altitude) *
+        (0.09 * Math.sin(this.elapsed * 2.3) +
+          0.06 * Math.sin(this.elapsed * 5.1 + 1));
       this.stepAir(dt, roll, pitch);
       this.resolveContact(altitude);
     }

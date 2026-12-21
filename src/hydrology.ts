@@ -43,6 +43,13 @@ export class Watershed {
     this.surface[index] += amount;
     this.dirty = true;
   }
+  /** Rain on ground the pilot has already watered. Dry hillsides shed a storm, so the map still shows
+   * where the aircraft has been, and rain never counts as water it released. */
+  rain(depth: number) {
+    for (let i = 0; i < this.moisture.length; i++)
+      if (this.moisture[i] > 0.05 && this.moisture[i] < 10)
+        this.surface[i] += depth;
+  }
   step(dt: number) {
     this.delta.fill(0);
     const neighbors: number[] = [];

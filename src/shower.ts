@@ -39,6 +39,8 @@ export class Shower {
   readonly mesh: T.Mesh;
   ready = false;
   private shownAt?: number;
+  /** How far the bow has faded in, whatever brightness the weather gives it. */
+  private presence = 0;
   private readonly down: T.Vector2;
   /** `onReady` runs once the table arrives, so a still frame can be redrawn with it. */
   constructor(
@@ -119,13 +121,16 @@ void main(){
     survey: number,
     still: boolean,
     night: boolean,
+    weather = 1,
   ) {
     if (this.ready) this.shownAt = still ? -Infinity : (this.shownAt ?? time);
     const shown =
       this.shownAt === undefined
         ? 0
         : T.MathUtils.smoothstep(time - this.shownAt, 0, FADE_SECONDS);
-    const strength = night ? 0 : shown * (1 - survey);
+    const presence = night ? 0 : shown * (1 - survey);
+    this.presence = presence < 0.002 || weather < 0.002 ? 0 : presence;
+    const strength = presence * weather;
     // The survey's easing only approaches its end, so a faded shower snaps to off and skips its passes.
     this.uniforms.uRainbowStrength.value = strength < 0.002 ? 0 : strength;
     this.mesh.visible = this.uniforms.uRainbowStrength.value > 0;
@@ -147,7 +152,7 @@ void main(){
     };
     return {
       ready: this.ready,
-      strength: this.uniforms.uRainbowStrength.value,
+      strength: this.presence,
       probes: [-50, 50].map((clock) => ({
         red: probe(42.1, clock),
         violet: probe(40.7, clock),
