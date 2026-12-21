@@ -70,8 +70,7 @@ body:has(.fallback-mode) button:disabled {
   cursor: default;
 }
 button:focus-visible,
-a:focus-visible,
-select:focus-visible {
+a:focus-visible {
   outline: 2px solid var(--flight-accent);
   outline-offset: 7px;
 }
@@ -486,7 +485,6 @@ button svg,
   border: 1px solid #fff7e59c;
   background: #10272f9c;
   backdrop-filter: blur(6px);
-  transition: background 200ms;
 }
 .flight-invitation:enabled:is(:hover, :focus-visible) {
   background: #132a32cc;
@@ -631,7 +629,6 @@ button svg,
   border-radius: 999px;
   background: rgba(12, 31, 38, 0.42);
   padding: 0 12px;
-  white-space: nowrap;
 }
 #night-flight[aria-pressed="true"] {
   border-color: currentColor;
@@ -1535,18 +1532,6 @@ html:not(.profile-ready) .introduction {
     bottom: 78px;
     max-width: calc(100% - 46px);
   }
-  .watershed-panel h2 {
-    font-size: 27px;
-  }
-  .watershed-panel > p {
-    font-size: 12px;
-  }
-  .map-metrics {
-    margin: 16px 0;
-  }
-  .map-metrics strong {
-    font-size: 29px;
-  }
   .sheet-inner {
     padding: 24px 26px 35px;
   }
@@ -1639,10 +1624,6 @@ html:not(.profile-ready) .introduction {
 @media (max-width: 560px) {
   #fullscreen {
     display: none;
-  }
-  .growth-button {
-    margin: 14px 0;
-    padding: 10px 13px;
   }
 }
 #travel-veil {
@@ -1942,35 +1923,10 @@ html:not(.profile-ready) .introduction {
     max-width: clamp(220px, 34vw, 280px);
     margin-bottom: 13px;
   }
-  .place-panel > p:first-child {
-    margin-bottom: 9px;
-  }
   .watershed-panel {
     bottom: 74px;
     left: 25px;
     max-width: 540px;
-    padding: 14px 20px;
-  }
-  .watershed-panel h2 {
-    font-size: 25px;
-    margin-bottom: 8px;
-  }
-  .watershed-panel > p:not(.map-legend) {
-    display: none;
-  }
-  .map-metrics {
-    margin: 10px 0;
-    display: inline-flex;
-  }
-  .map-metrics strong {
-    font-size: 23px;
-  }
-  .growth-button {
-    display: inline-flex;
-    margin: 10px 0 10px 20px;
-  }
-  .map-legend {
-    margin: 5px 0;
   }
   .touch-controls {
     bottom: 75px;
@@ -2045,7 +2001,6 @@ html:not(.profile-ready) .introduction {
     margin: 0;
   }
   .watershed-panel #persistence-note {
-    display: block;
     flex: 1;
   }
 }
@@ -2509,7 +2464,6 @@ html:not(.profile-ready) .introduction {
   }
   .pilot-power {
     bottom: 250px;
-    right: 27px;
     width: 110px;
     background: rgba(16, 39, 36, 0.4);
     border-radius: 3px;
@@ -2798,7 +2752,6 @@ html:not(.profile-ready) .introduction {
   top: 14px;
   right: 14px;
   width: 44px;
-  justify-content: center;
   padding: 0;
   background: var(--field-paper);
 }
@@ -3364,9 +3317,6 @@ html:not(.profile-ready) .introduction {
   }
   .on-water .landing-panel #landing-guidance {
     margin-bottom: 3px;
-  }
-  .on-water .landing-panel > div {
-    gap: 8px;
   }
   .on-water .landing-panel .primary {
     min-height: 36px;
