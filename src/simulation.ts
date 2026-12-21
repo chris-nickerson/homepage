@@ -9,7 +9,7 @@ import { flightSeed } from "./valley-wind";
 import * as T from "three";
 import { FlightPresentation } from "./flight-presentation";
 import { RenderMetrics } from "./render-metrics";
-import { RenderPipeline } from "./render-pipeline";
+import { compositeFragment, screenVertex } from "./composite";
 import { Shower } from "./shower";
 import { Flight, type FlightInput } from "./flight";
 import { SAVE_KEY, Watershed } from "./hydrology";
@@ -155,14 +155,26 @@ export class Simulation {
   private marker!: T.Mesh;
   private viewMix = 0;
   private basePixelRatio = 1;
+  private opaqueTarget = new T.WebGLRenderTarget(1, 1, {
+    type: T.HalfFloatType,
+    depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
+  });
+  private cloudTarget = new T.WebGLRenderTarget(1, 1, {
+    type: T.HalfFloatType,
+    depthBuffer: false,
+  });
   private readonly landingLight = new T.SpotLight(0xffdba2, 0, 360, 0.22, 0.78);
   private environments = new Map<boolean, T.WebGLRenderTarget>();
   private panorama?: T.Texture;
-  private pipeline!: RenderPipeline;
+  private screenMaterial!: T.ShaderMaterial;
+  private clearColor = new T.Color();
   // Three's setSize leaves a depth texture at its old size. If the water samples the reflection's
   // depth before the reflection is drawn again, three uploads it at that size, and the reflection's
   // framebuffer is then incomplete. Drawing the reflection first sizes it from the target.
   private refreshReflection = false;
+  private readonly cloudScene = new T.Scene();
+  private screenScene = new T.Scene();
+  private screenCamera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   static async create(
     host: HTMLElement,
     reduced: boolean,
@@ -196,17 +208,52 @@ export class Simulation {
       const gl = this.renderer.getContext() as WebGL2RenderingContext;
       this.renderMetrics = new RenderMetrics(gl);
       this.loadPanorama();
-      this.pipeline = new RenderPipeline(
-        this.renderer,
-        this.camera,
-        this.weatherUniforms,
-        this.low,
-      );
+      // Half-float sample counts can differ from the default framebuffer's capabilities.
+      const samples = Array.from(
+        gl.getInternalformatParameter(
+          gl.RENDERBUFFER,
+          gl.RGBA16F,
+          gl.SAMPLES,
+        ) as Int32Array,
+      )
+        .filter((n) => n > 0 && n <= 4)
+        .sort((a, b) => a - b);
+      this.opaqueTarget.samples = (this.low ? samples[0] : samples.at(-1)) ?? 0;
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = T.PCFSoftShadowMap;
       this.renderer.shadowMap.autoUpdate = false;
+      this.renderer.outputColorSpace = T.SRGBColorSpace;
+      this.renderer.toneMapping = T.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 0.94;
       this.basePixelRatio = Math.min(devicePixelRatio, this.low ? 1.35 : 1.6);
       this.renderer.setPixelRatio(this.basePixelRatio);
+      const screenUniforms = {
+        uImage: { value: this.opaqueTarget.texture },
+        uClouds: { value: this.cloudTarget.texture },
+        uDepth: { value: this.opaqueTarget.depthTexture },
+        uCloudSize: { value: new T.Vector2() },
+        uNearFar: { value: new T.Vector2(this.camera.near, this.camera.far) },
+        uProjectionInverse: { value: this.camera.projectionMatrixInverse },
+        uCameraWorld: { value: this.camera.matrixWorld },
+        uCamera: { value: this.camera.position },
+        uSun: { value: inletSun },
+        uSunVisibility: { value: 1 },
+        uNight: { value: 0 },
+        uTime: { value: 0 },
+        uBolt: { value: null as T.Texture | null },
+        uBoltSize: { value: new T.Vector2() },
+        ...this.weatherUniforms,
+      };
+      const screenMaterial = (this.screenMaterial = new T.ShaderMaterial({
+        uniforms: screenUniforms,
+        vertexShader: screenVertex,
+        fragmentShader: compositeFragment,
+        depthTest: false,
+        depthWrite: false,
+      }));
+      this.screenScene.add(
+        new T.Mesh(new T.PlaneGeometry(2, 2), screenMaterial),
+      );
       this.renderer.domElement.setAttribute("aria-hidden", "true");
       this.storage.refresh(this.watershed);
       await this.yieldUnlessStopped();
@@ -228,7 +275,7 @@ export class Simulation {
       this.shower = new Shower(
         inletSun,
         this.world.sunlight.color,
-        this.pipeline.view,
+        screenUniforms,
         () => {
           if (this.paused && this.ready) this.render();
         },
@@ -251,16 +298,15 @@ export class Simulation {
       this.landmarks = createPlaces(this.scene);
       this.rivers = createRivers(this.scene);
       this.weather = createWeather(
-        this.pipeline.clouds,
+        this.cloudScene,
         this.low,
-        this.pipeline.view,
         this.weatherUniforms,
       );
-      const pause = (delay?: number) => this.yieldUnlessStopped(delay);
+      const pause = () => this.yieldUnlessStopped();
       this.stormSky = await createStormSky(
-        this.pipeline.clouds,
+        this.cloudScene,
         this.low,
-        this.pipeline.view,
+        screenUniforms,
         this.weatherUniforms,
         pause,
       );
@@ -272,12 +318,13 @@ export class Simulation {
       );
       this.lightning = new Lightning(
         this.scene,
-        this.pipeline.view.uDepth.value,
+        this.opaqueTarget.depthTexture,
         this.seed,
         terrainHeight,
       );
+      screenUniforms.uBolt.value = this.lightning.target.texture;
       this.rain = new Rain(this.scene, this.low, this.weatherUniforms);
-      this.pipeline.clouds.add(this.shower.mesh);
+      this.cloudScene.add(this.shower.mesh);
       this.runoff = new Runoff(this.scene);
       this.groves = createGroves(this.scene, this.rainRun);
       this.surfaceSpray = new SurfaceSpray(this.scene);
@@ -317,11 +364,7 @@ export class Simulation {
       this.resize();
       this.storm.arriveAtTheEnd(this.paused);
       this.resetPresentation();
-      await this.pipeline.compile(
-        this.scene,
-        this.world.liveWater.program,
-        pause,
-      );
+      await this.compilePrograms();
       this.resize();
       this.updateCamera(1, true);
       this.storage.refresh(this.watershed);
@@ -394,6 +437,48 @@ export class Simulation {
       : new Promise((resolve) => setTimeout(resolve, delay)));
     this.lifetime.signal.throwIfAborted();
   }
+  /** Compiles the programs the first frames use without blocking the page, on drivers with
+   * parallel compilation. Three keys a program on its render target (offscreen targets skip tone
+   * mapping) and on whether shadows are on, which `render` turns off at altitude, so each scene is
+   * compiled into the target it draws into, the inlet with shadows both off and on. The wait
+   * polls here rather than in `compileAsync`, whose timer outlives a lost context and the
+   * renderer disposed with it. */
+  private async compilePrograms() {
+    const { renderer } = this;
+    type Program = { isReady(): boolean };
+    const programs = new Set<Program>();
+    const compile = async (scene: T.Scene, camera: T.Camera) => {
+      for (const material of renderer.compile(scene, camera)) {
+        const { currentProgram } = renderer.properties.get(material) as {
+          currentProgram: Program;
+        };
+        programs.add(currentProgram);
+      }
+      await this.yieldUnlessStopped();
+    };
+    renderer.setRenderTarget(this.opaqueTarget);
+    for (const shadows of [false, true]) {
+      renderer.shadowMap.enabled = shadows;
+      await compile(this.scene, this.camera);
+    }
+    renderer.setRenderTarget(this.cloudTarget);
+    this.camera.layers.set(1);
+    await compile(this.cloudScene, this.camera);
+    this.camera.layers.set(0);
+    const { program } = this.world.liveWater;
+    renderer.setRenderTarget(program.target);
+    await compile(program.scene, program.camera);
+    renderer.setRenderTarget(null);
+    await compile(this.screenScene, this.screenCamera);
+    // A lost context calls every program ready before it announces itself, so wait for the event,
+    // which ends startup here instead of after the flight is shown.
+    const gl = renderer.getContext();
+    do {
+      await this.yieldUnlessStopped(10);
+      for (const program of programs)
+        if (program.isReady()) programs.delete(program);
+    } while (programs.size || gl.isContextLost());
+  }
   selectAircraft(id: AircraftId) {
     if (id === this.aircraftId) return;
     this.stopRelease();
@@ -453,10 +538,19 @@ export class Simulation {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
     this.renderer.getDrawingBufferSize(size);
-    this.pipeline.resize(size.x, size.y, this.low || this.quality === "low");
+    this.opaqueTarget.setSize(size.x, size.y);
     this.lightning.target.setSize(size.x, size.y);
     this.world.resizeReflection(size.x, size.y);
     this.refreshReflection = true;
+    const scale = this.low || this.quality === "low" ? 0.5 : 0.6;
+    this.cloudTarget.setSize(
+      Math.ceil(size.x * scale),
+      Math.ceil(size.y * scale),
+    );
+    this.screenMaterial.uniforms.uCloudSize.value.set(
+      this.cloudTarget.width,
+      this.cloudTarget.height,
+    );
     if (this.paused && this.ready) {
       if (sizeChanged) {
         this.viewMix = Number(this.map);
@@ -978,9 +1072,10 @@ export class Simulation {
         );
     }
     this.groves.update(this.elapsed, this.flight.jet);
-    const sunVisibility = this.night
-      ? 0
-      : this.world.sunVisibility(this.camera.position) *
+    this.screenMaterial.uniforms.uTime.value = visualTime;
+    if (!this.night)
+      this.screenMaterial.uniforms.uSunVisibility.value =
+        this.world.sunVisibility(this.camera.position) *
         (1 -
           T.MathUtils.smoothstep(this.storm.cover, 0.35, 0.95) *
             this.weatherUniforms.uBelow.value);
@@ -1020,11 +1115,31 @@ export class Simulation {
       this.rain.mesh.visible = raining;
       this.refreshReflection = false;
     }
-    this.pipeline.draw(this.scene, this.lightning, {
-      time: visualTime,
-      night: this.night,
-      sunVisibility,
-    });
+    this.renderer.setRenderTarget(this.opaqueTarget);
+    this.renderer.render(this.scene, this.camera);
+    this.weather.prepare(
+      this.opaqueTarget.depthTexture!,
+      this.camera,
+      this.cloudTarget.width,
+      this.cloudTarget.height,
+    );
+    // Transparent cloud and shower radiance is accumulated at its own resolution, then
+    // reconstructed against the full-resolution scene depth in the composite.
+    const alpha = this.renderer.getClearAlpha();
+    this.renderer.getClearColor(this.clearColor);
+    this.renderer.setClearColor(0x000000, 0);
+    this.lightning.draw(this.renderer, this.camera);
+    (this.screenMaterial.uniforms.uBoltSize.value as T.Vector2).set(
+      this.lightning.mesh.visible ? this.lightning.target.width : 0,
+      this.lightning.target.height,
+    );
+    this.renderer.setRenderTarget(this.cloudTarget);
+    this.camera.layers.set(1);
+    this.renderer.render(this.cloudScene, this.camera);
+    this.camera.layers.set(0);
+    this.renderer.setClearColor(this.clearColor, alpha);
+    this.renderer.setRenderTarget(null);
+    this.renderer.render(this.screenScene, this.screenCamera);
     this.renderMetrics.end();
   }
   private animate = (now: number) => {
@@ -1171,6 +1286,7 @@ export class Simulation {
     this.night = value;
     this.refreshReflection = true;
     this.updateAircraft(0);
+    this.screenMaterial.uniforms.uNight.value = Number(value);
     this.world.setNight(value);
     this.flowers?.update(0, this.flight.wind, Number(value));
     this.landmarks.setNight(value);

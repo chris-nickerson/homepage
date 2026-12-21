@@ -1,11 +1,6 @@
 import * as T from "three";
 import { RAINBOW_SAMPLES } from "./rainbow";
-import {
-  hazeGLSL,
-  screenVertex,
-  viewDepthGLSL,
-  type SceneUniforms,
-} from "./composite";
+import { hazeGLSL, screenVertex, viewDepthGLSL } from "./composite";
 import { noiseGLSL, showerGLSL } from "./shaders";
 
 /** The shower stands this far down-sun of the camera, so the bow is always on the far side of the inlet. */
@@ -13,6 +8,12 @@ const SHOWER_DISTANCE = 6000;
 const SHOWER_RADIUS = 4200;
 const CLOUD_BASE = 2600;
 const FADE_SECONDS = 4;
+
+/** The composite's uniforms that describe the scene camera and its depth. */
+type SceneUniforms = Record<
+  "uDepth" | "uNearFar" | "uProjectionInverse" | "uCameraWorld" | "uCamera",
+  T.IUniform
+>;
 
 /** Draws the shower and bow into the low-resolution cloud layer and feeds the water its reflection:
  * the radiance table, the antisolar direction and the shower that catches the light. */

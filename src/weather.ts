@@ -2,14 +2,12 @@ import * as T from "three";
 import { inletSun } from "./atmosphere";
 import { seededRandom, clamp, terrainHeight, hash } from "./terrain";
 import { Watershed, GRID } from "./hydrology";
-import type { SceneUniforms } from "./composite";
 import type { StormUniforms } from "./storm-sky";
 
 /** Raymarched cloud volumes, self-shadowed toward the sun, with density from a generated 3D noise texture. */
 export function createWeather(
   scene: T.Scene,
   low: boolean,
-  view: SceneUniforms,
   storm: StormUniforms,
 ) {
   const random = seededRandom(442);
@@ -77,10 +75,10 @@ export function createWeather(
         uNoise: { value: noise },
         uInverse: { value: new T.Matrix4() },
         uTime: { value: 0 },
-        uDepth: view.uDepth,
-        uResolution: view.uCloudSize,
-        uProjectionInverse: view.uProjectionInverse,
-        uCameraWorld: view.uCameraWorld,
+        uDepth: { value: null },
+        uResolution: { value: new T.Vector2() },
+        uProjectionInverse: { value: new T.Matrix4() },
+        uCameraWorld: { value: new T.Matrix4() },
       },
       defines: { STEPS: low ? 28 : 48 },
       side: T.BackSide,
@@ -105,7 +103,21 @@ export function createWeather(
       (c.material as T.ShaderMaterial).uniforms.uTime.value = time + i * 100;
     });
   }
-  return { update };
+  function prepare(
+    depth: T.DepthTexture,
+    camera: T.PerspectiveCamera,
+    width: number,
+    height: number,
+  ) {
+    for (const c of clouds) {
+      const u = (c.material as T.ShaderMaterial).uniforms;
+      u.uDepth.value = depth;
+      u.uResolution.value.set(width, height);
+      u.uProjectionInverse.value.copy(camera.projectionMatrixInverse);
+      u.uCameraWorld.value.copy(camera.matrixWorld);
+    }
+  }
+  return { update, prepare };
 }
 
 /** Visible runoff is derived from the same reservoir and height grid as infiltration. */
