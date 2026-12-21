@@ -3,33 +3,29 @@ import { startProbe } from "./support";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-/** Defines `step(hz)` on the page: one display frame of the probe at that rate, on a clock the test owns. */
-function installClock(page: Page) {
-  return page.evaluate(() => {
-    const sim = (window as unknown as { probe: any }).probe;
+/** Starts a probe with `step(hz)`: one display frame at that rate, on a clock the test owns. */
+async function startStepper(page: Page) {
+  const probe = await startProbe(page);
+  return probe.evaluateHandle((sim) => {
     sim.setPaused(false);
     let clock = 1000;
-    sim.last = clock;
-    Object.assign(window, {
+    sim["last"] = clock;
+    return {
+      sim,
       step(hz: number) {
         clock += 1000 / hz;
-        sim.animate(clock);
-        cancelAnimationFrame(sim.frame);
+        sim["animate"](clock);
+        cancelAnimationFrame(sim["frame"]);
       },
-    });
+    };
   });
 }
 
 test("the aircraft moves on every displayed frame at 60, 120 and 144 Hz", async ({
   page,
 }) => {
-  await startProbe(page);
-  await installClock(page);
-  const stationary = await page.evaluate(() => {
-    const { probe: sim, step } = window as unknown as {
-      probe: any;
-      step: (hz: number) => void;
-    };
+  const stepper = await startStepper(page);
+  const stationary = await stepper.evaluate(({ sim, step }) => {
     const frames: Record<number, number> = {};
     for (const hz of [60, 120, 144]) {
       // Settle on the new rate first; the measurement is of steady flight.
@@ -56,14 +52,9 @@ test("the aircraft moves on every displayed frame at 60, 120 and 144 Hz", async 
 test("instruments keep time and engine pitch follows the pass through camera cuts", async ({
   page,
 }) => {
-  await startProbe(page);
-  await installClock(page);
-  const result = await page.evaluate(() => {
-    const { probe: sim, step } = window as unknown as {
-      probe: any;
-      step: (hz: number) => void;
-    };
-    sim.render = () => {};
+  const stepper = await startStepper(page);
+  const result = await stepper.evaluate(({ sim, step }) => {
+    sim["render"] = () => {};
     sim.setPilot(true);
     let ticks = 0;
     sim.onInstruments = () => ticks++;
@@ -95,13 +86,8 @@ test("instruments keep time and engine pitch follows the pass through camera cut
 test("a cut draws the aircraft at its new place on the first frame", async ({
   page,
 }) => {
-  await startProbe(page);
-  await installClock(page);
-  const cuts = await page.evaluate(() => {
-    const { probe: sim, step } = window as unknown as {
-      probe: any;
-      step: (hz: number) => void;
-    };
+  const stepper = await startStepper(page);
+  const cuts = await stepper.evaluate(({ sim, step }) => {
     const gap = () =>
       sim.aircraft.root.position.distanceTo(sim.flight.position);
     sim.startRainRun(0, true);
@@ -112,7 +98,7 @@ test("a cut draws the aircraft at its new place on the first frame", async ({
     const boundary = {
       assisted: sim.flight.assisted,
       rainRun: sim.rainRun.active,
-      accumulator: sim.accumulator,
+      accumulator: sim["accumulator"],
       gap: gap(),
     };
     sim.visit("dock");
@@ -122,8 +108,8 @@ test("a cut draws the aircraft at its new place on the first frame", async ({
 
     sim.setPaused(true);
     const before = sim.aircraft.root.position.toArray();
-    sim.look.drag(0.7, 0.2, 1);
-    sim.updateCamera(0, true);
+    sim["look"].drag(0.7, 0.2, 1);
+    sim["updateCamera"](0, true);
     const orbited = sim.aircraft.root.position.toArray();
     sim.setMap(true);
     const mapped = sim.aircraft.root.position.toArray();
@@ -146,13 +132,8 @@ test("a cut draws the aircraft at its new place on the first frame", async ({
 test("resolution changes preserve the paused lens and draw the first resized frame", async ({
   page,
 }) => {
-  await startProbe(page);
-  await installClock(page);
-  const result = await page.evaluate(() => {
-    const { probe: sim, step } = window as unknown as {
-      probe: any;
-      step: (hz: number) => void;
-    };
+  const stepper = await startStepper(page);
+  const result = await stepper.evaluate(({ sim, step }) => {
     sim.setPilot(true);
     sim.toggleFlyby();
     sim.setPaused(true);
@@ -162,9 +143,9 @@ test("resolution changes preserve the paused lens and draw the first resized fra
     sim.setQuality("auto");
     sim.setPaused(false);
     const initial = sim.renderer.getPixelRatio();
-    sim.adaptiveQuality.nextRatio = () => initial * 0.8;
+    sim["adaptiveQuality"].nextRatio = () => initial * 0.8;
     step(60);
-    const gl: WebGL2RenderingContext = sim.renderer.getContext();
+    const gl = sim.renderer.getContext();
     const pixel = new Uint8Array(4);
     gl.readPixels(100, 100, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
     return {
@@ -183,14 +164,9 @@ test("resolution changes preserve the paused lens and draw the first resized fra
 test("GPU timings lower the pixel ratio and let it recover", async ({
   page,
 }) => {
-  await startProbe(page);
-  await installClock(page);
-  const gpu = await page.evaluate(async () => {
-    const { probe: sim, step } = window as unknown as {
-      probe: any;
-      step: (hz: number) => void;
-    };
-    const gl: WebGL2RenderingContext = sim.renderer.getContext();
+  const stepper = await startStepper(page);
+  const gpu = await stepper.evaluate(async ({ sim, step }) => {
+    const gl = sim.renderer.getContext();
     const info = gl.getExtension("WEBGL_debug_renderer_info");
     // Query results only become available between tasks, so let the page breathe between frames.
     for (let i = 0; i < 30; i++) {
@@ -214,13 +190,9 @@ test("GPU timings lower the pixel ratio and let it recover", async ({
     gpu.timerQueries,
   );
 
-  const ratios = await page.evaluate(() => {
-    const { probe: sim, step } = window as unknown as {
-      probe: any;
-      step: (hz: number) => void;
-    };
+  const ratios = await stepper.evaluate(({ sim, step }) => {
     // Frames cost nothing here; the injected timings decide.
-    sim.render = () => {};
+    sim["render"] = () => {};
     const base = sim.renderer.getPixelRatio();
     const run = (seconds: number) => {
       for (let i = 0; i < seconds * 60; i++) step(60);
