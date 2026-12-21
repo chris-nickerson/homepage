@@ -145,7 +145,7 @@ test("resolution changes preserve the paused lens and draw the first resized fra
     const initial = sim.renderer.getPixelRatio();
     sim["adaptiveQuality"].nextRatio = () => initial * 0.8;
     step(60);
-    const gl = sim.renderer.getContext() as WebGL2RenderingContext;
+    const gl = sim.renderer.getContext();
     const pixel = new Uint8Array(4);
     gl.readPixels(100, 100, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
     return {
@@ -166,7 +166,7 @@ test("GPU timings lower the pixel ratio and let it recover", async ({
 }) => {
   const stepper = await startStepper(page);
   const gpu = await stepper.evaluate(async ({ sim, step }) => {
-    const gl = sim.renderer.getContext() as WebGL2RenderingContext;
+    const gl = sim.renderer.getContext();
     const info = gl.getExtension("WEBGL_debug_renderer_info");
     // Query results only become available between tasks, so let the page breathe between frames.
     for (let i = 0; i < 30; i++) {

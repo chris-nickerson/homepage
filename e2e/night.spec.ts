@@ -116,7 +116,7 @@ test.describe("night lighting", () => {
     const probe = await startProbe(page);
     const lit = await probe.evaluate((sim) => {
       sim.setNight(true);
-      const gl = sim.renderer.getContext() as WebGL2RenderingContext;
+      const gl = sim.renderer.getContext();
       function pixels(x: number, y: number, width: number, height: number) {
         sim["render"]();
         const rgba = new Uint8Array(width * height * 4);
