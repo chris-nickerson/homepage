@@ -629,22 +629,10 @@ function toggleStorm() {
   }
   updateUI();
 }
-$("storm").addEventListener("click", (event) => {
-  toggleStorm();
-  if (
-    event.detail > 0 &&
-    sim &&
-    !sim.flight.assisted &&
-    !sim.map &&
-    !sim.arrival
-  )
-    $("scene").focus({ preventScroll: true });
-});
-$("night-flight").addEventListener("click", (event) => {
+$("storm").addEventListener("click", toggleStorm);
+$("night-flight").addEventListener("click", () => {
   if (!sim) return;
   sim.setNight(!sim.night);
-  if (event.detail > 0 && !sim.flight.assisted && !sim.map && !sim.arrival)
-    $("scene").focus({ preventScroll: true });
   updateUI();
 });
 $("pause").addEventListener("click", togglePause);
@@ -760,6 +748,22 @@ document
   .forEach((b) =>
     b.addEventListener("click", () => readStory(b.dataset.story as PlaceId)),
   );
+// The flight keys need the scene focused, so a click or tap on a control hands focus back. Doing it
+// before the control acts means a sheet it opens returns focus to the scene too. A key press has no
+// `detail`, and keeps its place among the controls.
+experience.addEventListener(
+  "click",
+  (event) => {
+    if (
+      event.detail &&
+      sim &&
+      !sim.arrival &&
+      (event.target as Element).closest("button")
+    )
+      $("scene").focus({ preventScroll: true });
+  },
+  { capture: true },
+);
 const { releaseControls, releaseHeldControls } = bindFlightControls({
   simulation: () => sim,
   dialogOpen: () => !!dialogSession,
