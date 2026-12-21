@@ -1,0 +1,72 @@
+import { expect, test, type Page } from "@playwright/test";
+import { collectErrors, ready, stats } from "./support";
+
+async function expectSteering(page: Page, key: string, after: string) {
+  await expect(page.locator("#scene"), after).toBeFocused();
+  const { bank } = await stats(page);
+  // A right bank is negative.
+  const side = key === "d" ? -1 : 1;
+  await page.keyboard.down(key);
+  await expect
+    .poll(async () => ((await stats(page)).bank - bank) * side, {
+      message: `${key} banks the aircraft after ${after}`,
+    })
+    .toBeGreaterThan(0.05);
+  await page.keyboard.up(key);
+}
+
+test("the keys go on flying the aircraft after a control is clicked", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto("./?seed=42");
+  await ready(page);
+  await page.getByRole("button", { name: "Go flying", exact: true }).click();
+
+  let key = "d";
+  const steers = async (after: string) => {
+    await expectSteering(page, key, after);
+    key = key === "d" ? "a" : "d";
+  };
+  await page.locator("#sound").click();
+  await steers("turning the sound on");
+  await page.locator("#storm").click();
+  await steers("calling the rain");
+  await page.locator("#pause").click();
+  await page.locator("#pause").click();
+  await steers("pausing and resuming");
+  await page.locator("#view").click();
+  await page.locator("#view").click();
+  await steers("closing the map");
+  await page.locator("#postcard-camera").click();
+  await page.getByRole("button", { name: "Close postcard" }).click();
+  await steers("closing the postcard");
+  await page.locator("#postcard-camera").click();
+  await page.keyboard.press("Escape");
+  await steers("dismissing the postcard with Escape");
+  expect(errors).toEqual([]);
+});
+
+test("a control worked from the keyboard keeps its focus", async ({ page }) => {
+  await page.goto("./?seed=42");
+  await ready(page);
+  for (const id of ["#sound", "#storm", "#night-flight", "#pause"]) {
+    await page.locator(id).press("Enter");
+    await expect(page.locator(id)).toBeFocused();
+  }
+});
+
+test("an arrow key leaves an open map and the automatic flight alone", async ({
+  page,
+}) => {
+  await page.goto("./?seed=42");
+  await ready(page);
+  const view = page.locator("#view");
+  await view.click();
+  await page.keyboard.press("ArrowUp");
+  await expect(view).toHaveAttribute("aria-pressed", "true");
+  expect((await stats(page)).assisted).toBe(true);
+  await view.click();
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(async () => (await stats(page)).assisted).toBe(false);
+});

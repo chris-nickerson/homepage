@@ -135,7 +135,11 @@ export function bindFlightControls({
       updateRelease();
     }
     if (controlKeys.includes(k)) {
-      if (sim.flight.assisted) setPilot(true);
+      if (sim.flight.assisted) {
+        // Taking over closes the map, so a stray key there leaves the flight alone.
+        if (sim.map) return;
+        setPilot(true);
+      }
       keys.set(e.code || k, k);
       updateSteering();
     }
