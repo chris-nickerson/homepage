@@ -2,22 +2,22 @@ import * as T from "three";
 import { createCascades } from "../land/cascades";
 import { Lightning, type Strike } from "./lightning";
 import { Rain } from "./rain";
-import type { RenderPipeline } from "../view/render-pipeline";
 import { StormCycle } from "./storm-cycle";
 import { DECK_BASE, createStormSky } from "./storm-sky";
-import type { StormUniforms } from "../glsl";
+import type { SceneUniforms, StormUniforms } from "../glsl";
 import { terrainHeight } from "../inlet/terrain";
 import { seededRandom } from "../math";
-import type { createWorld } from "../world";
 
 type Inlet = {
   scene: T.Scene;
   camera: T.PerspectiveCamera;
-  world: Pick<
-    Awaited<ReturnType<typeof createWorld>>,
-    "surfaceHeight" | "setStorm"
-  >;
-  pipeline: Pick<RenderPipeline, "clouds" | "view">;
+  world: {
+    surfaceHeight(x: number, z: number): number;
+    /** Dims the direct and sky light under a deck covering `cover` of the sky. */
+    setStorm(cover: number): void;
+  };
+  /** The scene the cloud pass draws, and what its shaders read. */
+  pipeline: { clouds: T.Scene; view: SceneUniforms };
   uniforms: StormUniforms;
   seed: number;
   low: boolean;

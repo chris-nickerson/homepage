@@ -50,7 +50,7 @@ The browser tests render the inlet on the GPU, so they run locally rather than i
 - `src/startup.ts` picks the flight's seed and lets the page respond while the inlet is built.
 - `src/math.ts` and `src/glsl.ts` hold the arithmetic and shader code that several folders share.
 
-Each folder answers one question:
+Each folder answers one question. Imports between them never form a loop, and `tests/structure.test.ts` keeps it that way.
 
 | Folder      | What it decides                                                                                                     |
 | ----------- | ------------------------------------------------------------------------------------------------------------------- |
