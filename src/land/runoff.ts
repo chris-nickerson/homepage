@@ -1,5 +1,5 @@
 import * as T from "three";
-import { terrainHeight } from "../inlet/terrain";
+import { terrainHeight, WORLD_SIZE } from "../inlet/terrain";
 import { clamp, hash } from "../math";
 import { GRID, type Watershed } from "./hydrology";
 
@@ -39,9 +39,9 @@ export class Runoff {
   }
   private writeChannel(slot: number, i: number, low: number) {
     const node = (j: number) => ({
-      x: ((j % GRID) / (GRID - 1) - 0.5) * 15000 + (hash(j, 3) - 0.5) * 54,
+      x: ((j % GRID) / (GRID - 1) - 0.5) * WORLD_SIZE + (hash(j, 3) - 0.5) * 54,
       z:
-        (Math.floor(j / GRID) / (GRID - 1) - 0.5) * 15000 +
+        (Math.floor(j / GRID) / (GRID - 1) - 0.5) * WORLD_SIZE +
         (hash(j, 7) - 0.5) * 54,
     });
     const a = node(i),

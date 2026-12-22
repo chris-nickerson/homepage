@@ -164,10 +164,10 @@ export class InletStorm {
     u.uFlash.value = lightning.flash * seen;
     u.uFlashAt.value.copy(lightning.light);
     scene.environmentIntensity = 0.8 * (1 - 0.45 * cycle.cover);
+    this.sky.update(time, camera.position, survey);
     world.setStorm(u.uStorm.value * u.uBelow.value);
     // From above the deck, or over the map, only the glow inside the cloud shows.
-    if (u.uBelow.value < 0.5) lightning.mesh.visible = false;
-    this.sky.update(time, camera.position, survey);
+    lightning.mesh.visible = lightning.lit && u.uBelow.value >= 0.5;
     this.cascades.update(time, cycle.discharge, survey);
     const { width, height } = lightning.target;
     this.rain.update(time, camera, wind, width, height, night);

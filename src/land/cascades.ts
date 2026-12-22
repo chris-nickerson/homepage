@@ -90,7 +90,7 @@ export function drainage(heights: Float32Array, n: number): Drainage {
   return { heights, receiver, area };
 }
 
-/** Channel cells from each head down to the water, or to the stream it joins, biggest catchments first. */
+/** Channel cells from each head down to the water, or to the stream it joins, highest heads first. */
 export function traceStreams({ heights, receiver, area }: Drainage, n: number) {
   const heads: number[] = [];
   const fedBy = new Uint8Array(n * n);

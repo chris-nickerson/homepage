@@ -49,6 +49,22 @@ test("the aircraft moves on every displayed frame at 60, 120 and 144 Hz", async 
   });
 });
 
+test("a tab hidden during startup comes back to one frame loop", async ({
+  page,
+}) => {
+  const probe = await startProbe(page);
+  const frames = await probe.evaluate(async (sim) => {
+    let count = 0;
+    sim["animate"] = () => count++;
+    // Startup queues the first frame, and a hidden tab holds it until the visitor returns.
+    sim["frame"] = requestAnimationFrame(sim["animate"]);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    return count;
+  });
+  expect(frames, "draws in the first frame back").toBe(1);
+});
+
 test("the first approach in a newly chosen aircraft compiles no program", async ({
   page,
 }) => {
@@ -83,11 +99,11 @@ test("instruments keep time and engine pitch follows the pass through camera cut
     for (let i = 0; i < 60 * 20; i++) step(60);
     const cadence = ticks;
     sim.toggleFlyby();
-    const inbound = sim.soundPosition().closingSpeed;
+    const inbound = sim.flightSound().closingSpeed;
     for (let i = 0; i < 60 * 3; i++) step(60);
-    const outbound = sim.soundPosition().closingSpeed;
+    const outbound = sim.flightSound().closingSpeed;
     sim.resetView();
-    const chase = sim.soundPosition().closingSpeed;
+    const chase = sim.flightSound().closingSpeed;
     sim.setMap(true);
     step(60);
     return {
@@ -95,7 +111,7 @@ test("instruments keep time and engine pitch follows the pass through camera cut
       inbound,
       outbound,
       chase,
-      map: sim.soundPosition().closingSpeed,
+      map: sim.flightSound().closingSpeed,
     };
   });
   expect(Math.abs(result.cadence - 600)).toBeLessThanOrEqual(1);

@@ -1,43 +1,54 @@
 import { createAircraftAudio, type AircraftSound } from "./aircraft-audio";
 import { createStormAudio } from "./storm-audio";
 
+/** What the flight sounds like from the camera. */
+interface FlightSound extends AircraftSound {
+  /** To the calling swan, in metres. */
+  distance: number;
+  pan: number;
+  flowers: number;
+  /** A rain or flower run, which sounds its own success. */
+  challenge: boolean;
+  rain: number;
+}
+
+function openOutput() {
+  const ctx = new AudioContext();
+  const master = ctx.createGain();
+  master.gain.value = 0;
+  master.connect(ctx.destination);
+  return {
+    ctx,
+    master,
+    aircraft: createAircraftAudio(ctx, master),
+    storm: createStormAudio(ctx, master),
+  };
+}
+
 export class Soundscape {
-  private ctx?: AudioContext;
-  private master?: GainNode;
-  private aircraft?: ReturnType<typeof createAircraftAudio>;
-  private storm?: ReturnType<typeof createStormAudio>;
+  /** Opened by the first click on the sound button, and closed when the flight stops. */
+  private output?: ReturnType<typeof openOutput>;
   private suspendTimer?: number;
   private lastBloom = -Infinity;
   private flowers = 0;
   private nextCall = 3;
   enabled = false;
   async toggle() {
-    if (!this.ctx) {
-      const ctx = (this.ctx = new AudioContext());
-      const gain = (this.master = ctx.createGain());
-      gain.gain.value = 0;
-      gain.connect(ctx.destination);
-      this.aircraft = createAircraftAudio(ctx, gain);
-      this.storm = createStormAudio(ctx, gain);
-    }
-    const ctx = this.ctx;
+    const output = (this.output ??= openOutput());
+    const { ctx } = output;
     clearTimeout(this.suspendTimer);
     try {
       await ctx.resume();
     } catch (error) {
-      if (this.ctx === ctx) throw error;
+      if (this.output === output) throw error;
       return false;
     }
-    if (this.ctx !== ctx) return false;
+    if (this.output !== output) return false;
     this.enabled = !this.enabled;
-    this.master!.gain.setTargetAtTime(
-      this.enabled ? 0.22 : 0,
-      this.ctx.currentTime,
-      this.enabled ? 0.28 : 0.04,
-    );
+    this.setPaused(false);
     if (!this.enabled) {
       this.suspendTimer = window.setTimeout(() => {
-        if (this.ctx === ctx && !this.enabled) void ctx.suspend();
+        if (this.output === output && !this.enabled) void ctx.suspend();
       }, 320);
     }
     return this.enabled;
@@ -45,31 +56,29 @@ export class Soundscape {
   stop() {
     this.enabled = false;
     clearTimeout(this.suspendTimer);
-    void this.ctx?.close();
-    this.ctx = undefined;
-    this.aircraft = undefined;
-    this.storm = undefined;
-    this.master = undefined;
+    void this.output?.ctx.close();
+    this.output = undefined;
   }
   thunder(distance: number, pan: number, strength: number) {
-    if (this.enabled) this.storm?.thunder(distance, pan, strength);
+    if (this.enabled) this.output?.storm.thunder(distance, pan, strength);
   }
   groveReached() {
     this.chime([523.25, 659.25, 783.99], 0.1);
   }
   private chime(notes: number[], volume: number) {
-    if (!this.ctx || !this.enabled) return;
-    const now = this.ctx.currentTime;
+    if (!this.output || !this.enabled) return;
+    const { ctx, master } = this.output;
+    const now = ctx.currentTime;
     for (const [i, hz] of notes.entries()) {
-      const note = this.ctx.createOscillator(),
-        envelope = this.ctx.createGain();
+      const note = ctx.createOscillator(),
+        envelope = ctx.createGain();
       note.type = "sine";
       note.frequency.value = hz;
       const at = now + i * 0.13;
       envelope.gain.setValueAtTime(0, at);
       envelope.gain.linearRampToValueAtTime(volume, at + 0.035);
       envelope.gain.exponentialRampToValueAtTime(0.0001, at + 1.3);
-      note.connect(envelope).connect(this.master!);
+      note.connect(envelope).connect(master);
       note.start(at);
       note.stop(at + 1.35);
       note.onended = () => {
@@ -78,8 +87,10 @@ export class Soundscape {
       };
     }
   }
-  private trumpet(distance: number, pan: number, time: number) {
-    const ctx = this.ctx!;
+  private trumpet(
+    { ctx, master }: ReturnType<typeof openOutput>,
+    { distance, pan, time }: FlightSound,
+  ) {
     if (time < this.nextCall || distance > 800) return;
     this.nextCall =
       (time > 65 ? 9 : 0) +
@@ -112,11 +123,7 @@ export class Soundscape {
       envelope.gain.exponentialRampToValueAtTime(level * strength, t + 0.045);
       envelope.gain.exponentialRampToValueAtTime(0.0001, t + length);
     }
-    voice
-      .connect(filter)
-      .connect(envelope)
-      .connect(stereo)
-      .connect(this.master!);
+    voice.connect(filter).connect(envelope).connect(stereo).connect(master);
     voice.start(at);
     voice.stop(at + 0.52);
     voice.onended = () => {
@@ -126,37 +133,36 @@ export class Soundscape {
       stereo.disconnect();
     };
   }
-  update(
-    speed: number,
-    paused: boolean,
-    surface?: AircraftSound & {
-      distance: number;
-      pan: number;
-      flowers: number;
-      challenge: boolean;
-      rain: number;
-    },
-  ) {
+  update(flight: FlightSound, paused: boolean) {
+    const { output } = this;
     const previousCount = this.flowers;
-    if (surface) this.flowers = surface.flowers;
-    if (!this.ctx) return;
-    if (surface && this.enabled && !paused) {
-      const { jet, flowers, time } = surface;
-      this.aircraft!.update(speed, surface);
-      this.storm!.update(surface.rain);
-      if (jet && !surface.challenge && flowers > previousCount) {
+    this.flowers = flight.flowers;
+    if (output && this.enabled && !paused) {
+      const { flowers, time } = flight;
+      output.aircraft.update(flight);
+      output.storm.update(flight.rain);
+      if (
+        flight.aircraftId === "kestrel" &&
+        !flight.challenge &&
+        flowers > previousCount
+      ) {
         if (time - this.lastBloom > 2)
           this.chime([784, 1174.66, 1318.51], 0.048);
         this.lastBloom = time;
       }
-      this.trumpet(surface.distance, surface.pan, surface.time);
-    } else if (paused || !this.enabled) {
-      this.aircraft!.pause();
+      this.trumpet(output, flight);
     }
+    this.setPaused(paused);
+  }
+  /** Fades everything out while the flight waits, and back in when it carries on. */
+  setPaused(paused: boolean) {
+    if (!this.output) return;
+    const { ctx, master, aircraft } = this.output;
     const active = this.enabled && !paused;
-    this.master!.gain.setTargetAtTime(
+    if (!active) aircraft.pause();
+    master.gain.setTargetAtTime(
       active ? 0.22 : 0,
-      this.ctx.currentTime,
+      ctx.currentTime,
       active ? 0.28 : 0.04,
     );
   }

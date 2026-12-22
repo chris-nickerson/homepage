@@ -23,10 +23,10 @@ const browserTests = sources("e2e", /\.ts$/);
 test("every element the source looks up by a literal id is on the page", () => {
   assert.ok(ids.has("experience") && dialogs.has("places"));
   for (const { name, text } of sources("src", /\.ts$/))
-    for (const id of all(
-      text,
-      /(?:\$(?:<\w+>)?|getElementById)\(\s*"([^"]+)"\s*\)/g,
-    ))
+    for (const id of [
+      ...all(text, /(?:\$(?:<\w+>)?|getElementById)\(\s*"([^"]+)"\s*\)/g),
+      ...all(text, /querySelector(?:All)?(?:<\w+>)?\(\s*"#([\w-]+)/g),
+    ])
       assert.ok(ids.has(id), `${name} looks up #${id}`);
   for (const id of all(read("src/main.ts"), /openSheet\("([^"]+)"\)/g))
     assert.ok(dialogs.has(id), `main.ts opens a missing dialog, ${id}`);

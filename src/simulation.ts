@@ -259,11 +259,10 @@ export class Simulation {
       document.addEventListener(
         "visibilitychange",
         () => {
-          if (document.hidden) {
-            this.save();
-            cancelAnimationFrame(this.frame);
-            this.frame = 0;
-          } else {
+          // A tab hidden during startup comes back with its first frame still queued.
+          cancelAnimationFrame(this.frame);
+          if (document.hidden) this.save();
+          else {
             this.last = 0;
             this.frame = requestAnimationFrame(this.animate);
           }
@@ -335,7 +334,6 @@ export class Simulation {
   private updateAircraft(dt: number) {
     this.aircraft.update(dt, {
       bank: this.presentation.bank,
-      pitch: this.presentation.pitch,
       steer: this.flight.controls.roll,
       stickPitch: this.flight.controls.pitch,
       speed: this.flight.airspeed,
@@ -533,7 +531,7 @@ export class Simulation {
     }
     if (!this.flight.onWater && !this.flight.onApproach)
       this.manualApproach = undefined;
-    this.surfaceSpray.update(dt, this.flight, this.flight.onWater);
+    this.surfaceSpray.update(dt, this.flight);
     this.pressWater();
     if (this.flight.onWater) this.rainRun.stop();
     this.release.step(dt, this.elapsed, !!this.arrival, this.night);
@@ -663,15 +661,15 @@ export class Simulation {
         );
     }
     this.groves.update(this.elapsed, this.flight.jet);
-    const sunVisibility = this.night
-      ? 0
-      : this.world.sunVisibility(this.camera.position) *
-        this.storm.sunVisibility;
     this.storm.show(visualTime, {
       survey: this.view.survey,
       wind: this.flight.wind,
       night: this.night,
     });
+    const sunVisibility = this.night
+      ? 0
+      : this.world.sunVisibility(this.camera.position) *
+        this.storm.sunVisibility;
     this.migration.update(visualTime);
     this.whale.update(visualTime, this.presentation.position);
     this.world.updateSun(this.presentation.position);
@@ -781,7 +779,7 @@ export class Simulation {
       bottom: Math.min(...points.map((p) => p.y)),
     };
   }
-  soundPosition() {
+  flightSound() {
     const right = this.listenerRight.setFromMatrixColumn(
       this.camera.matrixWorld,
       0,
@@ -800,6 +798,7 @@ export class Simulation {
     towardEngine.normalize();
     return {
       aircraftId: this.aircraftId,
+      speed: this.flight.onWater ? this.flight.speed : this.flight.airspeed,
       bank: this.flight.bank,
       sink: this.flight.touchdownSink,
       loadFactor: this.flight.loadFactor,
@@ -811,7 +810,6 @@ export class Simulation {
       distance,
       pan,
       time: this.elapsed,
-      jet: this.flight.jet,
       flowers: this.release.bloomCount,
       challenge: this.rainRun.active,
       rain: this.storm.cycle.rain,

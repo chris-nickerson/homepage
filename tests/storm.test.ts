@@ -187,7 +187,12 @@ test("every hillside drains to the water, and no water is lost on the way", () =
       at = network.receiver[at];
       assert.ok(++steps < n * n, "the drainage has a loop");
     }
-    assert.equal(network.receiver[at], -1);
+    const [x, z] = [at % n, Math.floor(at / n)];
+    assert.ok(
+      heights[at] <= 0 || x % (n - 1) === 0 || z % (n - 1) === 0,
+      "water ends in the inlet or leaves the map",
+    );
+    if (heights[i] <= 0) assert.equal(at, i, "the inlet drains nowhere");
     if (network.receiver[i] === -1) collected += network.area[i];
   }
   assert.equal(collected, n * n);
@@ -260,7 +265,10 @@ test("the autopilot stays clear of the terrain through a full storm", () => {
     flight.step(DT, input);
     const { x, y, z } = flight.position;
     assert.ok(Number.isFinite(x + y + z));
-    assert.ok(y - Math.max(0, terrainHeight(x, z)) > 8, `${y} m at ${i * DT}s`);
+    assert.ok(
+      y - Math.max(0, terrainHeight(x, z)) > 50,
+      `${y} m at ${i * DT}s`,
+    );
     shaken = Math.max(shaken, Math.abs(flight.wind.y));
   }
   assert.ok(shaken > 1);

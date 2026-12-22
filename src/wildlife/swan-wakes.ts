@@ -43,15 +43,15 @@ export class SwanWakes {
     index: number,
     p: T.Vector3,
     heading: number,
-    folded: number,
-    speed: number,
+    contact: number,
+    skim: number,
   ) {
     this.pose.position.set(p.x, 0.32, p.z);
     this.pose.rotation.y = -heading;
-    this.pose.scale.set(7 + speed * 5, 1, 6 + speed * 21);
+    this.pose.scale.set(7 + skim * 5, 1, 6 + skim * 21);
     this.pose.updateMatrix();
     this.mesh.setMatrixAt(index, this.pose.matrix);
-    this.strength.setX(index, folded * (0.12 + 0.62 * speed));
+    this.strength.setX(index, contact * (0.12 + 0.62 * skim));
   }
   commit(visible: boolean) {
     this.mesh.visible = visible;

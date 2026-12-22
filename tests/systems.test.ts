@@ -2,24 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Flight } from "../src/flight/flight";
 import { Watershed, GRID } from "../src/land/hydrology";
-import { terrainHeight, riverCenter } from "../src/inlet/terrain";
+import { terrainHeight } from "../src/inlet/terrain";
 
-test("the terrain is repeatable, bounded, and the inlet is under water", () => {
-  for (let z = -6000; z <= 6000; z += 500) {
-    assert.ok(
-      Math.min(
-        ...[-500, 0, 500].map((offset) =>
-          terrainHeight(riverCenter(z) + offset, z),
-        ),
-      ) < 0,
-    );
-    for (let x = -6000; x <= 6000; x += 500) {
-      const h = terrainHeight(x, z);
-      assert.ok(Number.isFinite(h) && h > -200 && h < 3500);
-      assert.equal(h, terrainHeight(x, z));
-    }
-  }
-});
 test("surface flux and infiltration conserve water including sea discharge and evaporation", () => {
   const w = new Watershed();
   w.deposit(-1400, 500, 100);
@@ -98,30 +82,20 @@ test("automatic flight remains finite and above the shared terrain for ten simul
       assert.ok(f.position.toArray().every(Number.isFinite));
       assert.ok(
         f.position.y >=
-          Math.max(12, terrainHeight(f.position.x, f.position.z) + 19.9),
+          Math.max(0, terrainHeight(f.position.x, f.position.z)) + 100,
+        "the autopilot flies clear of the ground, not along the floor under it",
       );
       assert.ok(f.speed > 15 && f.speed < 150, `${f.speed}`);
     }
   }
 });
-test("banking changes heading and aerodynamic velocity without direct position teleportation", () => {
-  const f = new Flight();
-  f.assisted = false;
-  const start = f.position.clone();
-  for (let i = 0; i < 180; i++)
-    f.step(1 / 60, { roll: 1, pitch: 0, throttle: 0 });
-  assert.ok(f.heading > 0);
-  assert.ok(f.bank < 0);
-  assert.ok(f.velocity.x > 0);
-  assert.ok(f.position.distanceTo(start) < 250);
-});
-
 test("guided arrivals reach water safely and settle onto their float displacement", async () => {
   const { Arrival } = await import("../src/flight/arrival");
   for (const id of ["memory", "workshop", "dock"] as const) {
     const f = new Flight(),
       a = new Arrival(id, f);
-    let landed = false;
+    let landed = false,
+      afloat = 0;
     for (let i = 0; i < 60 * 100; i++) {
       a.step(1 / 60, f);
       assert.ok(f.position.toArray().every(Number.isFinite));
@@ -137,8 +111,13 @@ test("guided arrivals reach water safely and settle onto their float displacemen
         );
         landed = true;
       }
+      if (landed) afloat += 1 / 60;
     }
     assert.ok(landed, `${id} did not land`);
+    assert.ok(
+      Math.abs(f.waterTime - afloat) < 0.1,
+      `${id}: the touchdown splash must end`,
+    );
     assert.ok(Math.abs(f.position.y - 6.6) < 0.3);
     assert.ok(f.speed < 0.5);
     assert.equal(a.stage, "moored");

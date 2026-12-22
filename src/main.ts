@@ -90,13 +90,8 @@ function updateUI(refreshInstruments = true) {
   showStatus(sim);
 }
 function updateInstruments(sim: Simulation) {
-  const { flight } = sim;
   if (sound.enabled)
-    sound.update(
-      flight.onWater ? flight.speed : flight.airspeed,
-      sim.paused || document.hidden,
-      sim.soundPosition(),
-    );
+    sound.update(sim.flightSound(), sim.paused || document.hidden);
   showInstruments(sim);
 }
 let travelTimer: number | undefined;
@@ -372,7 +367,7 @@ const { releaseControls, releaseHeldControls } = bindFlightControls({
   spray: $("touch-water"),
 });
 document.addEventListener("visibilitychange", () =>
-  sound.update(sim?.flight.speed ?? 50, document.hidden || !!sim?.paused),
+  sound.setPaused(document.hidden || !!sim?.paused),
 );
 function setFlightAvailable(available: boolean) {
   document

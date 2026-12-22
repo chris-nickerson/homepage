@@ -360,18 +360,20 @@ void main(){
     }
     this.written = true;
   }
+  /** Whether a channel is growing or still glowing. */
+  get lit() {
+    return this.written && (this.strokeAge < 1.6 || !!this.leader);
+  }
   step(dt: number) {
     this.strokeAge += dt;
     this.flash = flashLight(this.strokeAge) * this.strength * this.brightness;
     if (this.strokeAge > 2.4) this.flash = 0;
     const { leader } = this;
-    this.mesh.visible = this.written && (this.strokeAge < 1.6 || !!leader);
     if (!leader) return;
     if (!this.written) {
       // Growing the channel over several ticks keeps a strike from costing a frame.
       if (!leader.advance(12)) return;
       this.write(leader);
-      this.mesh.visible = true;
     }
     this.leaderAge += dt;
     this.uniforms.uGrown.value = Math.min(1, this.leaderAge / LEADER_SECONDS);

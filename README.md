@@ -25,7 +25,7 @@ npm run dev
 
 The dev server also listens on your local network, so the Network URL it prints opens the site on a phone.
 
-Two query parameters help when working on the flight. `?seed=42`, `43` or `44` fixes the departure point and the swans' route; without a seed, each visit draws a new one. `?fallback` skips the renderer and shows the static page that browsers without WebGL get.
+Two query parameters help when working on the flight. `?seed=` with a number of up to ten digits fixes the departure point, the swans' route and the wind, and `42`, `43` and `44` give the three different routes; without a seed, each visit draws a new one. `?fallback` skips the renderer and shows the static page that browsers without WebGL get.
 
 ## Check a change
 
@@ -42,7 +42,7 @@ The browser tests render the inlet on the GPU, so they run locally rather than i
 
 ## Find your way around
 
-`index.html` holds every element of the page, the workshop stories and the no-JavaScript copy. Behind it, `src/` has two parts: a page that works on its own, and an inlet to fly over, which loads after it.
+`index.html` holds the page, the workshop stories and the no-JavaScript copy; the biography and links come from `src/page/profile.ts`, and the hangar's cards from `src/page/hangar.ts`. Behind it, `src/` has two parts: a page that works on its own, and an inlet to fly over, which loads after it.
 
 - `src/main.ts` starts the page and then the flight.
 - `src/simulation.ts` is the flight's clock. It builds the inlet without blocking the page, steps the physics at a fixed 60 Hz and draws each frame.

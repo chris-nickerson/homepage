@@ -3,18 +3,17 @@ import { propellerRpm, type AircraftId } from "../flight/fleet";
 
 const { clamp, damp, smoothstep } = MathUtils;
 
-/** Attitude in radians, signed stick inputs in [−1, 1], speed in m/s and normal load in g. */
+/** Bank in radians, signed stick inputs in [−1, 1], speed in m/s and normal load in g. */
 export interface AircraftState {
   bank: number;
-  pitch: number;
   steer: number;
-  stickPitch?: number;
-  speed?: number;
-  loadFactor?: number;
+  stickPitch: number;
+  speed: number;
+  loadFactor: number;
   throttle: number;
   onWater: boolean;
-  night?: boolean;
-  time?: number;
+  night: boolean;
+  time: number;
 }
 
 export class AirframeMotion {
@@ -26,14 +25,13 @@ export class AirframeMotion {
   private flexRate = 0;
 
   update(dt: number, state: AircraftState) {
-    const { bank, pitch, steer, onWater, speed = 53, throttle } = state;
-    const stick = state.stickPitch ?? pitch / 0.28;
+    const { bank, steer, onWater, speed, stickPitch, throttle } = state;
     const authority = 1 - 0.52 * smoothstep(speed, 55, 110);
     const roll = onWater ? 0 : steer;
     const yaw = onWater
       ? steer * 0.45
       : (steer * 0.14 - bank * 0.09) * authority;
-    const pull = clamp(stick, -1, 1);
+    const pull = clamp(stickPitch, -1, 1);
     const approach = 1 - smoothstep(speed, 34, 51);
     const flap = onWater
       ? 0.27 * smoothstep(throttle, 0.18, 0.62)
@@ -42,9 +40,7 @@ export class AirframeMotion {
     this.elevator = damp(this.elevator, -pull * 0.45 * authority, 13, dt);
     this.rudder = damp(this.rudder, yaw, 10, dt);
     this.flap = damp(this.flap, flap, 2.4, dt);
-    const load = onWater
-      ? -0.55
-      : clamp((state.loadFactor ?? 1) - 1, -1.5, 2.4);
+    const load = onWater ? -0.55 : clamp(state.loadFactor - 1, -1.5, 2.4);
     const displacement = this.flex - load;
     const decay = Math.exp(-15 * dt);
     const velocity = this.flexRate + 15 * displacement;

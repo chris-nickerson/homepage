@@ -1,5 +1,7 @@
 import * as T from "three";
 import type { Flight } from "../flight/flight";
+import { GRAVITY } from "../math";
+
 /** Spray thrown up by the floats. It is visual only and never reaches the watershed. */
 export class SurfaceSpray {
   private positions = new Float32Array(420 * 3);
@@ -39,7 +41,8 @@ export class SurfaceSpray {
     this.clock = 0;
     this.wasWet = false;
   }
-  update(dt: number, f: Flight, wet: boolean) {
+  update(dt: number, f: Flight) {
+    const wet = f.onWater;
     const impact = wet && !this.wasWet ? Math.min(1, f.touchdownSink / 5) : 0;
     if (wet && !this.wasWet) this.clock += 64 + 145 * impact;
     this.wasWet = wet;
@@ -69,7 +72,7 @@ export class SurfaceSpray {
       if (this.life[i] > 0) {
         const j = i * 3;
         this.life[i] -= dt;
-        this.velocities[j + 1] -= 9.81 * dt;
+        this.velocities[j + 1] -= GRAVITY * dt;
         for (let k = 0; k < 3; k++)
           this.positions[j + k] += this.velocities[j + k] * dt;
         if (this.positions[j + 1] < 0 || this.life[i] <= 0) {

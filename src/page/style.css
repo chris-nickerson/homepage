@@ -593,6 +593,8 @@ button svg,
 .quiet-controls {
   display: flex;
   align-items: center;
+}
+.world-tools {
   gap: clamp(15px, 1.6vw, 25px);
 }
 .bottom-bar button {
@@ -1119,8 +1121,6 @@ kbd {
 .contact-links a:is(:hover, :focus-visible) svg {
   background: var(--field-accent);
   color: var(--field-paper);
-}
-.contact-links a:is(:hover, :focus-visible) svg {
   border-color: currentColor;
 }
 .contact-note {
@@ -2587,7 +2587,6 @@ html:not(.profile-ready) .introduction {
   display: none;
 }
 .settled-water .landing-panel #landing-kicker {
-  display: block;
   margin: 0 0 5px;
 }
 @media (min-width: 801px) and (min-height: 501px) and (pointer: fine) {

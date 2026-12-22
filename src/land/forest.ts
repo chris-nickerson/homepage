@@ -1,7 +1,7 @@
 import * as T from "three";
 import { inletSun, stormOpening } from "../inlet/light";
 import { places } from "../inlet/places";
-import { terrainHeight } from "../inlet/terrain";
+import { terrainHeight, WORLD_SIZE } from "../inlet/terrain";
 import { seededRandom } from "../math";
 import { canopyFootprints, createCanopy, createNearCanopy } from "./canopy";
 import type { Watershed } from "./hydrology";
@@ -24,10 +24,12 @@ export async function plantForest(
   },
   pause: () => Promise<void>,
 ) {
-  // Spatial batches let every camera (including reflections and shadows) reject unseen forest.
   const random = seededRandom(937);
   const treeCount = low ? 22000 : 82000;
   const landmarks = Object.values(places);
+  /** Leaves room for the building at each landmark. */
+  const besideLandmark = (x: number, z: number) =>
+    landmarks.some((p) => (x - p.x) ** 2 + (z - p.z) ** 2 < 9500);
   const locations: { x: number; y: number; z: number; h: number; r: number }[] =
     [];
   for (let i = 0; i < treeCount * 10 && locations.length < treeCount; i++) {
@@ -35,7 +37,7 @@ export async function plantForest(
       z = (random() - 0.5) * 12500,
       y = terrainHeight(x, z);
     if (y < 12 || y > 1050) continue;
-    if (landmarks.some((p) => (x - p.x) ** 2 + (z - p.z) ** 2 < 9500)) continue;
+    if (besideLandmark(x, z)) continue;
     if (!canPlantTree(x, z, y, random())) continue;
     locations.push({ x, y, z, h: 18 + random() * 23, r: 5 + random() * 6.5 });
     if (locations.length % 8192 === 0) await pause();
@@ -81,7 +83,7 @@ export async function plantForest(
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <map_fragment>",
       `#include <map_fragment>
-      float shelter = texture2D(uLandscape,vTreeWorld.xz/15000.+.5).r;
+      float shelter = texture2D(uLandscape,vTreeWorld.xz/${WORLD_SIZE}.+.5).r;
       float crown = smoothstep(.08,.91,vMapUv.y);
       float lit = smoothstep(-.28,.55,vBranchLight + crown*.32) * (1.-shelter*.86)*(.50+.50*vClearing);
       diffuseColor.rgb *= mix(vec3(.28,.44,.49),vec3(1.45,1.22,.77),lit)*(.49+.52*crown);`,
@@ -101,6 +103,7 @@ export async function plantForest(
   };
   const dummy = new T.Object3D(),
     color = new T.Color();
+  // Spatial batches let every camera (including reflections and shadows) reject unseen forest.
   const cells = new Map<string, typeof locations>();
   for (const tree of locations) {
     const key = `${Math.floor(tree.x / 600)},${Math.floor(tree.z / 600)}`;
@@ -117,12 +120,6 @@ export async function plantForest(
     map: branchTexture,
     alphaTest: 0.22,
     alphaToCoverage: !low,
-    side: T.DoubleSide,
-  });
-  const nearDepth = new T.MeshDepthMaterial({
-    map: branchTexture,
-    alphaTest: 0.22,
-    depthPacking: T.RGBADepthPacking,
     side: T.DoubleSide,
   });
   for (const trees of cells.values()) {
@@ -151,7 +148,6 @@ export async function plantForest(
     near.instanceMatrix = foliage.instanceMatrix;
     near.instanceColor = foliage.instanceColor;
     near.castShadow = true;
-    near.customDepthMaterial = nearDepth;
     near.receiveShadow = true;
     near.computeBoundingSphere();
     const lod = new T.LOD();
@@ -180,11 +176,7 @@ export async function plantForest(
     const x = (random() - 0.5) * 11000,
       z = (random() - 0.5) * 11500,
       y = terrainHeight(x, z);
-    if (
-      y > 8 &&
-      y < 650 &&
-      !Object.values(places).some((p) => (x - p.x) ** 2 + (z - p.z) ** 2 < 9500)
-    )
+    if (y > 8 && y < 650 && !besideLandmark(x, z))
       sprouts.push({
         x,
         y,
@@ -215,11 +207,8 @@ export async function plantForest(
   scene.add(youngForest);
   await pause();
   youngForest.count = 0;
-  let lastGrowth = -100;
-  /** Grows the saplings to match the soil. `force` skips the wait between redraws. */
-  function grow(now: number, force = false) {
-    if (!force && now - lastGrowth < 0.5) return;
-    lastGrowth = now;
+  /** Grows the saplings to match the soil. */
+  function grow() {
     let active = 0;
     sprouts.forEach((s) => {
       const growth = hydrology.vegetation[s.cell];

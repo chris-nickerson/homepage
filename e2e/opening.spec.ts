@@ -44,7 +44,7 @@ test.describe("without JavaScript", () => {
     await page.goto("./");
     const fallback = page.locator(".no-script");
     await expect(fallback).toBeVisible();
-    await expect(page.locator("#fallback-note")).toBeVisible();
+    await expect(page.locator("#fallback-note")).toBeHidden();
     await expect(
       fallback.getByRole("link", { name: "Writer" }),
     ).toHaveAttribute("href", "https://writer.com/");

@@ -47,11 +47,11 @@ for (const [width, height] of [
       await expect(pass).toHaveAttribute("aria-pressed", "true");
       const begin = await stats(page);
       expect(begin.flyby).toBe(true);
-      await page.waitForFunction(
-        (t) => window.__AFTER_RAIN__!.stats().elapsed > t + 1.85,
-        begin.elapsed,
-      );
-      const side = await stats(page);
+      const midway = await page.waitForFunction((t) => {
+        const now = window.__AFTER_RAIN__!.stats();
+        return now.elapsed > t + 1.85 && now;
+      }, begin.elapsed);
+      const side = (await midway.jsonValue()) as typeof begin;
       expect(side.flyby).toBe(true);
       expect(side.camera.view).not.toEqual(begin.camera.view);
       expectAircraftInFrame(side);
@@ -60,6 +60,7 @@ for (const [width, height] of [
       expect(after.assisted).toBe(false);
       expectAircraftInFrame(after);
       await pass.click();
+      await expect(pass).toHaveAttribute("aria-pressed", "true");
       await page.keyboard.press("r");
       expect((await stats(page)).flyby).toBe(false);
       expect(errors).toEqual([]);
