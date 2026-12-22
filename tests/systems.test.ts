@@ -70,18 +70,15 @@ test("persistence rejects corrupt and oversized values, roundtrips valid moistur
   );
   assert.equal(restored.delivered, w.delivered);
   assert.equal(restored.wateredCells, w.wateredCells);
-  assert.equal(
-    restored.restore({ version: 1, moisture: [NaN], delivered: 4 }),
-    false,
-  );
-  assert.equal(
-    restored.restore({
-      ...w.snapshot(),
-      moisture: Array(GRID * GRID).fill(-1),
-    }),
-    false,
-  );
-  assert.equal(restored.restore({ ...w.snapshot(), version: 2 }), false);
+  // Each save is wrong in one way only, so no check can stand in for another.
+  const valid = w.snapshot();
+  const { moisture } = valid;
+  for (const wrong of [
+    { version: 2 },
+    { moisture: [...moisture, 0] },
+    ...[NaN, -1, 1e9].map((value) => ({ moisture: moisture.with(0, value) })),
+  ])
+    assert.equal(restored.restore({ ...valid, ...wrong }), false);
 });
 test("automatic flight remains finite and above the shared terrain for ten simulated minutes", () => {
   const f = new Flight();

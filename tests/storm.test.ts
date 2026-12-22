@@ -113,7 +113,9 @@ test("flashes keep their distance however quickly the leaders form, and only fad
       before = 0,
       rises = 0,
       rising = false;
-    for (let t = 0; t < 40; t += DT) {
+    // Declared outside the loop: a stroke's callback would otherwise see the time it was requested.
+    let t = 0;
+    for (; t < 40; t += DT) {
       if (t >= next) {
         origin.set(900 * random(), 1340, 900 * random());
         lightning.strike(origin, flashes % 3 === 2, () => {
