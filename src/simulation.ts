@@ -259,11 +259,10 @@ export class Simulation {
       document.addEventListener(
         "visibilitychange",
         () => {
-          if (document.hidden) {
-            this.save();
-            cancelAnimationFrame(this.frame);
-            this.frame = 0;
-          } else {
+          // A tab hidden during startup comes back with its first frame still queued.
+          cancelAnimationFrame(this.frame);
+          if (document.hidden) this.save();
+          else {
             this.last = 0;
             this.frame = requestAnimationFrame(this.animate);
           }

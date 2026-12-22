@@ -49,6 +49,22 @@ test("the aircraft moves on every displayed frame at 60, 120 and 144 Hz", async 
   });
 });
 
+test("a tab hidden during startup comes back to one frame loop", async ({
+  page,
+}) => {
+  const probe = await startProbe(page);
+  const frames = await probe.evaluate(async (sim) => {
+    let count = 0;
+    sim["animate"] = () => count++;
+    // Startup queues the first frame, and a hidden tab holds it until the visitor returns.
+    sim["frame"] = requestAnimationFrame(sim["animate"]);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    return count;
+  });
+  expect(frames, "draws in the first frame back").toBe(1);
+});
+
 test("the first approach in a newly chosen aircraft compiles no program", async ({
   page,
 }) => {
