@@ -278,8 +278,8 @@ export class Simulation {
       this.updateCamera(1, true);
       this.storage.refresh(this.watershed);
       this.runoff.update(this.watershed);
-      // Prepare the shadow framebuffer and landing material programs at startup.
-      // Otherwise their allocation lands in the first frame after float contact.
+      // Draw the shadow map once now. Otherwise allocating it and compiling its programs lands in the
+      // first frame below 45 m.
       this.render(true);
       this.host.append(this.renderer.domElement);
       const options = { signal };
@@ -792,16 +792,17 @@ export class Simulation {
     });
     (this.scene.fog as T.FogExp2).density = 0.000024 - this.viewMix * 0.00001;
   }
-  private render(prepareLanding = false) {
+  private render(drawShadows = false) {
     this.renderMetrics.begin();
     this.mapOverlay.follow(this.presentation.position);
     const shadowStrength =
-      prepareLanding || this.arrival || this.flight.onWater
+      drawShadows || this.arrival || this.flight.onWater
         ? 1
         : 1 - T.MathUtils.smoothstep(this.presentation.position.y, 25, 45);
     this.world.sunlight.shadow.intensity = 0.68 * shadowStrength;
-    this.renderer.shadowMap.enabled = shadowStrength > 0;
-    this.renderer.shadowMap.needsUpdate = this.renderer.shadowMap.enabled;
+    // Above 45 m the shadow map is left as it was and has no strength. `shadowMap.enabled` stays on
+    // because turning it off would give materials a second program to compile in flight.
+    this.renderer.shadowMap.needsUpdate = shadowStrength > 0;
     const visualTime = Math.max(0, this.elapsed - 1 / 60 + this.accumulator);
     if (this.flight.jet && this.vapor) {
       if (this.flight.onWater || this.arrival) this.vapor.clear();

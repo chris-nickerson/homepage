@@ -49,6 +49,28 @@ test("the aircraft moves on every displayed frame at 60, 120 and 144 Hz", async 
   });
 });
 
+test("the first approach in a newly chosen aircraft compiles no program", async ({
+  page,
+}) => {
+  const stepper = await startStepper(page);
+  const programs = await stepper.evaluate(({ sim, step }) => {
+    sim.selectAircraft("marlin");
+    sim.practiceLanding("dock");
+    // Close to the water its reflection is in view, so every material is drawn.
+    return [60, 40, 15].map((height) => {
+      for (let i = 0; i < 10; i++) {
+        sim.flight.position.y = height;
+        sim["resetPresentation"]();
+        step(60);
+      }
+      return sim.renderer.info.programs!.length;
+    });
+  });
+  expect(programs, "programs at 60, 40 and 15 m").toEqual(
+    programs.map(() => programs[0]),
+  );
+});
+
 test("instruments keep time and engine pitch follows the pass through camera cuts", async ({
   page,
 }) => {

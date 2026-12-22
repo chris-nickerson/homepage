@@ -12,9 +12,9 @@ Reduced motion keeps the eclipse still and opens the simulation paused. Sound st
 
 ## Startup without long tasks
 
-`Simulation.create` builds the inlet in steps and yields to the page between them (`startup.ts`), so a tap on **Get to know me** during startup is handled at once. It also compiles shader programs before the first frame and polls them between steps, which lets drivers with parallel compilation do that work off the main thread. Three.js keys a program on its render target and on whether shadows are enabled, so each scene is compiled into the target it draws into, and the inlet is compiled with shadows both on and off.
+`Simulation.create` builds the inlet in steps and yields to the page between them (`startup.ts`), so a tap on **Get to know me** during startup is handled at once. It also compiles shader programs before the first frame and polls them between steps, which lets drivers with parallel compilation do that work off the main thread. Three.js keys a program on its render target and on whether shadows are enabled, so each scene is compiled into the target it draws into, and shadows are never switched off. Above 45 m the shadow map is not redrawn and its strength is zero. Switching shadows off there would give materials a second program, which an aircraft chosen in the hangar would have to compile on its first approach.
 
-The sky panorama loads while the inlet is built. If it arrives in time, the first lighting bake uses it directly. A slower connection gets the procedural sky until the image arrives. The shadow map and the materials seen on the water are also prepared at startup so the first touchdown stays smooth.
+The sky panorama loads while the inlet is built. If it arrives in time, the first lighting bake uses it directly. A slower connection gets the procedural sky until the image arrives. The shadow map is also drawn once at startup so the first touchdown stays smooth.
 
 ## Flight, landing and the camera
 

@@ -94,10 +94,9 @@ export class RenderPipeline {
   }
   /** Compiles the programs the first frames use without blocking the page, on drivers with
    * parallel compilation. Three keys a program on its render target (offscreen targets skip tone
-   * mapping) and on whether shadows are on, which the simulation turns off at altitude, so each scene
-   * is compiled into the target it draws into, the inlet with shadows both off and on. The wait
-   * polls here rather than in `compileAsync`, whose timer outlives a lost context and the
-   * renderer disposed with it. `pause` rejects once startup has been stopped. */
+   * mapping), so each scene is compiled into the target it draws into. The wait polls here rather
+   * than in `compileAsync`, whose timer outlives a lost context and the renderer disposed with it.
+   * `pause` rejects once startup has been stopped. */
   async compile(
     inlet: T.Scene,
     water: Pass,
@@ -116,10 +115,7 @@ export class RenderPipeline {
       await pause();
     };
     renderer.setRenderTarget(this.inletTarget);
-    for (const shadows of [false, true]) {
-      renderer.shadowMap.enabled = shadows;
-      await compile(inlet, camera);
-    }
+    await compile(inlet, camera);
     renderer.setRenderTarget(this.cloudTarget);
     camera.layers.set(1);
     await compile(this.clouds, camera);
