@@ -81,7 +81,7 @@ export async function createWorld(
     /** `view` is how far the camera has moved to the map. */
     update(time: number, view: number) {
       landTime.value = time;
-      forest.grow(time, hydrology.dirty);
+      if (hydrology.dirty) forest.grow();
       ground.update(view);
       hydrology.dirty = false;
       closeGround.update(time);

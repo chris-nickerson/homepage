@@ -119,12 +119,6 @@ export async function plantForest(
     alphaToCoverage: !low,
     side: T.DoubleSide,
   });
-  const nearDepth = new T.MeshDepthMaterial({
-    map: branchTexture,
-    alphaTest: 0.22,
-    depthPacking: T.RGBADepthPacking,
-    side: T.DoubleSide,
-  });
   for (const trees of cells.values()) {
     const foliage = new T.InstancedMesh(canopy, treeMaterial, trees.length);
     foliage.castShadow = true;
@@ -151,7 +145,6 @@ export async function plantForest(
     near.instanceMatrix = foliage.instanceMatrix;
     near.instanceColor = foliage.instanceColor;
     near.castShadow = true;
-    near.customDepthMaterial = nearDepth;
     near.receiveShadow = true;
     near.computeBoundingSphere();
     const lod = new T.LOD();
@@ -215,11 +208,8 @@ export async function plantForest(
   scene.add(youngForest);
   await pause();
   youngForest.count = 0;
-  let lastGrowth = -100;
-  /** Grows the saplings to match the soil. `force` skips the wait between redraws. */
-  function grow(now: number, force = false) {
-    if (!force && now - lastGrowth < 0.5) return;
-    lastGrowth = now;
+  /** Grows the saplings to match the soil. */
+  function grow() {
     let active = 0;
     sprouts.forEach((s) => {
       const growth = hydrology.vegetation[s.cell];
