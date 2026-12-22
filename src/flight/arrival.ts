@@ -63,6 +63,7 @@ export class Arrival {
         f.velocity.y = Math.max(-2, f.velocity.y);
       }
     } else {
+      f.waterTime += dt;
       f.heading = T.MathUtils.damp(f.heading, 0, 2, dt);
       f.controls.pitch = T.MathUtils.damp(f.controls.pitch, 0, 2, dt);
       buoyancy(f.position, f.velocity, this.elapsed, dt, f.exposure);

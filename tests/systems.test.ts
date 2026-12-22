@@ -121,7 +121,8 @@ test("guided arrivals reach water safely and settle onto their float displacemen
   for (const id of ["memory", "workshop", "dock"] as const) {
     const f = new Flight(),
       a = new Arrival(id, f);
-    let landed = false;
+    let landed = false,
+      afloat = 0;
     for (let i = 0; i < 60 * 100; i++) {
       a.step(1 / 60, f);
       assert.ok(f.position.toArray().every(Number.isFinite));
@@ -137,8 +138,13 @@ test("guided arrivals reach water safely and settle onto their float displacemen
         );
         landed = true;
       }
+      if (landed) afloat += 1 / 60;
     }
     assert.ok(landed, `${id} did not land`);
+    assert.ok(
+      Math.abs(f.waterTime - afloat) < 0.1,
+      `${id}: the touchdown splash must end`,
+    );
     assert.ok(Math.abs(f.position.y - 6.6) < 0.3);
     assert.ok(f.speed < 0.5);
     assert.equal(a.stage, "moored");
