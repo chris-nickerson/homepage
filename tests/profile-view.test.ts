@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { renderParagraphs } from "../src/profile-view";
+import { renderParagraphs } from "../src/page/profile-view";
 
 test("profile paragraphs render markup as literal text", (t) => {
   // Just enough DOM to see how a paragraph's content is set.

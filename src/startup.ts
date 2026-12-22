@@ -1,3 +1,11 @@
+/** The seed in the address, or a new one. It fixes the departure point, the swans' route and the wind. */
+export function flightSeed(query: string, random: () => number) {
+  const value = new URLSearchParams(query).get("seed");
+  return value !== null && /^\d{1,10}$/.test(value)
+    ? Number(value) >>> 0
+    : Math.floor(random() * 0x100000000);
+}
+
 /** Ends the current task so the browser can paint and handle input before startup continues.
  * `scheduler.yield` keeps startup's place in line; elsewhere a message avoids the clamping and
  * background throttling that `setTimeout` gets. */

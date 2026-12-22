@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PerspectiveCamera, Vector3 } from "three";
-import { Arrival } from "../src/arrival";
-import { CameraFraming } from "../src/camera-framing";
-import { Flight } from "../src/flight";
-import { LookAround } from "../src/look-around";
-import { places } from "../src/places";
-import { terrainHeight } from "../src/terrain";
+import { Arrival } from "../src/flight/arrival";
+import { CameraFraming } from "../src/view/camera-framing";
+import { Flight } from "../src/flight/flight";
+import { LookAround } from "../src/view/look-around";
+import { places } from "../src/inlet/places";
+import { terrainHeight } from "../src/inlet/terrain";
 
 const chase = {
   assisted: false,

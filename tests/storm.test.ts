@@ -1,14 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
-import { drainage, traceStreams } from "../src/cascades";
-import { Flight } from "../src/flight";
-import { Watershed } from "../src/hydrology";
-import { Leader, Lightning } from "../src/lightning";
-import { dispersionKernel, kernelResponse } from "../src/live-water";
-import { FLASH_INTERVAL, flashLight, StormCycle } from "../src/storm";
-import { seededRandom, terrainHeight, WORLD_SIZE } from "../src/terrain";
-import { ValleyWind } from "../src/valley-wind";
+import { drainage, traceStreams } from "../src/land/cascades";
+import { Flight } from "../src/flight/flight";
+import { Watershed } from "../src/land/hydrology";
+import { Leader, Lightning } from "../src/sky/lightning";
+import { dispersionKernel, kernelResponse } from "../src/water/live-water";
+import { FLASH_INTERVAL, flashLight, StormCycle } from "../src/sky/storm-cycle";
+import { terrainHeight, WORLD_SIZE } from "../src/inlet/terrain";
+import { seededRandom } from "../src/math";
+import { ValleyWind } from "../src/inlet/valley-wind";
 
 const DT = 1 / 60;
 

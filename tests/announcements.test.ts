@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createAnnouncements } from "../src/announcements";
-import { Flight } from "../src/flight";
-import { RainRun, groves } from "../src/rainrun";
-import { StormCycle } from "../src/storm";
+import { createAnnouncements } from "../src/page/announcements";
+import { Flight } from "../src/flight/flight";
+import { RainRun } from "../src/release/rain-run";
+import { groves } from "../src/inlet/groves";
+import { StormCycle } from "../src/sky/storm-cycle";
 
 function visit() {
   const said: string[] = [];

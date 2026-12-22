@@ -42,20 +42,30 @@ The browser tests render the inlet on the GPU, so they run locally rather than i
 
 ## Find your way around
 
-- `index.html` holds every element of the page, the workshop stories and the no-JavaScript copy. The biography and links are in `src/profile.ts`.
-- `src/main.ts` runs the page: dialogs, controls, and `updateUI`, which redraws the panels from the simulation about three times a second. `tests/page-contract.test.ts` checks that the ids and data attributes the code and the browser tests look up exist.
-- `src/hangar.ts` builds the hangar's cards, remembers the chosen aircraft and sets the wording that depends on it.
-- `src/announcements.ts` tells the visitor once about each grove, change of weather and landing.
-- `src/simulation.ts` builds the inlet without blocking the page, then steps the physics at a fixed 60 Hz and renders each frame.
-- `src/render-pipeline.ts` draws the inlet and the clouds into their own targets and composites them (`src/composite.ts`). It also compiles their programs at startup.
-- `src/flight.ts` is manual and automatic flight, including landing on and taking off from the water. `src/aerodynamics.ts` defines each aircraft’s performance. `src/arrival.ts` is the guided approach to a berth.
-- `src/kestrel.ts` builds the jet. `src/flowers.ts` tracks falling petals and roots each plant on the rendered surface. The shaders in `src/flower-materials.ts` animate growth.
-- `src/terrain.ts` defines the height of the land. `src/world.ts` builds the terrain, forest, water and sky from it.
-- `src/hydrology.ts` moves water across the watershed, and `src/watershed-store.ts` saves it in `localStorage`.
-- `src/inlet-storm.ts` runs the storm over the inlet: it steps the weather, chooses where lightning falls and shows both. `src/storm.ts` is the life of a storm. `src/storm-sky.ts` raymarches its cloud, `src/lightning.ts` grows each bolt, `src/cascades.ts` finds where the waterfalls run, and `src/rain.ts` and `src/storm-audio.ts` do the rest.
-- `src/map-overlay.ts` draws the flight's trail and the ring around the aircraft on the watershed map.
-- `src/live-water.ts` solves the waves around the aircraft on the GPU.
-- `src/rainbow.ts` computes the rainbow's colours; `src/shower.ts` and `src/shaders.ts` draw it.
+`index.html` holds every element of the page, the workshop stories and the no-JavaScript copy. Behind it, `src/` has two parts: a page that works on its own, and an inlet to fly over, which loads after it.
+
+- `src/main.ts` starts the page and then the flight.
+- `src/simulation.ts` is the flight's clock. It builds the inlet without blocking the page, steps the physics at a fixed 60 Hz and draws each frame.
+- `src/world.ts` assembles the land, the water and the sky's light.
+- `src/startup.ts` picks the flight's seed and lets the page respond while the inlet is built.
+- `src/math.ts` and `src/glsl.ts` hold the arithmetic and shader code that several folders share.
+
+Each folder answers one question. Imports between them never form a loop, and `tests/structure.test.ts` keeps it that way.
+
+| Folder      | What it decides                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `page/`     | What a visitor reads and presses: the profile, stories, hangar, controls and postcard. It never waits for three.js. |
+| `sound/`    | What everything sounds like, once a visitor turns sound on.                                                         |
+| `inlet/`    | The facts of the place: the height of the land, the wind and the light. Everything else is built on these.          |
+| `flight/`   | How each aircraft flies, lands on the water and takes off again.                                                    |
+| `aircraft/` | How each aircraft looks, with its lights, vapor and spray.                                                          |
+| `release/`  | What an aircraft drops: water, flowers, and the runs that use them.                                                 |
+| `land/`     | Rock, forest, streams, buildings and the soil that remembers being watered.                                         |
+| `water/`    | The surface of the inlet and the waves on it.                                                                       |
+| `sky/`      | Clouds, storms, lightning, rain and the rainbow.                                                                    |
+| `wildlife/` | The swans and the whale.                                                                                            |
+| `view/`     | Where the camera goes, and how a frame is drawn, measured and kept fast.                                            |
+
 - The [scripts](scripts/README.md) regenerate the baked images.
 
 The site is static. Cloudflare Pages deploys `main`. Three.js ships with its [license notice](public/THIRD_PARTY_NOTICES.txt).

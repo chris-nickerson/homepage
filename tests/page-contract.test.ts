@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { isAircraftId } from "../src/fleet";
-import { profile } from "../src/profile";
-import { places } from "../src/places";
+import { isAircraftId } from "../src/flight/fleet";
+import { profile } from "../src/page/profile";
+import { places } from "../src/inlet/places";
 
 // The page, the TypeScript, and the browser tests refer to one another by
 // string. These checks name the broken reference without launching a browser.
 const read = (path: string) => readFileSync(path, "utf8");
 const sources = (dir: string, extension: RegExp) =>
-  readdirSync(dir)
+  readdirSync(dir, { recursive: true, encoding: "utf8" })
     .filter((name) => extension.test(name))
     .map((name) => ({ name: `${dir}/${name}`, text: read(`${dir}/${name}`) }));
 const all = (text: string, pattern: RegExp) =>
@@ -28,7 +28,7 @@ test("every element the source looks up by a literal id is on the page", () => {
       /(?:\$(?:<\w+>)?|getElementById)\(\s*"([^"]+)"\s*\)/g,
     ))
       assert.ok(ids.has(id), `${name} looks up #${id}`);
-  for (const id of all(read("src/main.ts"), /openDialog\("([^"]+)"\)/g))
+  for (const id of all(read("src/main.ts"), /openSheet\("([^"]+)"\)/g))
     assert.ok(dialogs.has(id), `main.ts opens a missing dialog, ${id}`);
 });
 

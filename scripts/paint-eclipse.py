@@ -7,7 +7,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "public" / "images"
-FRAMING = json.loads((ROOT / "src" / "eclipse-framing.json").read_text())
+FRAMING = json.loads((ROOT / "src" / "page" / "eclipse-framing.json").read_text())
 RANDOM = np.random.default_rng(74)
 NOISE = RANDOM.uniform(-1, 1, (512, 512)).astype("float32")
 
