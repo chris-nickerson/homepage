@@ -662,15 +662,15 @@ export class Simulation {
         );
     }
     this.groves.update(this.elapsed, this.flight.jet);
-    const sunVisibility = this.night
-      ? 0
-      : this.world.sunVisibility(this.camera.position) *
-        this.storm.sunVisibility;
     this.storm.show(visualTime, {
       survey: this.view.survey,
       wind: this.flight.wind,
       night: this.night,
     });
+    const sunVisibility = this.night
+      ? 0
+      : this.world.sunVisibility(this.camera.position) *
+        this.storm.sunVisibility;
     this.migration.update(visualTime);
     this.whale.update(visualTime, this.presentation.position);
     this.world.updateSun(this.presentation.position);

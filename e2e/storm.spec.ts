@@ -5,6 +5,7 @@ import {
   ready,
   rgbDifference,
   sceneSamples,
+  startProbe,
   stats,
 } from "./support";
 
@@ -46,6 +47,29 @@ test("resizing while a bolt shows keeps the scene on screen", async ({
     await page.waitForTimeout(150);
   }
   expect(broken).toEqual([]);
+});
+
+test("opening the map over a paused storm leaves the storm as it was", async ({
+  page,
+}) => {
+  const probe = await startProbe(page);
+  const [before, after] = await probe.evaluate((sim) => {
+    const look = () => ({
+      sunlight: sim.world.sunlight.intensity,
+      bolt: sim.storm.lightning.mesh.visible,
+    });
+    sim.storm.toggle();
+    for (let i = 0; i < 60 * 120 && !sim.storm.lightning.lit; i++)
+      sim.storm.step(1 / 60);
+    sim.setPaused(true);
+    const before = look();
+    sim.setMap(true);
+    sim.setMap(false);
+    return [before, look()];
+  });
+  expect(before.bolt).toBe(true);
+  expect(before.sunlight).toBeLessThan(1);
+  expect(after).toEqual(before);
 });
 
 test("rain gathers when it is called and clears when it is dismissed", async ({
