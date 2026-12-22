@@ -1,13 +1,6 @@
 import { WORLD_SIZE } from "./terrain";
 import { clamp, smoothstep } from "../math";
 
-export function flightSeed(query: string, random: () => number) {
-  const value = new URLSearchParams(query).get("seed");
-  return value !== null && /^\d{1,10}$/.test(value)
-    ? Number(value) >>> 0
-    : Math.floor(random() * 0x100000000);
-}
-
 /** Upwind terrain obstruction on the same grid the water shader samples. */
 export class ValleyWind {
   readonly east: number;

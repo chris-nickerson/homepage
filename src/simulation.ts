@@ -5,7 +5,7 @@ import { WatershedStore } from "./land/watershed-store";
 import { AdaptiveQuality } from "./view/adaptive-quality";
 import { Migration, inletRoute } from "./wildlife/migration";
 import { Whale } from "./wildlife/whale";
-import { flightSeed } from "./inlet/valley-wind";
+import { flightSeed, nextTask } from "./startup";
 import * as T from "three";
 import { FlightPresentation } from "./flight/flight-presentation";
 import { RenderMetrics } from "./view/render-metrics";
@@ -14,10 +14,10 @@ import { Shower } from "./sky/shower";
 import { Flight, type FlightInput } from "./flight/flight";
 import { SAVE_KEY, Watershed } from "./land/hydrology";
 import { createWorld } from "./world";
-import { nextTask } from "./startup";
 import { createAircraft } from "./aircraft/aircraft";
 import type { AircraftId } from "./flight/fleet";
-import { createWeather, Runoff } from "./sky/weather";
+import { createClouds } from "./sky/clouds";
+import { Runoff } from "./land/runoff";
 import { createRivers } from "./land/rivers";
 import { createBuildings } from "./land/buildings";
 import { places, type PlaceId } from "./inlet/places";
@@ -73,7 +73,7 @@ export class Simulation {
   }
   landmarks!: ReturnType<typeof createBuildings>;
   rivers!: ReturnType<typeof createRivers>;
-  weather!: ReturnType<typeof createWeather>;
+  clouds!: ReturnType<typeof createClouds>;
   runoff!: Runoff;
   world!: Awaited<ReturnType<typeof createWorld>>;
   shower!: Shower;
@@ -240,7 +240,7 @@ export class Simulation {
       await this.yieldUnlessStopped();
       this.landmarks = createBuildings(this.scene);
       this.rivers = createRivers(this.scene);
-      this.weather = createWeather(
+      this.clouds = createClouds(
         this.pipeline.clouds,
         this.low,
         this.pipeline.view,
@@ -843,7 +843,7 @@ export class Simulation {
     this.runoff.animate(visualTime, this.viewMix);
     this.rivers.update(visualTime, this.watershed.delivered);
     this.landmarks.update(visualTime, this.presentation.position);
-    this.weather.update(visualTime);
+    this.clouds.update(visualTime);
     const { cycle } = this.storm;
     this.shower.update(
       visualTime,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import { Watershed, GRID } from "../src/land/hydrology";
 import { shoreline } from "../src/land/shore";
-import { Runoff } from "../src/sky/weather";
+import { Runoff } from "../src/land/runoff";
 import { cirqueShelter } from "../src/land/alpine-surface";
 import { canopyFootprints } from "../src/land/forest";
 import { terrainHeight, WORLD_SIZE } from "../src/inlet/terrain";
