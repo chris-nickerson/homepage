@@ -60,6 +60,7 @@ for (const [width, height] of [
       expect(after.assisted).toBe(false);
       expectAircraftInFrame(after);
       await pass.click();
+      await expect(pass).toHaveAttribute("aria-pressed", "true");
       await page.keyboard.press("r");
       expect((await stats(page)).flyby).toBe(false);
       expect(errors).toEqual([]);

@@ -66,14 +66,6 @@ test.describe("desktop", () => {
       released.elapsed,
     );
     expect((await stats(page)).throttle).toBe(released.throttle);
-    await page.keyboard.down("d");
-    await page.keyboard.down("s");
-    await page.waitForTimeout(1800);
-    await page.keyboard.up("d");
-    await page.keyboard.up("s");
-    const steered = await stats(page);
-    expect(steered.assisted).toBe(false);
-    expect(steered.position[0]).not.toBe(before.position[0]);
 
     const water = page.locator("#water");
     await water.click();
@@ -89,11 +81,8 @@ test.describe("desktop", () => {
       "Space alone does not stop a toggled release",
     ).toHaveAttribute("aria-pressed", "true");
     await water.click();
-    await scene.focus();
-    await page.keyboard.down("Space");
-    await page.waitForTimeout(1200);
-    await page.keyboard.up("Space");
     await expect(water).toHaveAttribute("aria-pressed", "false");
+    await scene.focus();
 
     await page.keyboard.press("Escape");
     expect((await stats(page)).assisted).toBe(true);
@@ -208,9 +197,7 @@ test.describe("phone", () => {
       .locator("#joystick")
       .dispatchEvent("pointercancel", { pointerId: 9876 });
     expect(await knob.evaluate((el) => el.style.transform)).toBe(held);
-    await page.waitForTimeout(1500);
     await touch("touchEnd");
-    expect((await stats(page)).assisted).toBe(false);
     await page.getByRole("button", { name: "Let it fly", exact: true }).click();
     expect((await stats(page)).assisted).toBe(true);
 

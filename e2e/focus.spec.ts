@@ -47,6 +47,24 @@ test("the keys go on flying the aircraft after a control is clicked", async ({
   expect(errors).toEqual([]);
 });
 
+test("leaving the window lets go of the stick and the water", async ({
+  page,
+}) => {
+  await page.goto("./?seed=42");
+  await ready(page);
+  await page.getByRole("button", { name: "Go flying", exact: true }).click();
+  const water = page.locator("#water");
+  await water.click();
+  await expect(water).toHaveAttribute("aria-pressed", "true");
+  const bank = async () => (await stats(page)).bank;
+  await page.keyboard.down("d");
+  await expect.poll(bank).toBeLessThan(-0.3);
+  // The key comes up in another window, so this page never hears it.
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await expect.poll(bank).toBeGreaterThan(-0.05);
+  await expect(water).toHaveAttribute("aria-pressed", "false");
+});
+
 test("a control worked from the keyboard keeps its focus", async ({ page }) => {
   await page.goto("./?seed=42");
   await ready(page);
