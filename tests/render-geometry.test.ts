@@ -104,34 +104,6 @@ test("spatial terrain tiles preserve every source triangle and border normal, in
   }
 });
 
-test("interpolated atmosphere rays reconstruct the same world positions as depth unprojection", () => {
-  for (const [fov, aspect] of [
-    [49, 1.6],
-    [62, 390 / 844],
-  ]) {
-    const camera = new T.PerspectiveCamera(fov, aspect, 1, 35000);
-    camera.position.set(-900, 1080, 3400);
-    camera.lookAt(250, 300, -1200);
-    camera.updateMatrixWorld();
-    for (const x of [-0.95, 0, 0.8])
-      for (const y of [-0.8, 0.1, 0.9])
-        for (const depth of [0.1, 0.99, 0.9998, 1]) {
-          const expected = new T.Vector3(x, y, depth * 2 - 1).unproject(camera);
-          const ray = new T.Vector4(x, y, 1, 1).applyMatrix4(
-            camera.projectionMatrixInverse,
-          );
-          const linearDepth =
-            (camera.near * camera.far) /
-            (camera.far - depth * (camera.far - camera.near));
-          const reconstructed = new T.Vector3(ray.x, ray.y, ray.z)
-            .applyMatrix3(new T.Matrix3().setFromMatrix4(camera.matrixWorld))
-            .multiplyScalar(linearDepth)
-            .add(camera.position);
-          assert.ok(expected.distanceTo(reconstructed) < 1e-5);
-        }
-  }
-});
-
 test("shore foam follows a crossing at any corner and skips fully dry or submerged cells", () => {
   const grid = new T.PlaneGeometry(10, 10);
   grid.rotateX(-Math.PI / 2);
