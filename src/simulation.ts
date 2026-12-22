@@ -183,11 +183,11 @@ export class Simulation {
       const gl = this.renderer.getContext() as WebGL2RenderingContext;
       this.renderMetrics = new RenderMetrics(gl);
       this.loadPanorama();
-      const weather = stormUniforms();
+      const storm = stormUniforms();
       this.pipeline = new RenderPipeline(
         this.renderer,
         this.camera,
-        weather,
+        storm,
         this.low,
       );
       this.renderer.shadowMap.enabled = true;
@@ -210,7 +210,7 @@ export class Simulation {
         this.low,
         this.watershed,
         this.seed,
-        weather,
+        storm,
         () => this.yieldUnlessStopped(),
       );
       this.shower = new Shower(
@@ -242,7 +242,7 @@ export class Simulation {
         this.pipeline.clouds,
         this.low,
         this.pipeline.view,
-        weather,
+        storm,
       );
       const pause = (delay?: number) => this.yieldUnlessStopped(delay);
       this.storm = await InletStorm.create(
@@ -251,7 +251,7 @@ export class Simulation {
           camera: this.camera,
           world: this.world,
           pipeline: this.pipeline,
-          uniforms: weather,
+          uniforms: storm,
           seed: this.seed,
           low: this.low,
           still: this.paused,
