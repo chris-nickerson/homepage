@@ -148,12 +148,13 @@ test("the outgoing window flushes its final soil change even after losing focus"
 });
 
 test("an idle tab retains the failed write status until a write succeeds", () => {
-  let focused = true;
+  let focused = true,
+    full = true;
   const store = new WatershedStore(
     () => ({
       getItem: () => null,
       setItem: () => {
-        throw new Error("quota full");
+        if (full) throw new Error("quota full");
       },
     }),
     () => focused,
@@ -164,4 +165,9 @@ test("an idle tab retains the failed write status until a write succeeds", () =>
   focused = false;
   store.save(watershed);
   assert.equal(store.available, false);
+  focused = true;
+  full = false;
+  watershed.deposit(0, 0, 1);
+  store.save(watershed);
+  assert.equal(store.available, true);
 });
