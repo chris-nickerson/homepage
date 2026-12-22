@@ -434,7 +434,7 @@ export class Simulation {
     this.renderer.setSize(w, h);
     this.renderer.getDrawingBufferSize(size);
     this.pipeline.resize(size.x, size.y, this.low || this.quality === "low");
-    this.storm.resize(size.x, size.y);
+    this.storm.lightning.target.setSize(size.x, size.y);
     this.world.resizeReflection(size.x, size.y);
     this.refreshReflection = true;
     if (this.paused && this.ready) {

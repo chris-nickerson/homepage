@@ -28,6 +28,8 @@ type Inlet = {
 export class InletStorm {
   readonly cycle: StormCycle;
   readonly lightning: Lightning;
+  /** How many streams run down the cliffs. */
+  readonly streams: number;
   /** Discharges since the storm was called, or since the page opened. */
   strikes = 0;
   /** Reports each discharge, so the sound of it can follow. */
@@ -57,6 +59,7 @@ export class InletStorm {
     private readonly cascades: Awaited<ReturnType<typeof createCascades>>,
   ) {
     const { scene, pipeline, uniforms, seed, low, still } = inlet;
+    this.streams = cascades.streams;
     this.random = seededRandom(seed ^ 0x2b7e);
     this.lightning = new Lightning(
       scene,
@@ -67,10 +70,6 @@ export class InletStorm {
     this.rain = new Rain(scene, low, uniforms);
     this.cycle = new StormCycle(seed);
     this.cycle.arriveAtTheEnd(still);
-  }
-  /** Streams that run down the cliffs. */
-  get streams() {
-    return this.cascades.streams;
   }
   /** How much of the sun the deck leaves for the lens. Whether the camera is under the deck comes from
    * the last `show`. */
@@ -89,9 +88,6 @@ export class InletStorm {
       this.cycle.call();
     }
     return this.cycle.active;
-  }
-  resize(width: number, height: number) {
-    this.lightning.target.setSize(width, height);
   }
   step(dt: number) {
     if (this.cycle.step(dt)) this.discharge();
