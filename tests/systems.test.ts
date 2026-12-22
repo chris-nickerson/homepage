@@ -75,6 +75,9 @@ test("persistence rejects corrupt and oversized values, roundtrips valid moistur
   const { moisture } = valid;
   for (const wrong of [
     { version: 2 },
+    { delivered: NaN },
+    { delivered: -1 },
+    { moisture: moisture.slice(1) },
     { moisture: [...moisture, 0] },
     ...[NaN, -1, 1e9].map((value) => ({ moisture: moisture.with(0, value) })),
   ])
