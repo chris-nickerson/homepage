@@ -9,7 +9,7 @@ const TERMINAL_VELOCITY = 9;
 /** A streak is the distance a drop crosses while the shutter is open. */
 const SHUTTER = 1 / 42;
 
-/** Rain around the camera. The same few thousand drops wrap through a box that moves with the view, so
+/** Rain around the camera. The same drops wrap through a box that moves with the view, so
  * flying into the rain bends it toward you and makes it longer, as it does through a windscreen. */
 export class Rain {
   readonly mesh: T.Mesh;

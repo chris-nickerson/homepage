@@ -86,9 +86,9 @@ export function createRivers(scene: T.Scene) {
     scene.add(mesh);
   }
   return {
-    update: (time: number, moisture: number) => {
+    update: (time: number, delivered: number) => {
       material.uniforms.uTime.value = time;
-      material.uniforms.uFlow.value = clamp(moisture / 5000, 0, 1);
+      material.uniforms.uFlow.value = clamp(delivered / 5000, 0, 1);
     },
   };
 }
