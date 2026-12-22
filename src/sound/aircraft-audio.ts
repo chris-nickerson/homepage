@@ -1,21 +1,22 @@
 import { propellerRpm, type AircraftId } from "../flight/fleet";
 
 export interface AircraftSound {
-  aircraftId?: AircraftId;
-  bank?: number;
-  sink?: number;
-  loadFactor?: number;
-  stall?: number;
-  releasing?: boolean;
-  engineDistance?: number;
-  enginePan?: number;
+  aircraftId: AircraftId;
+  /** Through the air in flight, and over the water once down, in m/s. */
+  speed: number;
+  bank: number;
+  sink: number;
+  loadFactor: number;
+  stall: number;
+  releasing: boolean;
+  engineDistance: number;
+  enginePan: number;
   /** Radial speed toward the listener in m/s. The chase camera travels with the aircraft. */
-  closingSpeed?: number;
+  closingSpeed: number;
   water: boolean;
   throttle: number;
   exposure: number;
   time: number;
-  jet: boolean;
 }
 
 const sampleRate = 22050;
@@ -148,22 +149,24 @@ export function createAircraftAudio(ctx: BaseAudioContext, out: AudioNode) {
     pause() {
       wasOnWater = undefined;
     },
-    update(speed: number, flight: AircraftSound, now = ctx.currentTime) {
+    update(flight: AircraftSound) {
+      const now = ctx.currentTime;
       const {
-        bank = 0,
-        sink = 0,
-        engineDistance = 130,
-        enginePan = 0,
-        closingSpeed = 0,
-        loadFactor = 1,
-        stall = 0,
+        aircraftId: id,
+        speed,
+        bank,
+        sink,
+        engineDistance,
+        enginePan,
+        closingSpeed,
+        loadFactor,
+        stall,
         water,
         exposure,
         time,
-        jet,
         throttle,
       } = flight;
-      const id = flight.aircraftId ?? (jet ? "kestrel" : "survey");
+      const jet = id === "kestrel";
       const doppler = 343 / (343 - 62 * Math.tanh(closingSpeed / 62));
       const near = Math.min(1.12, 225 / (90 + engineDistance));
       const pan = enginePan * 0.76;

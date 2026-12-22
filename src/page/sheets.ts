@@ -38,7 +38,7 @@ export function createSheets({
     session?.dialog.close();
     session = { dialog, pauseOnClose };
     sim?.setPaused(true);
-    sound.update(sim?.flight.speed ?? 50, true);
+    sound.setPaused(true);
     dialog.showModal();
     dialog.scrollTop = 0;
   }

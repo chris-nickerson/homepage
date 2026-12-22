@@ -780,7 +780,7 @@ export class Simulation {
       bottom: Math.min(...points.map((p) => p.y)),
     };
   }
-  soundPosition() {
+  flightSound() {
     const right = this.listenerRight.setFromMatrixColumn(
       this.camera.matrixWorld,
       0,
@@ -799,6 +799,7 @@ export class Simulation {
     towardEngine.normalize();
     return {
       aircraftId: this.aircraftId,
+      speed: this.flight.onWater ? this.flight.speed : this.flight.airspeed,
       bank: this.flight.bank,
       sink: this.flight.touchdownSink,
       loadFactor: this.flight.loadFactor,
@@ -810,7 +811,6 @@ export class Simulation {
       distance,
       pan,
       time: this.elapsed,
-      jet: this.flight.jet,
       flowers: this.release.bloomCount,
       challenge: this.rainRun.active,
       rain: this.storm.cycle.rain,

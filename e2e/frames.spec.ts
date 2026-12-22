@@ -99,11 +99,11 @@ test("instruments keep time and engine pitch follows the pass through camera cut
     for (let i = 0; i < 60 * 20; i++) step(60);
     const cadence = ticks;
     sim.toggleFlyby();
-    const inbound = sim.soundPosition().closingSpeed;
+    const inbound = sim.flightSound().closingSpeed;
     for (let i = 0; i < 60 * 3; i++) step(60);
-    const outbound = sim.soundPosition().closingSpeed;
+    const outbound = sim.flightSound().closingSpeed;
     sim.resetView();
-    const chase = sim.soundPosition().closingSpeed;
+    const chase = sim.flightSound().closingSpeed;
     sim.setMap(true);
     step(60);
     return {
@@ -111,7 +111,7 @@ test("instruments keep time and engine pitch follows the pass through camera cut
       inbound,
       outbound,
       chase,
-      map: sim.soundPosition().closingSpeed,
+      map: sim.flightSound().closingSpeed,
     };
   });
   expect(Math.abs(result.cadence - 600)).toBeLessThanOrEqual(1);
