@@ -80,13 +80,14 @@ export class InletStorm {
         this.inlet.uniforms.uBelow.value
     );
   }
-  /** Calls the storm in, or sends one away early. */
+  /** Calls the storm in, or sends one away early. Returns whether one is on its way. */
   toggle() {
     if (this.cycle.active) this.cycle.dismiss();
     else {
       this.strikes = 0;
       this.cycle.call();
     }
+    return this.cycle.active;
   }
   step(dt: number) {
     if (this.cycle.step(dt)) this.discharge();

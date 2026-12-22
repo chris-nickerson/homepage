@@ -4,10 +4,10 @@ import { animateEclipse } from "./eclipse";
 import { placeContent, populateProfile, renderStory } from "./profile-view";
 import { fleet } from "./fleet";
 import { createHangar, showAircraft } from "./hangar";
-import { createAnnouncements } from "./announcements";
 import { Soundscape } from "./audio";
 import { createPostcard } from "./postcard";
 import type { Quality, Simulation } from "./simulation";
+import type { StormPhase } from "./storm";
 import type { PlaceId } from "./places";
 
 /** The browser tests in e2e/ read the flight and set up landings through this hook. */
@@ -32,6 +32,8 @@ let toastTimer = 0;
 let dialogSession:
   | { dialog: HTMLDialogElement; pauseOnClose: boolean }
   | undefined;
+let announcedGrove = -1;
+let announcedLanding = 0;
 function toast(text: string) {
   $("toast").textContent = text;
   $("toast").classList.add("visible");
@@ -41,7 +43,6 @@ function toast(text: string) {
     3500,
   );
 }
-const announcements = createAnnouncements(toast, sound);
 populateProfile();
 const hangar = createHangar((id) => {
   if (!sim) return;
@@ -179,6 +180,7 @@ function updateUI(refreshInstruments = true) {
     $("storm").querySelector("span")!,
     sim?.storm.cycle.active ? "Clear the sky" : "Call the rain",
   );
+  if (!paused) announceStorm();
   $("pause").setAttribute("aria-pressed", String(paused));
   $("pause").setAttribute(
     "aria-label",
@@ -197,7 +199,6 @@ function updateUI(refreshInstruments = true) {
         : "Release water",
   );
   if (!sim || !flight) return;
-  announcements.update(sim);
   if (document.activeElement !== $("throttle"))
     $<HTMLInputElement>("throttle").value = String(
       Math.round(flight.throttle * 100),
@@ -245,6 +246,13 @@ function updateUI(refreshInstruments = true) {
         ? "Gently lift the nose. Let the floats meet the water."
         : "Keep the wings level. Ease the nose down toward the open water.",
   );
+  if (landed && flight.landingCount !== announcedLanding) {
+    announcedLanding = flight.landingCount;
+    const sink = flight.touchdownSink.toFixed(1);
+    toast(
+      `${flight.touchdownSink < 1.5 ? "Soft landing" : flight.touchdownSink < 3 ? "Nice landing" : "On the floats"} · ${sink} m/s at touchdown`,
+    );
+  }
   setText($("speed-label"), flight.onWater ? "Water speed" : "Airspeed");
   if (refreshInstruments) updateInstruments(sim);
   setText(
@@ -321,6 +329,11 @@ function updateRainUI() {
   if (!sim || !active) return;
   const run = sim.rainRun,
     jet = sim.flight.jet;
+  if (run.complete && announcedGrove !== run.index) {
+    announcedGrove = run.index;
+    sound.groveReached();
+    toast(`${run.grove.name} is ${jet ? "in bloom" : "taking root"}.`);
+  }
   $("rain-count").textContent = `Grove ${run.index + 1} of 3`;
   $("rain-name").textContent = run.finished
     ? jet
@@ -399,6 +412,7 @@ function travel(move: (simulation: Simulation) => void) {
 }
 function startRainRun(index = 0, fresh = false) {
   return travel((simulation) => {
+    if (fresh) announcedGrove = -1;
     simulation.startRainRun(index, fresh);
     setPilot(true);
   });
@@ -491,10 +505,33 @@ function takePostcard() {
 }
 $("postcard-camera").addEventListener("click", takePostcard);
 $("view").addEventListener("click", toggleView);
+const stormToasts: Partial<Record<StormPhase, string>> = {
+  gathering: "Rain’s on the way.",
+  breaking: "The storm is moving off.",
+  afterglow: "After rain.",
+};
+let announcedStorm: StormPhase = "clear";
+/** The storm the page opens under passes without comment. */
+let stormCalled = false;
+function announceStorm() {
+  const phase = sim?.storm.cycle.phase ?? "clear";
+  if (phase === announcedStorm) return;
+  announcedStorm = phase;
+  const message = stormToasts[phase];
+  if (stormCalled && message) toast(message);
+}
 function toggleStorm() {
   if (!sim) return;
-  sim.storm.toggle();
-  announcements.stormToggled(sim);
+  const coming = sim.storm.toggle();
+  stormCalled = true;
+  if (sim.paused) {
+    announcedStorm = sim.storm.cycle.phase;
+    toast(
+      coming
+        ? "Resume the simulation to bring in the rain."
+        : "Resume the simulation to clear the sky.",
+    );
+  }
   updateUI();
 }
 $("storm").addEventListener("click", toggleStorm);
