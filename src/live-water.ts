@@ -216,8 +216,6 @@ void main(){
       this.sources[i].y -= cz;
     }
     const previous = renderer.getRenderTarget();
-    const shadows = renderer.shadowMap.enabled;
-    renderer.shadowMap.enabled = false;
     if (cut) {
       uniforms.uReset.value = 1;
       this.pass(renderer);
@@ -230,7 +228,6 @@ void main(){
       this.pass(renderer);
       shift.set(0, 0);
     }
-    renderer.shadowMap.enabled = shadows;
     renderer.setRenderTarget(previous);
     this.count = 0;
     this.frame.set(cx, cz, this.frame.z, 1);
