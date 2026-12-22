@@ -1,5 +1,6 @@
 import { Vector3 } from "three";
-import { smoothstep, WORLD_SIZE } from "./terrain";
+import { WORLD_SIZE } from "./terrain";
+import { smoothstep } from "../math";
 
 export const inletSun = new Vector3(-0.14, 0.17, -1).normalize();
 

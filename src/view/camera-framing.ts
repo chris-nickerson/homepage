@@ -1,5 +1,6 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
-import { clamp, terrainHeight } from "../inlet/terrain";
+import { terrainHeight } from "../inlet/terrain";
+import { clamp } from "../math";
 import type { Arrival } from "../flight/arrival";
 import { places } from "../land/places";
 

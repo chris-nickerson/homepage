@@ -48,6 +48,7 @@ The browser tests render the inlet on the GPU, so they run locally rather than i
 - `src/simulation.ts` is the flight's clock. It builds the inlet without blocking the page, steps the physics at a fixed 60 Hz and draws each frame.
 - `src/world.ts` assembles the land, the water and the sky's light.
 - `src/startup.ts` lets the page respond while the inlet is built.
+- `src/math.ts` holds the arithmetic that several folders share.
 
 Each folder answers one question:
 

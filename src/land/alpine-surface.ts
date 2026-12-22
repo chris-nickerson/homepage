@@ -1,7 +1,7 @@
 import * as T from "three";
 import { stormOpening } from "../inlet/light";
 import { alpenglowGLSL, noiseGLSL, slopeNormalGLSL } from "../shaders";
-import { seededRandom } from "../inlet/terrain";
+import { seededRandom } from "../math";
 
 export function graniteRelief() {
   const size = 256;

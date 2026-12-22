@@ -1,16 +1,11 @@
 import { Vector3, Quaternion, Euler, MathUtils } from "three";
 import type { ValleyWind } from "../inlet/valley-wind";
 import { FLOAT_HEIGHT, buoyancy } from "./float-contact";
-import {
-  clamp,
-  riverCenter,
-  terrainHeight,
-  smoothstep,
-} from "../inlet/terrain";
+import { riverCenter, terrainHeight } from "../inlet/terrain";
+import { clamp, smoothstep, GRAVITY } from "../math";
 import type { AircraftId } from "./fleet";
 import {
   Controls,
-  GRAVITY,
   densityRatio,
   dragPerMass,
   performanceByType,

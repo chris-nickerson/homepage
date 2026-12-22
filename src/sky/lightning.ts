@@ -1,6 +1,6 @@
 import * as T from "three";
 import { FLASH_INTERVAL, flashLight } from "./storm-cycle";
-import { clamp, seededRandom } from "../inlet/terrain";
+import { clamp, seededRandom } from "../math";
 
 const MAX_NODES = 2200;
 

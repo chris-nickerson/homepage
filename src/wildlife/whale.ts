@@ -1,6 +1,6 @@
 import * as T from "three";
 import { inletRoute } from "./migration";
-import { seededRandom, smoothstep } from "../inlet/terrain";
+import { seededRandom, smoothstep } from "../math";
 import type { ValleyWind } from "../inlet/valley-wind";
 import type { LiveWater } from "../water/live-water";
 

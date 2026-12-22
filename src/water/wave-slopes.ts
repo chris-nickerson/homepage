@@ -1,5 +1,5 @@
 import * as T from "three";
-import { seededRandom } from "../inlet/terrain";
+import { seededRandom } from "../math";
 
 export function createWaveSlopeTexture() {
   const size = 128;

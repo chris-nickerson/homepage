@@ -5,7 +5,8 @@ import { Rain } from "./rain";
 import type { RenderPipeline } from "../view/render-pipeline";
 import { StormCycle } from "./storm-cycle";
 import { DECK_BASE, createStormSky, type StormUniforms } from "./storm-sky";
-import { seededRandom, terrainHeight } from "../inlet/terrain";
+import { terrainHeight } from "../inlet/terrain";
+import { seededRandom } from "../math";
 import type { createWorld } from "../world";
 
 type Inlet = {

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { inletSun } from "../inlet/light";
 import type { StormUniforms } from "./storm-sky";
-import { seededRandom } from "../inlet/terrain";
+import { seededRandom } from "../math";
 
 const BOX = 84;
 /** Large drops fall at about this speed; anything much bigger breaks up. */

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { GRAVITY } from "../flight/aerodynamics";
+import { GRAVITY } from "../math";
 
 /** Taps on each side of the centre of the dispersion kernel. */
 const REACH = 4;

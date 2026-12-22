@@ -1,6 +1,7 @@
 import * as T from "three";
 import { noiseGLSL } from "../shaders";
-import { clamp, hash, smoothstep, terrainHeight } from "../inlet/terrain";
+import { terrainHeight } from "../inlet/terrain";
+import { clamp, hash, smoothstep } from "../math";
 
 const EXTENT = 11800;
 const CELLS = 236;

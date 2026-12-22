@@ -1,7 +1,8 @@
 import { Vector3, CatmullRomCurve3, Sphere } from "three";
 import { SwanWakes } from "./swan-wakes";
 import { SwanFlock } from "./swan";
-import { seededRandom, smoothstep, terrainHeight } from "../inlet/terrain";
+import { terrainHeight } from "../inlet/terrain";
+import { seededRandom, smoothstep } from "../math";
 import type { ValleyWind } from "../inlet/valley-wind";
 
 const crossing = [

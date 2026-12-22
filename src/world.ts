@@ -7,13 +7,8 @@ import {
   stormOpening,
   sunlightVisibility,
 } from "./inlet/light";
-import {
-  fbm,
-  seededRandom,
-  terrainHeight,
-  WORLD_SIZE,
-  riverCenter,
-} from "./inlet/terrain";
+import { terrainHeight, WORLD_SIZE, riverCenter } from "./inlet/terrain";
+import { fbm, seededRandom } from "./math";
 import { GRID, Watershed } from "./land/hydrology";
 import {
   canopyFootprints,

@@ -6,7 +6,7 @@ import {
   type SceneUniforms,
 } from "../view/composite";
 import { noiseGLSL } from "../shaders";
-import { seededRandom } from "../inlet/terrain";
+import { seededRandom } from "../math";
 
 /** What every surface needs to know about the weather. One set of values, shared by reference. */
 export const stormUniforms = () => ({

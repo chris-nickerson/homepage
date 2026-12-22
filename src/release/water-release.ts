@@ -1,5 +1,5 @@
 import * as T from "three";
-import { GRAVITY } from "../flight/aerodynamics";
+import { GRAVITY } from "../math";
 import { AIRFRAME_SCALE, NOZZLE_HEIGHT } from "../aircraft/airframe";
 import type { Flight } from "../flight/flight";
 import { terrainHeight } from "../inlet/terrain";

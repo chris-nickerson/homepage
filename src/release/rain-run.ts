@@ -1,5 +1,6 @@
 import * as T from "three";
-import { terrainHeight, seededRandom, clamp } from "../inlet/terrain";
+import { terrainHeight } from "../inlet/terrain";
+import { seededRandom, clamp } from "../math";
 import type { Flight } from "../flight/flight";
 import { predictWaterImpact } from "./water-release";
 

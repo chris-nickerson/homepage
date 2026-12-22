@@ -1,5 +1,5 @@
 import { MathUtils } from "three";
-import { clamp, seededRandom, smoothstep } from "../inlet/terrain";
+import { clamp, seededRandom, smoothstep } from "../math";
 
 export type StormPhase =
   | "clear"

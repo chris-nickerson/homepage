@@ -1,6 +1,7 @@
 import * as T from "three";
 import { inletSun } from "../inlet/light";
-import { seededRandom, clamp, terrainHeight, hash } from "../inlet/terrain";
+import { terrainHeight } from "../inlet/terrain";
+import { seededRandom, clamp, hash } from "../math";
 import { Watershed, GRID } from "../land/hydrology";
 import type { SceneUniforms } from "../view/composite";
 import type { StormUniforms } from "./storm-sky";

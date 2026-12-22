@@ -1,6 +1,6 @@
 import * as T from "three";
 import { buoyancy } from "./float-contact";
-import { clamp, smoothstep } from "../inlet/terrain";
+import { clamp, smoothstep } from "../math";
 import type { Flight } from "./flight";
 import { places, type PlaceId } from "../land/places";
 

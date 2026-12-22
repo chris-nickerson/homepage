@@ -1,5 +1,6 @@
 import * as T from "three";
-import { terrainHeight, clamp } from "../inlet/terrain";
+import { terrainHeight } from "../inlet/terrain";
+import { clamp } from "../math";
 /** Trace headwaters down the actual continuous terrain gradient, then build flowing ribbons. */
 export function createRivers(scene: T.Scene) {
   const sources = [

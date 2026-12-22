@@ -1,4 +1,5 @@
-import { clamp, smoothstep, WORLD_SIZE } from "./terrain";
+import { WORLD_SIZE } from "./terrain";
+import { clamp, smoothstep } from "../math";
 
 export function flightSeed(query: string, random: () => number) {
   const value = new URLSearchParams(query).get("seed");

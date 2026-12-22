@@ -1,4 +1,4 @@
-import { clamp } from "../inlet/terrain";
+import { clamp } from "../math";
 
 const FOLLOW_RATE = 14;
 const FLING_DECAY = 10;

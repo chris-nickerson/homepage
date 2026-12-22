@@ -1,7 +1,8 @@
 import { ValleyWind } from "../inlet/valley-wind";
 import * as T from "three";
 import { groves } from "../release/rain-run";
-import { terrainHeight, fbm, smoothstep, WORLD_SIZE } from "../inlet/terrain";
+import { terrainHeight, WORLD_SIZE } from "../inlet/terrain";
+import { fbm, smoothstep } from "../math";
 
 function forestDensity(x: number, z: number, y: number) {
   let clearing = 1;

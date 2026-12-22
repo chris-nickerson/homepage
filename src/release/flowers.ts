@@ -3,7 +3,8 @@ import type { Flight } from "../flight/flight";
 import { KESTREL_VENT as VENT } from "../aircraft/kestrel";
 import { bloom, fallingPetals, pollen } from "./flower-shapes";
 import { flowerMaterials, RIPPLE_DURATION } from "./flower-materials";
-import { seededRandom, terrainHeight } from "../inlet/terrain";
+import { terrainHeight } from "../inlet/terrain";
+import { seededRandom } from "../math";
 
 /** Flower drops per second. Each impact plants a pair of blossoms. */
 export const FLOWERS_PER_SECOND = 26;

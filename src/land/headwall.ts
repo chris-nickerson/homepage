@@ -1,5 +1,6 @@
 import * as T from "three";
-import { fbm, noise, smoothstep, WORLD_SIZE } from "../inlet/terrain";
+import { WORLD_SIZE } from "../inlet/terrain";
+import { fbm, noise, smoothstep } from "../math";
 import { alpenglowGLSL, noiseGLSL } from "../shaders";
 
 const summits = [

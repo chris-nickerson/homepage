@@ -6,7 +6,8 @@ import { shoreline } from "../src/land/shore";
 import { Runoff } from "../src/sky/weather";
 import { cirqueShelter } from "../src/land/alpine-surface";
 import { canopyFootprints } from "../src/land/forest";
-import { seededRandom, terrainHeight, WORLD_SIZE } from "../src/inlet/terrain";
+import { terrainHeight, WORLD_SIZE } from "../src/inlet/terrain";
+import { seededRandom } from "../src/math";
 import { canPlantTree, forestCover } from "../src/land/landscape";
 import { omitLakeBed, terrainTiles } from "../src/land/height-grid";
 

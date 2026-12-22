@@ -1,5 +1,6 @@
 import * as T from "three";
-import { terrainHeight, seededRandom, fbm } from "../inlet/terrain";
+import { terrainHeight } from "../inlet/terrain";
+import { seededRandom, fbm } from "../math";
 import { places } from "./places";
 
 /** Shore stones and bent reeds, placed only around the berths where the camera comes close. */

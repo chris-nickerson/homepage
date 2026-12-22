@@ -4,7 +4,8 @@ import { Scene, Vector3 } from "three";
 import { RainRun, groves } from "../src/release/rain-run";
 import { WaterRelease, predictWaterImpact } from "../src/release/water-release";
 import { Flight } from "../src/flight/flight";
-import { seededRandom, terrainHeight } from "../src/inlet/terrain";
+import { terrainHeight } from "../src/inlet/terrain";
+import { seededRandom } from "../src/math";
 
 test("rain run only credits water that reaches the active land target", () => {
   const run = new RainRun(),

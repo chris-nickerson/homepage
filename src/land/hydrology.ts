@@ -1,4 +1,5 @@
-import { clamp, terrainHeight, WORLD_SIZE } from "../inlet/terrain";
+import { terrainHeight, WORLD_SIZE } from "../inlet/terrain";
+import { clamp } from "../math";
 export const GRID = 128;
 export const SAVE_KEY = "after-rain.watershed.v1";
 interface SavedWatershed {

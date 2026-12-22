@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { seededRandom, WORLD_SIZE } from "../inlet/terrain";
+import { WORLD_SIZE } from "../inlet/terrain";
+import { seededRandom } from "../math";
 
 export function canopyFootprints(
   trees: { x: number; z: number; r: number; h: number }[],
