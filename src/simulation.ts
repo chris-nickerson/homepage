@@ -33,6 +33,7 @@ import { Arrival } from "./arrival";
 import { LookAround } from "./look-around";
 import { terrainHeight } from "./terrain";
 import { InletStorm } from "./inlet-storm";
+import { MapOverlay } from "./map-overlay";
 import { stormUniforms } from "./storm-sky";
 import { FLOAT_HEIGHT } from "./float-contact";
 
@@ -135,11 +136,7 @@ export class Simulation {
   private readonly soundOffset = new T.Vector3();
   private surfaceMix = 0;
   private readonly adaptiveQuality = new AdaptiveQuality();
-  private route!: T.Line;
-  private routePoints = new Float32Array(6000 * 3);
-  private routeCount = 0;
-  private routeClock = 0;
-  private marker!: T.Mesh;
+  private mapOverlay!: MapOverlay;
   private viewMix = 0;
   private basePixelRatio = 1;
   private readonly landingLight = new T.SpotLight(0xffdba2, 0, 360, 0.22, 0.78);
@@ -269,32 +266,7 @@ export class Simulation {
           this.world.liveWater.press(x, z, 1.4, -70, 6);
       });
       this.configureAircraft();
-      const rg = new T.BufferGeometry();
-      rg.setAttribute("position", new T.BufferAttribute(this.routePoints, 3));
-      rg.setDrawRange(0, 0);
-      this.route = new T.Line(
-        rg,
-        new T.LineBasicMaterial({
-          color: 0xf6c995,
-          transparent: true,
-          opacity: 0.7,
-          depthTest: false,
-        }),
-      );
-      this.route.visible = false;
-      this.route.frustumCulled = false;
-      this.scene.add(this.route);
-      this.marker = new T.Mesh(
-        new T.RingGeometry(36, 43, 40),
-        new T.MeshBasicMaterial({
-          color: 0xffd8a0,
-          side: T.DoubleSide,
-          depthTest: false,
-        }),
-      );
-      this.marker.rotation.x = -Math.PI / 2;
-      this.marker.visible = false;
-      this.scene.add(this.marker);
+      this.mapOverlay = new MapOverlay(this.scene);
       this.resize();
       this.resetPresentation();
       await this.pipeline.compile(
@@ -515,8 +487,7 @@ export class Simulation {
   }
   setMap(value: boolean) {
     this.map = value;
-    this.route.visible = value;
-    this.marker.visible = value;
+    this.mapOverlay.show(value);
     if (this.paused) {
       this.viewMix = value ? 1 : 0;
       this.updateCamera(1, true);
@@ -658,23 +629,7 @@ export class Simulation {
       this.runoff.update(this.watershed);
       this.hydroClock = 0;
     }
-    this.routeClock += dt;
-    if (this.routeClock > 0.8) {
-      this.routeClock = 0;
-      if (this.routeCount >= 6000) {
-        this.routePoints.copyWithin(0, 3);
-        this.routeCount = 5999;
-      }
-      const i = this.routeCount++ * 3;
-      this.routePoints[i] = this.flight.position.x;
-      this.routePoints[i + 1] = Math.max(
-        terrainHeight(this.flight.position.x, this.flight.position.z) + 8,
-        8,
-      );
-      this.routePoints[i + 2] = this.flight.position.z;
-      this.route.geometry.getAttribute("position").needsUpdate = true;
-      this.route.geometry.setDrawRange(0, this.routeCount);
-    }
+    this.mapOverlay.step(dt, this.flight.position);
     this.saveClock += dt;
     if (this.saveClock > 12) {
       this.save();
@@ -739,8 +694,7 @@ export class Simulation {
     this.flowers?.refreshGround();
     this.setMap(false);
     this.viewMix = 0;
-    this.routeCount = 0;
-    this.route.geometry.setDrawRange(0, 0);
+    this.mapOverlay.restart();
     this.look.clear();
     this.framing.stopPass();
     this.resetPresentation();
@@ -840,10 +794,7 @@ export class Simulation {
   }
   private render(prepareLanding = false) {
     this.renderMetrics.begin();
-    if (this.marker.visible) {
-      const { x, z } = this.presentation.position;
-      this.marker.position.set(x, Math.max(0, terrainHeight(x, z)) + 15, z);
-    }
+    this.mapOverlay.follow(this.presentation.position);
     const shadowStrength =
       prepareLanding || this.arrival || this.flight.onWater
         ? 1
@@ -1105,15 +1056,7 @@ export class Simulation {
         view: this.camera.matrixWorldInverse.toArray(),
         projection: this.camera.projectionMatrix.toArray(),
       },
-      route: {
-        visible: this.route.visible,
-        recent: Array.from(
-          this.routePoints.subarray(
-            Math.max(0, this.routeCount - 16) * 3,
-            this.routeCount * 3,
-          ),
-        ),
-      },
+      route: this.mapOverlay.stats(),
       delivered: this.watershed.delivered,
       bloomCount: this.bloomCount,
       storageAvailable: this.storageAvailable,

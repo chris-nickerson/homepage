@@ -53,6 +53,7 @@ The browser tests render the inlet on the GPU, so they run locally rather than i
 - `src/terrain.ts` defines the height of the land. `src/world.ts` builds the terrain, forest, water and sky from it.
 - `src/hydrology.ts` moves water across the watershed, and `src/watershed-store.ts` saves it in `localStorage`.
 - `src/inlet-storm.ts` runs the storm over the inlet: it steps the weather, chooses where lightning falls and shows both. `src/storm.ts` is the life of a storm. `src/storm-sky.ts` raymarches its cloud, `src/lightning.ts` grows each bolt, `src/cascades.ts` finds where the waterfalls run, and `src/rain.ts` and `src/storm-audio.ts` do the rest.
+- `src/map-overlay.ts` draws the flight's trail and the ring around the aircraft on the watershed map.
 - `src/live-water.ts` solves the waves around the aircraft on the GPU.
 - `src/rainbow.ts` computes the rainbow's colours; `src/shower.ts` and `src/shaders.ts` draw it.
 - The [scripts](scripts/README.md) regenerate the baked images.
