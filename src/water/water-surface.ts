@@ -3,6 +3,7 @@ import { noiseGLSL, type StormUniforms } from "../glsl";
 import { inletMoon, inletSun, stormOpening } from "../inlet/light";
 import { WATER_SIZE } from "../inlet/terrain";
 import type { ValleyWind } from "../inlet/valley-wind";
+import { landscapeGLSL } from "../land/landscape";
 import { showerGLSL } from "../sky/shower";
 import { LiveWater } from "./live-water";
 import { createWaveSlopeTexture } from "./wave-slopes";
@@ -45,6 +46,7 @@ uniform mat4 uReflectionInverse;
 ${stormOpening}
 ${noiseGLSL}
 ${showerGLSL}
+${landscapeGLSL}
 
 // Rings from raindrops: one drop per cell, each landing somewhere new every time its ring dies away.
 vec2 rings(vec2 p, float time, float amount) {
@@ -65,8 +67,8 @@ void main() {
   vec2 wind = uWindAxis;
   vec2 crossWind = vec2(-wind.y, wind.x);
   vec2 q = vec2(dot(p, wind), dot(p, crossWind));
-  vec4 land = texture2D(uLandscape, (p/15000. + .5)*(319./320.) + .5/320.);
-  float depth = max(0., 60. - land.b * 180.);
+  vec4 land = landscapeAt(p);
+  float depth = max(0., -groundHeight(land));
   vec2 dx = dFdx(p), dy = dFdy(p);
   float footprint = max(length(dx), length(dy));
 

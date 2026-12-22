@@ -1,4 +1,5 @@
 import * as T from "three";
+import { landscapeGLSL } from "../land/landscape";
 import { GRAVITY } from "../math";
 
 /** Taps on each side of the centre of the dispersion kernel. */
@@ -114,6 +115,7 @@ export class LiveWater {
       fragmentShader: `
 uniform sampler2D uState,uLandscape;uniform vec2 uShift,uCorner;uniform float uReset;
 uniform vec4 uSources[${SOURCES}];uniform float uFoam[${SOURCES}];uniform int uCount;
+${landscapeGLSL}
 const int N=${this.cells};
 ivec2 at;
 vec4 state(ivec2 p){return any(lessThan(p,ivec2(0)))||any(greaterThanEqual(p,ivec2(N)))?vec4(0.):texelFetch(uState,p,0);}
@@ -147,7 +149,7 @@ void main(){
   vec2 edge=min(cell,float(N)-1.-cell)/float(N);
   float open=smoothstep(0.,.10,min(edge.x,edge.y));
   h*=mix(.90,1.,open);v*=mix(.90,1.,open);foam*=mix(.94,1.,open);
-  float ground=texture2D(uLandscape,((uCorner+here)/15000.+.5)*(319./320.)+.5/320.).b*180.-60.;
+  float ground=groundHeight(landscapeAt(uCorner+here));
   if(ground>1.)h=v=0.;
   gl_FragColor=vec4(clamp(h,-3.,3.),clamp(v,-12.,12.),foam,1.);
 }`,
@@ -174,7 +176,7 @@ void main(){
     this.foam[this.count++] = foam;
     this.calm = 0;
   }
-  /** Called once per physics tick. The solver takes the same step, inside the next frame. */
+  /** Called once per physics tick, for the solver to catch up with in the next frame. */
   tick() {
     this.steps++;
     this.calm += STEP;
@@ -185,7 +187,7 @@ void main(){
     this.count = this.steps = 0;
     this.frame.w = 0;
   }
-  /** Runs the steps the physics took since the last frame. */
+  /** Runs the steps the physics took since the last frame, up to three of them. */
   update(renderer: T.WebGLRenderer, x: number, z: number, heading: number) {
     const steps = this.steps;
     this.steps = 0;

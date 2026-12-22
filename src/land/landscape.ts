@@ -38,10 +38,21 @@ export function canPlantTree(x: number, z: number, y: number, roll: number) {
   return roll <= coverOnSlope(density, y, slope / 17);
 }
 
+const TEXELS = 320;
+/** The blue channel holds the ground from this height, in metres, to `HEIGHT_RANGE` above it. */
+const LOWEST = -60;
+const HEIGHT_RANGE = 180;
+
+/** Reads the map at a point in metres, and the height of the ground from what it holds there. */
+export const landscapeGLSL = `
+vec4 landscapeAt(vec2 p){return texture2D(uLandscape,(p/${WORLD_SIZE}.+.5)*(${TEXELS - 1}./${TEXELS}.)+.5/${TEXELS}.);}
+float groundHeight(vec4 land){return land.b*${HEIGHT_RANGE}.+(${LOWEST}.);}
+`;
+
 /** A CPU-baked map of sun shelter, forest cover and depth, plus wind exposure from `ValleyWind`.
  * The terrain, trees and water all sample it. */
 export function landscapeMap(sun: T.Vector3, seed: number) {
-  const n = 320,
+  const n = TEXELS,
     heights = new Float32Array(n * n),
     data = new Uint8Array(n * n * 4);
   const spacing = WORLD_SIZE / (n - 1);
@@ -89,7 +100,7 @@ export function landscapeMap(sun: T.Vector3, seed: number) {
         ) * 255,
       );
       data[i * 4 + 2] = Math.round(
-        T.MathUtils.clamp((y + 60) / 180, 0, 1) * 255,
+        T.MathUtils.clamp((y - LOWEST) / HEIGHT_RANGE, 0, 1) * 255,
       );
       data[i * 4 + 3] = 255;
     }
