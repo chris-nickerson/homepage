@@ -176,7 +176,7 @@ function updateUI(refreshInstruments = true) {
   );
   updateRainUI();
   const paused = !!sim?.paused,
-    releasing = !!sim?.releaseRequested;
+    releasing = !!sim?.release.requested;
   $("night-flight").setAttribute("aria-pressed", String(!!sim?.night));
   $("storm").setAttribute("aria-pressed", String(!!sim?.storm.cycle.active));
   setText(
@@ -275,9 +275,9 @@ function updateUI(refreshInstruments = true) {
     setText($("watered"), sim.watershed.wateredCells.toString());
     $("flower-metric").toggleAttribute(
       "hidden",
-      !flight.jet && !sim.bloomCount,
+      !flight.jet && !sim.release.bloomCount,
     );
-    setText($("flowers"), sim.bloomCount.toLocaleString());
+    setText($("flowers"), sim.release.bloomCount.toLocaleString());
     setText(
       $("released"),
       Math.round(sim.watershed.delivered).toLocaleString(),
@@ -338,7 +338,7 @@ function updateRainUI() {
       : "This grove has enough water.";
   else if (run.missed)
     instruction.textContent = "You passed the grove. Try another pass.";
-  else if (sim.releasing)
+  else if (sim.release.active)
     instruction.textContent = jet ? "Dropping flowers." : "Releasing water.";
   else if (run.aimed)
     instruction.textContent = `Right here. Hold Space or ${jet ? "Bloom" : "Spray"}.`;
@@ -469,7 +469,7 @@ function togglePause() {
 }
 function toggleRelease() {
   if (!sim || sim.arrival || sim.flight.onWater) return;
-  const enabled = sim.toggleRelease();
+  const enabled = sim.release.toggle();
   if (enabled && sim.paused)
     toast(
       sim.flight.jet

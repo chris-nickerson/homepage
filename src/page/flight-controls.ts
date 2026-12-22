@@ -58,7 +58,8 @@ export function bindFlightControls({
     sim.input.throttle = Number(held.has("=")) - Number(held.has("-"));
   }
   function updateRelease() {
-    simulation()?.holdRelease(spaceDown || sprayPointer !== undefined);
+    const sim = simulation();
+    sim?.release.hold(spaceDown || sprayPointer !== undefined, sim.paused);
   }
   function releaseHeldControls() {
     keys.clear();
@@ -161,7 +162,7 @@ export function bindFlightControls({
   });
   function releaseControls() {
     releaseHeldControls();
-    simulation()?.stopRelease();
+    simulation()?.release.stop();
   }
   window.addEventListener("blur", releaseControls);
   document.addEventListener("visibilitychange", () => {

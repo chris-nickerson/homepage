@@ -23,16 +23,7 @@ import { createBuildings } from "./land/buildings";
 import { places, type PlaceId } from "./inlet/places";
 import { RainRun, createGroves } from "./release/rain-run";
 import { SurfaceSpray } from "./aircraft/surface-spray";
-import {
-  DROPS_PER_SECOND,
-  WaterRelease,
-  predictWaterImpact,
-} from "./release/water-release";
-import {
-  FLOWERS_PER_SECOND,
-  FlowerRelease,
-  predictFlowerImpact,
-} from "./release/flowers";
+import { Release } from "./release/release";
 import { WingVapor } from "./aircraft/wing-vapor";
 import { Arrival } from "./flight/arrival";
 import { LookAround } from "./view/look-around";
@@ -60,14 +51,9 @@ export class Simulation {
   arrival?: Arrival;
   manualApproach?: PlaceId;
   surfaceSpray!: SurfaceSpray;
-  water!: WaterRelease;
-  private flowers?: FlowerRelease;
+  release!: Release;
   private vapor?: WingVapor;
   private flowerView = 0;
-  private lastPetals = -Infinity;
-  get bloomCount() {
-    return this.flowers?.bloomCount ?? 0;
-  }
   get trackingFlowers() {
     return this.flowerView > 0.1;
   }
@@ -88,28 +74,6 @@ export class Simulation {
   paused = false;
   night = false;
   map = false;
-  private releaseHeld = false;
-  private burstUntil = -Infinity;
-  private releaseToggled = false;
-  holdRelease(held: boolean) {
-    if (held && !this.releaseHeld && this.flight.jet && !this.paused)
-      this.burstUntil = this.elapsed + 0.24;
-    this.releaseHeld = held;
-  }
-  get releaseRequested() {
-    return (
-      this.releaseToggled || this.releaseHeld || this.elapsed < this.burstUntil
-    );
-  }
-  toggleRelease() {
-    this.releaseToggled = !this.releaseToggled;
-    return this.releaseToggled;
-  }
-  stopRelease() {
-    this.burstUntil = -Infinity;
-    this.releasing = this.releaseToggled = this.releaseHeld = false;
-  }
-  releasing = false;
   low = false;
   growing = false;
   groundTime = 0;
@@ -264,12 +228,13 @@ export class Simulation {
       this.runoff = new Runoff(this.scene);
       this.groves = createGroves(this.scene, this.rainRun);
       this.surfaceSpray = new SurfaceSpray(this.scene);
-      this.water = new WaterRelease(this.scene, (x, z) => {
-        this.watershed.deposit(x, z, 1.0);
-        this.rainRun.deposit(x, z, 1.0);
-        if (terrainHeight(x, z) < 0 && Math.random() < 0.35)
-          this.world.water.liveWater.press(x, z, 1.4, -70, 6);
-      });
+      this.release = new Release(
+        this.scene,
+        this.world,
+        this.flight,
+        this.watershed,
+        this.rainRun,
+      );
       this.configureAircraft();
       this.mapOverlay = new MapOverlay(this.scene);
       this.resize();
@@ -329,7 +294,7 @@ export class Simulation {
       this.ready = true;
       this.frame = requestAnimationFrame(this.animate);
     } catch (error) {
-      this.release();
+      this.tearDown();
       this.renderer.forceContextLoss();
       throw error;
     }
@@ -353,7 +318,7 @@ export class Simulation {
   }
   selectAircraft(id: AircraftId) {
     if (id === this.aircraftId) return;
-    this.stopRelease();
+    this.release.stop();
     this.vapor?.clear();
     const next = this.hangar.get(id) ?? createAircraft(id);
     this.hangar.set(id, next);
@@ -372,20 +337,8 @@ export class Simulation {
   private configureAircraft() {
     this.flight.aircraftId = this.aircraftId;
     this.flowerView = 0;
-    this.lastPetals = -Infinity;
-    if (!this.flight.jet) return;
-    this.vapor ??= new WingVapor(this.scene);
-    this.flowers ??= new FlowerRelease(
-      this.scene,
-      (x, z) => {
-        const run = this.rainRun;
-        if (!run.active || run.complete) return;
-        run.deposit(x, z, DROPS_PER_SECOND / FLOWERS_PER_SECOND);
-        if (run.complete) this.flowers!.bloomGrove(run.grove);
-      },
-      this.world.surfaceHeight,
-      this.world.water.level,
-    );
+    if (this.flight.jet) this.vapor ??= new WingVapor(this.scene);
+    this.release.load();
   }
   private updateAircraft(dt: number) {
     this.aircraft.update(dt, {
@@ -535,12 +488,9 @@ export class Simulation {
     if (this.paused) this.render();
   }
   clear() {
-    this.stopRelease();
-    this.water.clear();
-    this.lastPetals = -Infinity;
-    this.flowerView = 0;
+    this.release.clear();
     this.watershed.clear();
-    this.flowers?.clear();
+    this.flowerView = 0;
     this.storage.save(this.watershed, "reset");
     this.refreshRunoff();
   }
@@ -595,10 +545,7 @@ export class Simulation {
     this.elapsed += dt;
     this.storm.step(dt);
     this.flight.storm = this.storm.cycle.wind;
-    this.rainRun.update(
-      this.flight,
-      this.flight.jet ? predictFlowerImpact : predictWaterImpact,
-    );
+    this.rainRun.update(this.flight, this.release.predictImpact);
     if (this.arrival) this.arrival.step(dt, this.flight);
     else if (this.flight.step(dt, this.input) === "boundary-reset") {
       this.endLeg();
@@ -608,21 +555,8 @@ export class Simulation {
       this.manualApproach = undefined;
     this.surfaceSpray.update(dt, this.flight, this.flight.onWater);
     this.pressWater();
-    if (this.flight.onWater) {
-      this.stopRelease();
-      this.rainRun.stop();
-    }
-    this.releasing =
-      !this.arrival && !this.flight.onWater && this.releaseRequested;
-    if (this.releasing) {
-      if (this.flight.jet) {
-        this.flowers!.emit(dt, this.flight);
-      } else this.water.emit(dt, this.flight);
-    }
-    this.water.update(dt, this.flight.wind);
-    if (this.flight.jet && this.flowers?.falling)
-      this.lastPetals = this.elapsed;
-    this.flowers?.update(dt, this.flight.wind, Number(this.night));
+    if (this.flight.onWater) this.rainRun.stop();
+    this.release.step(dt, this.elapsed, !!this.arrival, this.night);
     this.hydroClock += dt;
     if (this.hydroClock >= 0.2) {
       const groundDelta = this.hydroClock * (this.growing ? 12 : 1);
@@ -644,7 +578,7 @@ export class Simulation {
   startRainRun(index = 0, fresh = false) {
     this.endLeg();
     this.rainRun.start(this.flight, index, fresh);
-    this.water.clear();
+    this.release.clearWater();
     this.cutTo(this.rainRun.grove);
   }
   rainGuide() {
@@ -688,15 +622,13 @@ export class Simulation {
   /** Shows a new leg from its first frame. The camera, map, and trail restart so nothing is drawn between the old place and the new one. */
   private cutTo(focus?: { x: number; z: number }) {
     this.paused = false;
-    this.stopRelease();
+    this.release.cut();
     this.vapor?.clear();
-    this.flowers?.clearFalling();
     this.surfaceSpray.clear();
     this.world.water.liveWater.clear();
-    this.lastPetals = -Infinity;
     this.flowerView = 0;
     this.world.focus(focus?.x, focus?.z);
-    this.flowers?.refreshGround();
+    this.release.refreshGround();
     this.setMap(false);
     this.viewMix = 0;
     this.mapOverlay.restart();
@@ -766,7 +698,7 @@ export class Simulation {
     }
     this.viewMix += (Number(this.map) - this.viewMix) * Math.min(1, dt * 1.8);
     const tracking =
-      this.elapsed - this.lastPetals < 1.45 &&
+      this.release.sincePetals < 1.45 &&
       !this.flight.onWater &&
       (!this.rainRun.active || this.rainRun.complete);
     this.flowerView = T.MathUtils.damp(
@@ -963,7 +895,7 @@ export class Simulation {
       sink: this.flight.touchdownSink,
       loadFactor: this.flight.loadFactor,
       stall: this.flight.stall,
-      releasing: this.releasing,
+      releasing: this.release.active,
       engineDistance,
       enginePan: towardEngine.dot(right),
       closingSpeed: this.flyby ? -this.flight.velocity.dot(towardEngine) : 0,
@@ -971,7 +903,7 @@ export class Simulation {
       pan,
       time: this.elapsed,
       jet: this.flight.jet,
-      flowers: this.bloomCount,
+      flowers: this.release.bloomCount,
       challenge: this.rainRun.active,
       rain: this.storm.cycle.rain,
       exposure: this.flight.exposure,
@@ -1015,7 +947,7 @@ export class Simulation {
     this.refreshReflection = true;
     this.updateAircraft(0);
     this.world.setNight(value);
-    this.flowers?.update(0, this.flight.wind, Number(value));
+    this.release.setNight(value);
     this.landmarks.setNight(value);
     this.landingLight.intensity = value ? 56000 : 0;
     this.useEnvironment();
@@ -1066,7 +998,7 @@ export class Simulation {
       },
       route: this.mapOverlay.stats(),
       delivered: this.watershed.delivered,
-      bloomCount: this.bloomCount,
+      bloomCount: this.release.bloomCount,
       storageAvailable: this.storageAvailable,
       elapsed: this.elapsed,
       groundTime: this.groundTime,
@@ -1074,10 +1006,10 @@ export class Simulation {
   }
   stop() {
     if (this.lifetime.signal.aborted) return;
-    this.release();
+    this.tearDown();
     this.save();
   }
-  private release() {
+  private tearDown() {
     if (this.lifetime.signal.aborted) return;
     this.lifetime.abort();
     this.releaseEnvironments();
