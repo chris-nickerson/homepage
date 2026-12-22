@@ -26,9 +26,9 @@ import {
 import { shoreline } from "./land/shore";
 import { places } from "./inlet/places";
 import { LiveWater } from "./water/live-water";
-import type { StormUniforms } from "./sky/storm-sky";
+import type { StormUniforms } from "./glsl";
 import { createInletSky } from "./sky/inlet-sky";
-import { waterFragment, waterVertex } from "./shaders";
+import { waterFragment, waterVertex } from "./water/water-surface";
 
 export async function createWorld(
   scene: T.Scene,

@@ -1,35 +1,5 @@
-import type { DepthTexture, Matrix4, Vector2, Vector3 } from "three";
 import { stormOpening } from "../inlet/light";
-import { noiseGLSL } from "../shaders";
-
-/** The scene camera, the depth it drew and the size of the cloud layer, shared by reference between the
- * composite and everything drawn into that layer. */
-export type SceneUniforms = {
-  uDepth: { value: DepthTexture };
-  uCloudSize: { value: Vector2 };
-  uNearFar: { value: Vector2 };
-  uProjectionInverse: { value: Matrix4 };
-  uCameraWorld: { value: Matrix4 };
-  uCamera: { value: Vector3 };
-};
-
-/** Optical depth of the valley haze along `delta` from a viewer at `height`.
- * An analytic integral through a height-dependent atmosphere, stable for horizontal rays. */
-export const hazeGLSL = `
-float hazeDepth(vec3 delta,float height){
- float h=clamp(delta.y/520.,-24.,24.);
- float integral=abs(h)<.01?1.-h*.5:(1.-exp(-h))/h;
- return length(delta)*.000095*exp(-max(0.,height)/520.)*integral;
-}`;
-
-/** Full-screen passes over the scene: `vRay` is the view ray scaled to unit view depth,
- * so scene depth only has to be linearised to reach the surface. */
-export const screenVertex = `uniform mat4 uProjectionInverse,uCameraWorld;varying vec2 vUv;varying vec3 vRay;void main(){vUv=uv;vRay=mat3(uCameraWorld)*(uProjectionInverse*vec4(position.xy,1.,1.)).xyz;gl_Position=vec4(position.xy,0.,1.);}`;
-
-/** Linear view depth from a sample of the scene depth texture. */
-export const viewDepthGLSL = `
-uniform vec2 uNearFar;
-float viewDepth(float d){return uNearFar.x*uNearFar.y/(uNearFar.y-d*(uNearFar.y-uNearFar.x));}`;
+import { noiseGLSL, hazeGLSL, viewDepthGLSL } from "../glsl";
 
 /** Clouds, the shower and its bow stay linear and premultiplied until this one display transform.
  * Four depth-aware taps reject low-resolution samples across silhouettes. The storm deck is marched with

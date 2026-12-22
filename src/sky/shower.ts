@@ -1,12 +1,52 @@
 import * as T from "three";
-import { RAINBOW_SAMPLES } from "./rainbow";
+import { RAINBOW_MAX_DEG, RAINBOW_MIN_DEG, RAINBOW_SAMPLES } from "./rainbow";
 import {
   hazeGLSL,
   screenVertex,
   viewDepthGLSL,
   type SceneUniforms,
-} from "../view/composite";
-import { noiseGLSL, showerGLSL } from "../shaders";
+  noiseGLSL,
+} from "../glsl";
+
+/** The shower and its bow along one ray, for any pass that knows where the ray meets the scene.
+ * A pass finds the ray's `showerSpan`, ends it at the first opaque surface, then calls `shower`.
+ * Include it after `noiseGLSL`. */
+export const showerGLSL = `
+uniform sampler2D uRainbow;
+uniform vec3 uAntiSun,uSunColor;
+uniform vec4 uShower;
+uniform float uRainbowStrength,uShowerTime;
+// Where a ray runs through the shower: a vertical cylinder from the water to the cloud base.
+vec2 showerSpan(vec3 ro,vec3 rd){
+ vec2 o=ro.xz-uShower.xy,d=rd.xz;
+ float a=dot(d,d),b=dot(o,d),k=b*b-a*(dot(o,o)-uShower.z*uShower.z);
+ if(k<=0.||a<1e-6)return vec2(0.);
+ k=sqrt(k);vec2 span=vec2(-b-k,-b+k)/a;
+ if(abs(rd.y)>1e-5){vec2 slab=(vec2(0.,uShower.w)-ro.y)/rd.y;span=vec2(max(span.x,min(slab.x,slab.y)),min(span.y,max(slab.x,slab.y)));}
+ return vec2(max(span.x,0.),span.y);
+}
+// Premultiplied light from the rain within the span: rain veil plus bow in rgb, veil coverage in alpha.
+// Without detail it skips the texture of the rain, which ripples hide in a reflection.
+vec4 shower(vec3 ro,vec3 rd,vec2 span,bool detail){
+ if(span.y<=span.x)return vec4(0.);
+ vec3 mid=ro+rd*(.5*(span.x+span.y));
+ // Thin toward the edge of the cell and toward the cloud base, so no hard silhouette remains.
+ float radial=length(mid.xz-uShower.xy)/uShower.z;
+ float rain=(span.y-span.x)*(1.-radial*radial)*(1.-smoothstep(uShower.w*.45,uShower.w,mid.y))*uRainbowStrength;
+ float sheets=1.,streaks=1.;
+ if(detail){
+  float az=atan(rd.z,rd.x);
+  sheets=.55+.45*noise2(vec2(az*22.,rd.y*2.6-uShowerTime*.045));
+  // Streaks several cloud-layer pixels wide, so the reduced resolution does not alias them.
+  streaks=.9+.2*noise2(vec2(az*70.,rd.y*5.-uShowerTime*.4));
+ }
+ float veil=(1.-exp(-rain*sheets/9000.))*.24*streaks;
+ float theta=degrees(acos(clamp(dot(rd,uAntiSun),-1.,1.)));
+ vec3 bow=texture2D(uRainbow,vec2((theta-${RAINBOW_MIN_DEG.toFixed(1)})*${((RAINBOW_SAMPLES - 1) / RAINBOW_SAMPLES / (RAINBOW_MAX_DEG - RAINBOW_MIN_DEG)).toFixed(7)}+${(0.5 / RAINBOW_SAMPLES).toFixed(7)},.5)).rgb;
+ bow*=(1.-smoothstep(${(RAINBOW_MAX_DEG - 3).toFixed(1)},${(RAINBOW_MAX_DEG + 6).toFixed(1)},theta))*(1.-exp(-rain*sheets/2600.))*.85;
+ return vec4(vec3(.25,.31,.37)*veil+bow*uSunColor,veil);
+}
+`;
 
 /** The shower stands this far down-sun of the camera, so the bow is always on the far side of the inlet. */
 const SHOWER_DISTANCE = 6000;

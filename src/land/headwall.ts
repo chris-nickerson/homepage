@@ -1,7 +1,8 @@
 import * as T from "three";
 import { WORLD_SIZE } from "../inlet/terrain";
 import { fbm, noise, smoothstep } from "../math";
-import { alpenglowGLSL, noiseGLSL } from "../shaders";
+import { alpenglowGLSL } from "./alpine-surface";
+import { noiseGLSL } from "../glsl";
 
 const summits = [
   [-8100, -12700, 3110, 4650, 4600, -0.31],

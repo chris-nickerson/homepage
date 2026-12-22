@@ -1,7 +1,17 @@
 import * as T from "three";
 import { stormOpening } from "../inlet/light";
-import { alpenglowGLSL, noiseGLSL, slopeNormalGLSL } from "../shaders";
+import { noiseGLSL, slopeNormalGLSL } from "../glsl";
 import { seededRandom } from "../math";
+
+/** The last light on high snow and rock. */
+export const alpenglowGLSL = `
+vec3 alpenglow(vec3 face, float height, float relief, float snow, float exposure) {
+  float crown = smoothstep(1530.,3240.,height + 220.*relief);
+  float sunset = dot(face,vec3(-.81,.49,-.32));
+  float irradiance = crown * smoothstep(.04,.82,sunset+relief) * exposure;
+  return vec3(1.,.32,.105) * irradiance * (.31+1.28*snow);
+}
+`;
 
 export function graniteRelief() {
   const size = 256;

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { slopeNormalGLSL } from "../shaders";
+import { slopeNormalGLSL } from "../glsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   AirframeMotion,

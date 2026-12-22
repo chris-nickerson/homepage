@@ -1,12 +1,8 @@
 import * as T from "three";
 import { inletSun } from "../inlet/light";
-import {
-  compositeFragment,
-  screenVertex,
-  type SceneUniforms,
-} from "./composite";
+import { compositeFragment } from "./composite";
+import { screenVertex, type SceneUniforms, type StormUniforms } from "../glsl";
 import type { Lightning } from "../sky/lightning";
-import type { StormUniforms } from "../sky/storm-sky";
 
 type Pass = { scene: T.Scene; camera: T.Camera; target: T.WebGLRenderTarget };
 

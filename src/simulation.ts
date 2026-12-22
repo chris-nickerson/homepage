@@ -39,7 +39,7 @@ import { LookAround } from "./view/look-around";
 import { terrainHeight } from "./inlet/terrain";
 import { InletStorm } from "./sky/inlet-storm";
 import { MapOverlay } from "./view/map-overlay";
-import { stormUniforms } from "./sky/storm-sky";
+import { stormUniforms } from "./glsl";
 import { FLOAT_HEIGHT } from "./flight/float-contact";
 
 export type Quality = "auto" | "high" | "low";

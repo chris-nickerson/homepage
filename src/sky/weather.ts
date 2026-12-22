@@ -3,8 +3,7 @@ import { inletSun } from "../inlet/light";
 import { terrainHeight } from "../inlet/terrain";
 import { seededRandom, clamp, hash } from "../math";
 import { Watershed, GRID } from "../land/hydrology";
-import type { SceneUniforms } from "../view/composite";
-import type { StormUniforms } from "./storm-sky";
+import type { SceneUniforms, StormUniforms } from "../glsl";
 
 /** Raymarched cloud volumes, self-shadowed toward the sun, with density from a generated 3D noise texture. */
 export function createWeather(

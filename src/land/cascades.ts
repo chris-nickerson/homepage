@@ -1,5 +1,5 @@
 import * as T from "three";
-import { noiseGLSL } from "../shaders";
+import { noiseGLSL } from "../glsl";
 import { terrainHeight } from "../inlet/terrain";
 import { clamp, hash, smoothstep } from "../math";
 

@@ -4,22 +4,10 @@ import {
   screenVertex,
   viewDepthGLSL,
   type SceneUniforms,
-} from "../view/composite";
-import { noiseGLSL } from "../shaders";
+  noiseGLSL,
+  type StormUniforms,
+} from "../glsl";
 import { seededRandom } from "../math";
-
-/** What every surface needs to know about the weather. One set of values, shared by reference. */
-export const stormUniforms = () => ({
-  uStorm: { value: 0 },
-  uRain: { value: 0 },
-  uWet: { value: 0 },
-  uAfterglow: { value: 0 },
-  uFlash: { value: 0 },
-  uFlashAt: { value: new T.Vector3(0, 1200, 0) },
-  /** 1 while the camera is under the deck, 0 once it has climbed through. */
-  uBelow: { value: 1 },
-});
-export type StormUniforms = ReturnType<typeof stormUniforms>;
 
 export const DECK_BASE = 1280;
 const DECK_TOP = 2250;
