@@ -664,8 +664,8 @@ export function createAirframe(name: string) {
       for (const light of lights)
         light.position.y = light.y + light.bend * motion.flex;
       if (lamps) {
-        lamps.visible = !!state.night;
-        lamps.material.uniforms.time.value = state.time ?? 0;
+        lamps.visible = state.night;
+        lamps.material.uniforms.time.value = state.time;
       }
       for (const { hinge, side } of controls) {
         const angle = -side * motion.aileron;

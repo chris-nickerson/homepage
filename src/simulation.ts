@@ -334,7 +334,6 @@ export class Simulation {
   private updateAircraft(dt: number) {
     this.aircraft.update(dt, {
       bank: this.presentation.bank,
-      pitch: this.presentation.pitch,
       steer: this.flight.controls.roll,
       stickPitch: this.flight.controls.pitch,
       speed: this.flight.airspeed,
@@ -532,7 +531,7 @@ export class Simulation {
     }
     if (!this.flight.onWater && !this.flight.onApproach)
       this.manualApproach = undefined;
-    this.surfaceSpray.update(dt, this.flight, this.flight.onWater);
+    this.surfaceSpray.update(dt, this.flight);
     this.pressWater();
     if (this.flight.onWater) this.rainRun.stop();
     this.release.step(dt, this.elapsed, !!this.arrival, this.night);

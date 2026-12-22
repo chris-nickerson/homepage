@@ -7,11 +7,13 @@ import { PropellerMotion } from "../src/aircraft/aircraft-motion";
 const cruise = {
   steer: 0,
   bank: 0,
-  pitch: 0,
   stickPitch: 0,
   throttle: 0.65,
   speed: 53,
+  loadFactor: 1,
   onWater: false,
+  night: false,
+  time: 0,
 };
 
 test("a right roll lifts the right aileron before the bank changes", () => {

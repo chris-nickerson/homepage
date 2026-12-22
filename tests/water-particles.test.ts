@@ -50,17 +50,21 @@ test("water clears mid-drop and reuses the same buffer for the next pass", () =>
 test("float spray settles at rest and restarts on contact after a clear", () => {
   const f = new Flight();
   const spray = new SurfaceSpray(new Scene());
-  const afloat = () => spray.update(dt, f, true);
+  const update = (onWater: boolean) => {
+    f.onWater = onWater;
+    spray.update(dt, f);
+  };
+  const afloat = () => update(true);
   const { geometry } = spray.mesh;
   const buffer = geometry.getAttribute("position");
-  expectIdle(spray, () => spray.update(dt, f, false));
+  expectIdle(spray, () => update(false));
   f.touchdownSink = 4;
   afloat();
   assert.ok(spray.mesh.visible);
   const impact = geometry.drawRange.count;
   for (let i = 0; i < 240; i++) afloat();
   spray.clear();
-  expectIdle(spray, () => spray.update(dt, f, false));
+  expectIdle(spray, () => update(false));
   f.touchdownSink = 1;
   f.speed = 0;
   afloat();
