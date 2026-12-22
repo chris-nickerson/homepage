@@ -1,8 +1,13 @@
-import { stormOpening } from "../inlet/light";
-import { noiseGLSL } from "../glsl";
+import * as T from "three";
+import { noiseGLSL, type StormUniforms } from "../glsl";
+import { inletMoon, inletSun, stormOpening } from "../inlet/light";
+import { WATER_SIZE } from "../inlet/terrain";
+import type { ValleyWind } from "../inlet/valley-wind";
 import { showerGLSL } from "../sky/shower";
+import { LiveWater } from "./live-water";
+import { createWaveSlopeTexture } from "./wave-slopes";
 
-export const waterVertex = `
+const waterVertex = `
 varying vec3 vWorld;
 varying vec4 vReflect;
 uniform mat4 uTextureMatrix;
@@ -18,7 +23,7 @@ void main() {
   #include <shadowmap_vertex>
 }`;
 
-export const waterFragment = `
+const waterFragment = `
 varying vec3 vWorld;
 varying vec4 vReflect;
 uniform mat4 uTextureMatrix;
@@ -242,3 +247,147 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+
+/** The water, which mirrors the inlet and carries the live waves around the aircraft. */
+export function createWaterSurface(
+  scene: T.Scene,
+  {
+    low,
+    landscape,
+    wind,
+    storm,
+    night,
+  }: {
+    low: boolean;
+    landscape: T.Texture;
+    wind: ValleyWind;
+    storm: StormUniforms;
+    night: { value: number };
+  },
+) {
+  const reflection = new T.WebGLRenderTarget(
+    low ? 512 : 1024,
+    low ? 256 : 512,
+    { type: T.HalfFloatType, depthTexture: new T.DepthTexture(1, 1) },
+  );
+  const liveWater = new LiveWater(low, landscape);
+  const material = new T.ShaderMaterial({
+    vertexShader: waterVertex,
+    fragmentShader: waterFragment,
+    lights: true,
+    uniforms: {
+      ...T.UniformsUtils.clone(T.UniformsLib.lights),
+      ...storm,
+      uLive: { value: liveWater.texture },
+      uLiveFrame: { value: liveWater.frame },
+      uLiveTexel: { value: liveWater.texel },
+      uWaves: { value: createWaveSlopeTexture() },
+      uLandscape: { value: landscape },
+      uWindAxis: { value: new T.Vector2(wind.east, wind.south) },
+      uTime: { value: 0 },
+      uNight: night,
+      uMoon: { value: inletMoon },
+      uReflection: { value: reflection.texture },
+      uReflectionDepth: { value: reflection.depthTexture },
+      uReflectionInverse: { value: new T.Matrix4() },
+      uSun: { value: inletSun },
+      uTextureMatrix: { value: new T.Matrix4() },
+      uReflectReady: { value: 0 },
+    },
+  });
+  const mesh = new T.Mesh(
+    new T.PlaneGeometry(WATER_SIZE, WATER_SIZE),
+    material,
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = 0.2;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  const reflectionFog = new T.FogExp2(0xb7b1aa, 0.000094);
+  const reflectedCamera = new T.PerspectiveCamera();
+  const texMatrix = new T.Matrix4();
+  const clipPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
+  const clipVec = new T.Vector4();
+  const q = new T.Vector4();
+  const reflectDirection = new T.Vector3(),
+    reflectTarget = new T.Vector3();
+  const reflectPlane = new T.Plane();
+  /** Draws the inlet from below the surface, for the water to mirror. */
+  function reflect(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
+    reflectedCamera.copy(camera);
+    reflectedCamera.position.y = -camera.position.y;
+    const direction = reflectDirection;
+    camera.getWorldDirection(direction);
+    direction.y = -direction.y;
+    reflectedCamera.up.setFromMatrixColumn(camera.matrixWorld, 1);
+    reflectedCamera.up.y *= -1;
+    reflectedCamera.lookAt(
+      reflectTarget.copy(reflectedCamera.position).add(direction),
+    );
+    reflectedCamera.updateMatrixWorld();
+    // Oblique near plane prevents submerged terrain reflecting above the surface.
+    const plane = reflectPlane
+      .copy(clipPlane)
+      .applyMatrix4(reflectedCamera.matrixWorldInverse);
+    clipVec.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
+    const proj = reflectedCamera.projectionMatrix;
+    const e = proj.elements;
+    q.set(
+      (Math.sign(clipVec.x) + e[8]) / e[0],
+      (Math.sign(clipVec.y) + e[9]) / e[5],
+      -1,
+      (1 + e[10]) / e[14],
+    );
+    clipVec.multiplyScalar(2 / clipVec.dot(q));
+    e[2] = clipVec.x;
+    e[6] = clipVec.y;
+    e[10] = clipVec.z + 1 - 0.002;
+    e[14] = clipVec.w;
+    texMatrix
+      .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
+      .multiply(reflectedCamera.projectionMatrix)
+      .multiply(reflectedCamera.matrixWorldInverse);
+    material.uniforms.uTextureMatrix.value.copy(texMatrix);
+    material.uniforms.uReflectionInverse.value.copy(texMatrix).invert();
+    const previous = renderer.getRenderTarget();
+    mesh.visible = false;
+    renderer.setRenderTarget(reflection);
+    const directFog = scene.fog;
+    scene.fog = reflectionFog;
+    try {
+      renderer.render(scene, reflectedCamera);
+    } finally {
+      scene.fog = directFog;
+      renderer.setRenderTarget(previous);
+      mesh.visible = true;
+    }
+    material.uniforms.uReflectReady.value = 1;
+  }
+  return {
+    level: mesh.position.y,
+    /** Adds what the water reflects from another layer. Only before its program is compiled. */
+    addUniforms(uniforms: Record<string, T.IUniform>) {
+      Object.assign(material.uniforms, uniforms);
+    },
+    liveWater,
+    reflect,
+    resizeReflection(width: number, height: number) {
+      const scale = Math.min(0.65, 1024 / width, 768 / height);
+      reflection.setSize(
+        Math.max(128, Math.round(width * scale)),
+        Math.max(128, Math.round(height * scale)),
+      );
+    },
+    /** Moves the live waves with the aircraft. */
+    follow(renderer: T.WebGLRenderer, { x, z }: T.Vector3, heading: number) {
+      liveWater.update(renderer, x, z, heading);
+      material.uniforms.uLive.value = liveWater.texture;
+    },
+    update(time: number) {
+      material.uniforms.uTime.value = time;
+    },
+    setNight(isNight: boolean) {
+      reflectionFog.color.setHex(isNight ? 0x4d5c75 : 0xb7b1aa);
+    },
+  };
+}

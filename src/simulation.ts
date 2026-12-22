@@ -223,7 +223,7 @@ export class Simulation {
           if (this.paused && this.ready) this.render();
         },
       );
-      Object.assign(this.world.water.material.uniforms, this.shower.uniforms);
+      this.world.water.addUniforms(this.shower.uniforms);
       this.flight.valley = this.world.wind;
       this.flight.surfaceHeight = this.world.surfaceHeight;
       this.flight.enterInlet(inletRoute(this.seed).start, "turn");
@@ -268,7 +268,7 @@ export class Simulation {
         this.watershed.deposit(x, z, 1.0);
         this.rainRun.deposit(x, z, 1.0);
         if (terrainHeight(x, z) < 0 && Math.random() < 0.35)
-          this.world.liveWater.press(x, z, 1.4, -70, 6);
+          this.world.water.liveWater.press(x, z, 1.4, -70, 6);
       });
       this.configureAircraft();
       this.mapOverlay = new MapOverlay(this.scene);
@@ -276,7 +276,7 @@ export class Simulation {
       this.resetPresentation();
       await this.pipeline.compile(
         this.scene,
-        this.world.liveWater.program,
+        this.world.water.liveWater.program,
         pause,
       );
       this.resize();
@@ -384,7 +384,7 @@ export class Simulation {
         if (run.complete) this.flowers!.bloomGrove(run.grove);
       },
       this.world.surfaceHeight,
-      this.world.water.position.y,
+      this.world.water.level,
     );
   }
   private updateAircraft(dt: number) {
@@ -412,7 +412,7 @@ export class Simulation {
     this.renderer.getDrawingBufferSize(size);
     this.pipeline.resize(size.x, size.y, this.low || this.quality === "low");
     this.storm.lightning.target.setSize(size.x, size.y);
-    this.world.resizeReflection(size.x, size.y);
+    this.world.water.resizeReflection(size.x, size.y);
     this.refreshReflection = true;
     if (this.paused && this.ready) {
       if (sizeChanged) {
@@ -547,7 +547,7 @@ export class Simulation {
   /** Everything that touches the inlet pushes on the same water. */
   private pressWater() {
     const { flight } = this;
-    const water = this.world.liveWater;
+    const water = this.world.water.liveWater;
     const { x, y, z } = flight.position;
     const cos = Math.cos(flight.heading),
       sin = Math.sin(flight.heading);
@@ -692,7 +692,7 @@ export class Simulation {
     this.vapor?.clear();
     this.flowers?.clearFalling();
     this.surfaceSpray.clear();
-    this.world.liveWater.clear();
+    this.world.water.liveWater.clear();
     this.lastPetals = -Infinity;
     this.flowerView = 0;
     this.world.focus(focus?.x, focus?.z);
@@ -834,7 +834,7 @@ export class Simulation {
     this.migration.update(visualTime);
     this.whale.update(visualTime, this.presentation.position);
     this.world.updateSun(this.presentation.position);
-    this.world.moveWater(
+    this.world.water.follow(
       this.renderer,
       this.presentation.position,
       this.presentation.heading,
@@ -858,7 +858,9 @@ export class Simulation {
       this.paused ||
       this.refreshReflection
     ) {
-      this.storm.reflect(() => this.world.reflect(this.renderer, this.camera));
+      this.storm.reflect(() =>
+        this.world.water.reflect(this.renderer, this.camera),
+      );
       this.refreshReflection = false;
     }
     this.pipeline.draw(this.scene, this.storm.lightning, {

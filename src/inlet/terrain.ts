@@ -1,6 +1,10 @@
 import { clamp, fbm, noise, smoothstep } from "../math";
 
+/** Metres along each side of the detailed land and its watershed. The flight stays well inside. */
 export const WORLD_SIZE = 15000;
+/** Metres along each side of the water, which runs on under the far ranges. */
+export const WATER_SIZE = 40000;
+
 export function riverCenter(z: number) {
   return Math.sin(z * 0.00043) * 690 + Math.sin(z * 0.00103) * 210;
 }

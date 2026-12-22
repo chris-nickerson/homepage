@@ -5,7 +5,7 @@ import { Watershed, GRID } from "../src/land/hydrology";
 import { shoreline } from "../src/land/shore";
 import { Runoff } from "../src/land/runoff";
 import { cirqueShelter } from "../src/land/alpine-surface";
-import { canopyFootprints } from "../src/land/forest";
+import { canopyFootprints } from "../src/land/canopy";
 import { terrainHeight, WORLD_SIZE } from "../src/inlet/terrain";
 import { seededRandom } from "../src/math";
 import { canPlantTree, forestCover } from "../src/land/landscape";
