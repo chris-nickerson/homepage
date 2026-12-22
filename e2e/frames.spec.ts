@@ -130,7 +130,7 @@ test("a cut draws the aircraft at its new place on the first frame", async ({
 
     sim.setPaused(true);
     const before = sim.aircraft.root.position.toArray();
-    sim["look"].drag(0.7, 0.2, 1);
+    sim.view.look.drag(0.7, 0.2, 1);
     sim["updateCamera"](0, true);
     const orbited = sim.aircraft.root.position.toArray();
     sim.setMap(true);

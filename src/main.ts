@@ -126,7 +126,7 @@ function updateUI(refreshInstruments = true) {
   experience.classList.toggle("visiting", !!arrival);
   experience.classList.toggle("piloting", pilot);
   experience.classList.toggle("map-view", map);
-  experience.classList.toggle("planting", !!sim?.trackingFlowers);
+  experience.classList.toggle("planting", !!sim?.view.trackingFlowers);
   document.querySelector(".introduction")!.toggleAttribute("inert", pilot);
   $("pilot-help").toggleAttribute("hidden", !pilot);
   $("touch-controls").toggleAttribute("hidden", !pilot || map);
@@ -162,10 +162,10 @@ function updateUI(refreshInstruments = true) {
     "landing-approach",
     !!sim?.manualApproach && !landed,
   );
-  $("reset-view").toggleAttribute("hidden", !sim?.lookingAround);
+  $("reset-view").toggleAttribute("hidden", !sim?.view.look.turned);
   $("flyby").toggleAttribute(
     "hidden",
-    !sim?.canFlyby || sim.lookingAround || sim.paused,
+    !sim?.canFlyby || sim.view.look.turned || sim.paused,
   );
   $("flyby").setAttribute("aria-pressed", String(!!sim?.flyby));
   setText($("flyby").querySelector("b")!, sim?.flyby ? "Chase" : "Flyby");
