@@ -54,7 +54,7 @@ The bow is drawn on a column of rain that stays on the far side of the inlet fro
 
 The page opens in the last seconds of a storm. One bolt strikes, the deck tears open toward the sun, and within ten seconds the inlet is lit, with water running off the cliffs. That is what the name means, so it is the first thing a visitor sees. With reduced motion the page opens on the moment after instead. The opening storm passes without a message, because the visitor did not ask for it. **Call the rain** brings one back.
 
-`storm.ts` holds five quantities: cloud cover, rainfall, water on the rock, streamflow and charge. Each relaxes toward whatever drives it, so a storm can be called or cleared at any moment without a jump. The streams rise after the rain and run on once it has stopped.
+`storm-cycle.ts` holds five quantities: cloud cover, rainfall, water on the rock, streamflow and charge. Each relaxes toward whatever drives it, so a storm can be called or cleared at any moment without a jump. The streams rise after the rain and run on once it has stopped.
 
 **Lightning is limited for safety.** Flashes that fill the view more than three times a second can trigger seizures. A storm never flashes twice within 2.4 seconds, each strike brightens only once, and reduced motion dims the flash to a fifth. Real lightning flickers; this does not.
 
@@ -86,4 +86,4 @@ Everything that presses on the water also raises a ring around itself, so the vo
 
 ## Assets
 
-The terrain, aircraft, swans, buildings, trees and sound are generated in code. The scripts in `scripts/` bake the eclipse illustrations, the fallback chart, and the hangar previews. The sky panorama (`src/storm-sky.webp`) was generated with OpenAI's image model and blended at the seam.
+The terrain, aircraft, swans, buildings, trees and sound are generated in code. The scripts in `scripts/` bake the eclipse illustrations, the fallback chart, and the hangar previews. The sky panorama (`src/sky/storm-sky.webp`) was generated with OpenAI's image model and blended at the seam.

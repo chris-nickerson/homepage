@@ -1,41 +1,41 @@
-import { inletSun } from "./atmosphere";
-import { bakeInletEnvironment, setInletSkyPanorama } from "./inlet-sky";
-import { CameraFraming } from "./camera-framing";
-import { WatershedStore } from "./watershed-store";
-import { AdaptiveQuality } from "./adaptive-quality";
-import { Migration, inletRoute } from "./migration";
-import { Whale } from "./whale";
-import { flightSeed } from "./valley-wind";
+import { inletSun } from "./inlet/light";
+import { bakeInletEnvironment, setInletSkyPanorama } from "./sky/inlet-sky";
+import { CameraFraming } from "./view/camera-framing";
+import { WatershedStore } from "./land/watershed-store";
+import { AdaptiveQuality } from "./view/adaptive-quality";
+import { Migration, inletRoute } from "./wildlife/migration";
+import { Whale } from "./wildlife/whale";
+import { flightSeed } from "./inlet/valley-wind";
 import * as T from "three";
-import { FlightPresentation } from "./flight-presentation";
-import { RenderMetrics } from "./render-metrics";
-import { RenderPipeline } from "./render-pipeline";
-import { Shower } from "./shower";
-import { Flight, type FlightInput } from "./flight";
-import { SAVE_KEY, Watershed } from "./hydrology";
+import { FlightPresentation } from "./flight/flight-presentation";
+import { RenderMetrics } from "./view/render-metrics";
+import { RenderPipeline } from "./view/render-pipeline";
+import { Shower } from "./sky/shower";
+import { Flight, type FlightInput } from "./flight/flight";
+import { SAVE_KEY, Watershed } from "./land/hydrology";
 import { createWorld } from "./world";
 import { nextTask } from "./startup";
-import { createAircraft } from "./aircraft";
-import type { AircraftId } from "./fleet";
-import { createWeather, Runoff } from "./weather";
-import { createRivers } from "./rivers";
-import { createPlaces, places, type PlaceId } from "./places";
-import { RainRun, createGroves } from "./rainrun";
-import { SurfaceSpray } from "./surface-spray";
-import { DROPS_PER_SECOND, WaterRelease } from "./water-release";
+import { createAircraft } from "./aircraft/aircraft";
+import type { AircraftId } from "./flight/fleet";
+import { createWeather, Runoff } from "./sky/weather";
+import { createRivers } from "./land/rivers";
+import { createPlaces, places, type PlaceId } from "./land/places";
+import { RainRun, createGroves } from "./release/rain-run";
+import { SurfaceSpray } from "./aircraft/surface-spray";
+import { DROPS_PER_SECOND, WaterRelease } from "./release/water-release";
 import {
   FLOWERS_PER_SECOND,
   FlowerRelease,
   predictFlowerImpact,
-} from "./flowers";
-import { WingVapor } from "./wing-vapor";
-import { Arrival } from "./arrival";
-import { LookAround } from "./look-around";
-import { terrainHeight } from "./terrain";
-import { InletStorm } from "./inlet-storm";
-import { MapOverlay } from "./map-overlay";
-import { stormUniforms } from "./storm-sky";
-import { FLOAT_HEIGHT } from "./float-contact";
+} from "./release/flowers";
+import { WingVapor } from "./aircraft/wing-vapor";
+import { Arrival } from "./flight/arrival";
+import { LookAround } from "./view/look-around";
+import { terrainHeight } from "./inlet/terrain";
+import { InletStorm } from "./sky/inlet-storm";
+import { MapOverlay } from "./view/map-overlay";
+import { stormUniforms } from "./sky/storm-sky";
+import { FLOAT_HEIGHT } from "./flight/float-contact";
 
 export type Quality = "auto" | "high" | "low";
 
@@ -974,7 +974,7 @@ export class Simulation {
   }
   private loadPanorama() {
     new T.TextureLoader().load(
-      new URL("./storm-sky.webp", import.meta.url).href,
+      new URL("./sky/storm-sky.webp", import.meta.url).href,
       (panorama) => {
         if (this.lifetime.signal.aborted) {
           panorama.dispose();

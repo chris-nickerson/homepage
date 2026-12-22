@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { profile } from "../src/profile";
+import { profile } from "../src/page/profile";
 import {
   collectErrors,
   expectAircraftInFrame,

@@ -9,7 +9,7 @@ import {
   RAINBOW_MAX_DEG,
   RAINBOW_MIN_DEG,
   RAINBOW_SAMPLES,
-} from "../src/rainbow";
+} from "../src/sky/rainbow";
 
 const degrees = (radians: number) => (radians * 180) / Math.PI;
 

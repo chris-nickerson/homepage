@@ -1,14 +1,18 @@
-import { bindFlightControls } from "./flight-controls";
-import "./style.css";
-import { animateEclipse } from "./eclipse";
-import { placeContent, populateProfile, renderStory } from "./profile-view";
-import { fleet } from "./fleet";
-import { createHangar, showAircraft } from "./hangar";
-import { createAnnouncements } from "./announcements";
-import { Soundscape } from "./audio";
-import { createPostcard } from "./postcard";
+import { bindFlightControls } from "./page/flight-controls";
+import "./page/style.css";
+import { animateEclipse } from "./page/eclipse";
+import {
+  placeContent,
+  populateProfile,
+  renderStory,
+} from "./page/profile-view";
+import { fleet } from "./flight/fleet";
+import { createHangar, showAircraft } from "./page/hangar";
+import { createAnnouncements } from "./page/announcements";
+import { Soundscape } from "./sound/soundscape";
+import { createPostcard } from "./page/postcard";
 import type { Quality, Simulation } from "./simulation";
-import type { PlaceId } from "./places";
+import type { PlaceId } from "./land/places";
 
 /** The browser tests in e2e/ read the flight and set up landings through this hook. */
 export interface FlightHook {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RenderMetrics } from "../src/render-metrics";
+import { RenderMetrics } from "../src/view/render-metrics";
 
 /** A WebGL context whose timer queries finish at once, reporting `nanoseconds` in turn. */
 function timedContext(nanoseconds: number[], timers = true) {

@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 
 grid = subprocess.check_output(["node", "--import", "tsx", "--input-type=module", "-e", """
-import { terrainHeight } from './src/terrain.ts';
+import { terrainHeight } from './src/inlet/terrain.ts';
 const heights = new Float32Array(1280 * 800);
 for (let y = 0; y < 800; y++)
   for (let x = 0; x < 1280; x++)

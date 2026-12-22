@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Flight } from "../src/flight";
-import { Watershed, GRID } from "../src/hydrology";
-import { terrainHeight, riverCenter } from "../src/terrain";
+import { Flight } from "../src/flight/flight";
+import { Watershed, GRID } from "../src/land/hydrology";
+import { terrainHeight, riverCenter } from "../src/inlet/terrain";
 
 test("the terrain is repeatable, bounded, and the inlet is under water", () => {
   for (let z = -6000; z <= 6000; z += 500) {
@@ -117,7 +117,7 @@ test("banking changes heading and aerodynamic velocity without direct position t
 });
 
 test("guided arrivals reach water safely and settle onto their float displacement", async () => {
-  const { Arrival } = await import("../src/arrival");
+  const { Arrival } = await import("../src/flight/arrival");
   for (const id of ["memory", "workshop", "dock"] as const) {
     const f = new Flight(),
       a = new Arrival(id, f);
@@ -148,7 +148,7 @@ test("guided arrivals reach water safely and settle onto their float displacemen
 
 test("the guided landing lanes clear the terrain and pier, and park beside a boarding deck", async () => {
   const { Scene, Raycaster, Vector3 } = await import("three");
-  const { createPlaces, places } = await import("../src/places");
+  const { createPlaces, places } = await import("../src/land/places");
   const scene = new Scene();
   const { roots } = createPlaces(scene);
   scene.updateMatrixWorld(true);
@@ -195,7 +195,9 @@ test("detail boundaries interpolate the actual terrain mesh orientation and tria
     MeshBasicMaterial,
     DoubleSide,
   } = await import("three");
-  const { terrainMeshHeight, WORLD_SIZE } = await import("../src/terrain");
+  const { terrainMeshHeight, WORLD_SIZE } = await import(
+    "../src/inlet/terrain"
+  );
   const n = 16,
     g = new PlaneGeometry(WORLD_SIZE, WORLD_SIZE, n, n);
   g.rotateX(-Math.PI / 2);

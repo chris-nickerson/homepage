@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Box3, Vector3 } from "three";
-import { terrainHeight } from "../src/terrain";
-import { ValleyWind } from "../src/valley-wind";
-import { Whale } from "../src/whale";
+import { terrainHeight } from "../src/inlet/terrain";
+import { ValleyWind } from "../src/inlet/valley-wind";
+import { Whale } from "../src/wildlife/whale";
 
 test("the whale surfaces in open water on each route and stays down for a landing plane", () => {
   for (const seed of [42, 43, 44]) {

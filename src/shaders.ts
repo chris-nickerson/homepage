@@ -1,5 +1,9 @@
-import { stormOpening } from "./atmosphere";
-import { RAINBOW_MAX_DEG, RAINBOW_MIN_DEG, RAINBOW_SAMPLES } from "./rainbow";
+import { stormOpening } from "./inlet/light";
+import {
+  RAINBOW_MAX_DEG,
+  RAINBOW_MIN_DEG,
+  RAINBOW_SAMPLES,
+} from "./sky/rainbow";
 
 export const alpenglowGLSL = `
 vec3 alpenglow(vec3 face, float height, float relief, float snow, float exposure) {

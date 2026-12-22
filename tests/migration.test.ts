@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Vector3 } from "three";
-import { landscapeMap } from "../src/landscape";
-import { Migration, inletRoute } from "../src/migration";
-import { Flight } from "../src/flight";
-import { fleet, type AircraftId } from "../src/fleet";
-import { inletSun } from "../src/atmosphere";
-import { terrainHeight } from "../src/terrain";
-import { flightSeed } from "../src/valley-wind";
+import { landscapeMap } from "../src/land/landscape";
+import { Migration, inletRoute } from "../src/wildlife/migration";
+import { Flight } from "../src/flight/flight";
+import { fleet, type AircraftId } from "../src/flight/fleet";
+import { inletSun } from "../src/inlet/light";
+import { terrainHeight } from "../src/inlet/terrain";
+import { flightSeed } from "../src/inlet/valley-wind";
 
 const sun = new Vector3(-0.78, 0.38, -0.36).normalize();
 test("a review seed survives reload, including zero, and ordinary visits draw a fresh day", () => {

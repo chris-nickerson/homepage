@@ -1,34 +1,38 @@
 import * as T from "three";
-import { createWaveSlopeTexture } from "./wave-slopes";
-import { createHeadwall } from "./headwall";
+import { createWaveSlopeTexture } from "./water/wave-slopes";
+import { createHeadwall } from "./land/headwall";
 import {
   inletMoon,
   inletSun,
   stormOpening,
   sunlightVisibility,
-} from "./atmosphere";
+} from "./inlet/light";
 import {
   fbm,
   seededRandom,
   terrainHeight,
   WORLD_SIZE,
   riverCenter,
-} from "./terrain";
-import { GRID, Watershed } from "./hydrology";
-import { canopyFootprints, createCanopy, createNearCanopy } from "./forest";
-import { gridHeight, omitLakeBed, terrainTiles } from "./render-geometry";
-import { createShoreDetail } from "./shore-detail";
-import { landscapeMap, canPlantTree } from "./landscape";
+} from "./inlet/terrain";
+import { GRID, Watershed } from "./land/hydrology";
+import {
+  canopyFootprints,
+  createCanopy,
+  createNearCanopy,
+} from "./land/forest";
+import { gridHeight, omitLakeBed, terrainTiles } from "./land/height-grid";
+import { createShoreDetail } from "./land/shore-detail";
+import { landscapeMap, canPlantTree } from "./land/landscape";
 import {
   cirqueShelter,
   graniteRelief,
   shadeAlpineSurface,
-} from "./alpine-surface";
-import { shoreline } from "./shore";
-import { places } from "./places";
-import { LiveWater } from "./live-water";
-import type { StormUniforms } from "./storm-sky";
-import { createInletSky } from "./inlet-sky";
+} from "./land/alpine-surface";
+import { shoreline } from "./land/shore";
+import { places } from "./land/places";
+import { LiveWater } from "./water/live-water";
+import type { StormUniforms } from "./sky/storm-sky";
+import { createInletSky } from "./sky/inlet-sky";
 import { waterFragment, waterVertex } from "./shaders";
 
 export async function createWorld(

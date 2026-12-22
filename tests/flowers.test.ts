@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Scene, Vector3, Mesh, InstancedBufferGeometry } from "three";
-import { Flight } from "../src/flight";
+import { Flight } from "../src/flight/flight";
 import {
   FlowerRelease,
   FLOWERS_PER_SECOND,
   predictFlowerImpact,
-} from "../src/flowers";
-import { terrainHeight } from "../src/terrain";
+} from "../src/release/flowers";
+import { terrainHeight } from "../src/inlet/terrain";
 
 const dt = 1 / 60;
 
