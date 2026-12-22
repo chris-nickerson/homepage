@@ -4,7 +4,7 @@ The inlet gives the portfolio a place to explore, but it must never stand betwee
 
 ## The page works before the flight does
 
-The renderer and three.js are about 190 kB of compressed JavaScript and the inlet takes a moment to build, so the profile does not wait for them. `main.ts` fills in the profile and wires the dialogs, then imports `simulation.ts` on the next frame. An illustrated eclipse covers the scene while it loads and dissolves into the first live frame; the introduction, **Get to know me** and the skip link sit above it and work throughout.
+The renderer and three.js are most of the site's JavaScript and the inlet takes a moment to build, so the profile does not wait for them. `main.ts` fills in the profile and wires the dialogs, then imports `simulation.ts` on the next frame. An illustrated eclipse covers the scene while it loads and dissolves into the first live frame; the introduction, **Get to know me** and the skip link sit above it and work throughout.
 
 Every way the flight can fail ends on the same static page: a relief chart behind the profile, with the flight controls disabled and a note that flying needs WebGL 2. That page appears if WebGL 2 is missing or the GPU context is lost at any point. A slow download is different: if the renderer is still loading after eight seconds, the chart replaces the eclipse while the page keeps loading, and the flight takes over when it is ready. Without JavaScript, the page shows a short bio and profile links.
 
@@ -46,7 +46,7 @@ The garden keeps the latest 2,048 flowers in eight patches. Each patch shares th
 
 ## A rainbow from the optics
 
-The double rainbow opposite the clearing is computed rather than painted. `rainbow.ts` integrates Airy's theory of the rainbow over wavelength, a spread of drop sizes and the disk of the sun, then converts the spectrum to colour. The result puts red outside violet on the primary bow, reverses it on the secondary, and leaves Alexander's dark band between them. The table takes tens of milliseconds to compute, so a worker builds it while the page starts.
+The double rainbow opposite the clearing is computed rather than painted. `rainbow.ts` integrates Airy's theory of the rainbow over wavelength, a spread of drop sizes and the disk of the sun, then converts the spectrum to colour. The result puts red outside violet on the primary bow, reverses it on the secondary, and leaves Alexander's dark band between them. The table takes long enough to compute that it would hold up the page, so a worker builds it during startup.
 
 The bow is drawn on a column of rain that stays on the far side of the inlet from the camera. Rays that miss the column return early, so the shower costs little when it is out of view. The water shader traces the same column along the reflected ray, so the inlet mirrors the bow.
 
@@ -74,11 +74,11 @@ Everything that presses on the water also raises a ring around itself, so the vo
 
 ## Night flight
 
-**Night flight** relights the same scene with moonlight, an aurora, the landing light and the station lamps. The lights and materials exist in both modes, with zero intensity by day, because three.js recompiles programs when the number of lights changes, and doing that mid-flight stalls a frame for up to half a second. The lamps and windows are attached to their buildings, so their reflections stay put as the pilot turns.
+**Night flight** relights the same scene with moonlight, an aurora, the landing light and the station lamps. The lights and materials exist in both modes, with zero intensity by day, because three.js recompiles programs when the number of lights changes, and doing that mid-flight freezes the view while they build. The lamps and windows are attached to their buildings, so their reflections stay put as the pilot turns.
 
 ## Rendering choices
 
-- Clouds and rain render at reduced resolution and are composited with four depth-aware taps against the full-resolution scene, or up to sixteen during a storm, so mountain edges stay sharp.
+- Clouds and distant rain render at reduced resolution and are composited with four depth-aware taps against the full-resolution scene, or up to sixteen during a storm, so mountain edges stay sharp.
 - The near clip plane is 8 m, comfortably inside the chase camera's distance, to keep depth precision for distant shorelines.
 - Equal-size terrain tiles share an index buffer unless the tile omits hidden lake bed. The original height grid still drives the shoreline and flower placement. A higher-detail patch is built around the destination of each visit.
 - The same surface heights determine when a ridge cuts off the sunbeams. Each reflection mirrors the camera’s bank, and a camera cut refreshes the water immediately.
