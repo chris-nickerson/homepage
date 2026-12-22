@@ -1,6 +1,6 @@
 import { fleet, isAircraftId, type AircraftId } from "../flight/fleet";
+import { $ } from "./dom";
 
-const $ = (id: string) => document.getElementById(id)!;
 const storageKey = "chris-home.aircraft";
 
 function savedAircraft(): AircraftId {
