@@ -2,7 +2,7 @@ import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { terrainHeight } from "../inlet/terrain";
 import { clamp } from "../math";
 import type { Arrival } from "../flight/arrival";
-import { places } from "../land/places";
+import { places } from "../inlet/places";
 
 const vertical = new Vector3(0, 1, 0);
 const mapOffset = new Vector3(800, 3600, 2500);

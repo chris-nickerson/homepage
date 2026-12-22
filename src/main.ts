@@ -12,7 +12,7 @@ import { createAnnouncements } from "./page/announcements";
 import { Soundscape } from "./sound/soundscape";
 import { createPostcard } from "./page/postcard";
 import type { Quality, Simulation } from "./simulation";
-import type { PlaceId } from "./land/places";
+import type { PlaceId } from "./inlet/places";
 
 /** The browser tests in e2e/ read the flight and set up landings through this hook. */
 export interface FlightHook {

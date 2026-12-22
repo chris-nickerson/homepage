@@ -1,6 +1,6 @@
 import { ValleyWind } from "../inlet/valley-wind";
 import * as T from "three";
-import { groves } from "../release/rain-run";
+import { groves } from "../inlet/groves";
 import { terrainHeight, WORLD_SIZE } from "../inlet/terrain";
 import { fbm, smoothstep } from "../math";
 

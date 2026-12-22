@@ -24,7 +24,7 @@ import {
   shadeAlpineSurface,
 } from "./land/alpine-surface";
 import { shoreline } from "./land/shore";
-import { places } from "./land/places";
+import { places } from "./inlet/places";
 import { LiveWater } from "./water/live-water";
 import type { StormUniforms } from "./sky/storm-sky";
 import { createInletSky } from "./sky/inlet-sky";

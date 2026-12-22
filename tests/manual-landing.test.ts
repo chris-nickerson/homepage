@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Flight } from "../src/flight/flight";
-import { places } from "../src/land/places";
+import { places } from "../src/inlet/places";
 import { terrainHeight } from "../src/inlet/terrain";
 const idle = { roll: 0, pitch: 0, throttle: 0 };
 function approach(heading = 0, sink = -3) {

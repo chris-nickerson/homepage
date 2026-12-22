@@ -2,13 +2,14 @@ import * as T from "three";
 import { terrainHeight } from "../inlet/terrain";
 import { seededRandom, clamp } from "../math";
 import type { Flight } from "../flight/flight";
-import { predictWaterImpact } from "./water-release";
+import { groves } from "../inlet/groves";
 
-export const groves = [
-  { name: "The south meadow", x: -900, z: 2400, radius: 120 },
-  { name: "The willow bank", x: 1300, z: -800, radius: 110 },
-  { name: "The high clearing", x: 800, z: -2200, radius: 105 },
-];
+type ImpactPredictor = (
+  position: T.Vector3,
+  velocity: T.Vector3,
+  wind: T.Vector3,
+) => T.Vector3;
+
 const REQUIRED_WATER = 180;
 
 export class RainRun {
@@ -56,7 +57,8 @@ export class RainRun {
     if (Math.hypot(x - g.x, z - g.z) < g.radius && terrainHeight(x, z) > 0)
       this.delivered[this.index] += amount;
   }
-  update(f: Flight, predict = predictWaterImpact) {
+  /** `predict` says where something released now would land. */
+  update(f: Flight, predict: ImpactPredictor) {
     if (!this.active) return;
     this.impact.copy(predict(f.position, f.velocity, f.wind));
     this.missed = !this.complete && f.position.z < this.grove.z - 240;

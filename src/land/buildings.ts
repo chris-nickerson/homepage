@@ -1,38 +1,11 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { terrainHeight } from "../inlet/terrain";
+import { places } from "../inlet/places";
 import { createNightLights, tagWindow } from "./night-lights";
-export type PlaceId = "memory" | "workshop" | "dock";
-export const places = {
-  memory: {
-    x: -292,
-    z: 1800,
-    berth: new T.Vector3(-153, 6.6, 1828),
-    color: 0x7da28a,
-  },
-  workshop: {
-    x: 752,
-    z: -1280,
-    berth: new T.Vector3(636, 6.6, -1252),
-    color: 0xc24e2e,
-  },
-  dock: {
-    x: -1030,
-    z: -1420,
-    berth: new T.Vector3(-1115, 6.6, -1392),
-    color: 0xe9dfbe,
-  },
-} satisfies Record<
-  PlaceId,
-  {
-    x: number;
-    z: number;
-    berth: T.Vector3;
-    color: number;
-  }
->;
 
-export function createPlaces(scene: T.Scene) {
+/** The cabins, docks and masts of each place, lit from inside at night. */
+export function createBuildings(scene: T.Scene) {
   const roots: Record<string, T.Group> = {};
   const rotors: T.Group[] = [];
   const lighting = createNightLights(scene);

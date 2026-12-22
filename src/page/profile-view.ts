@@ -1,5 +1,5 @@
 import { profile } from "./profile";
-import type { PlaceId } from "../land/places";
+import type { PlaceId } from "../inlet/places";
 
 export const placeContent: Record<
   PlaceId,

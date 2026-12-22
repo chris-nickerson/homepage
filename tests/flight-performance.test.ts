@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Flight, type FlightInput } from "../src/flight/flight";
 import { fleet, type AircraftId } from "../src/flight/fleet";
-import { places } from "../src/land/places";
+import { places } from "../src/inlet/places";
 import { landscapeMap } from "../src/land/landscape";
 import {
   riverCenter,

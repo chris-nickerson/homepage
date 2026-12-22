@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createAnnouncements } from "../src/page/announcements";
 import { Flight } from "../src/flight/flight";
-import { RainRun, groves } from "../src/release/rain-run";
+import { RainRun } from "../src/release/rain-run";
+import { groves } from "../src/inlet/groves";
 import { StormCycle } from "../src/sky/storm-cycle";
 
 function visit() {

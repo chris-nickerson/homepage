@@ -148,9 +148,10 @@ test("guided arrivals reach water safely and settle onto their float displacemen
 
 test("the guided landing lanes clear the terrain and pier, and park beside a boarding deck", async () => {
   const { Scene, Raycaster, Vector3 } = await import("three");
-  const { createPlaces, places } = await import("../src/land/places");
+  const { createBuildings } = await import("../src/land/buildings");
+  const { places } = await import("../src/inlet/places");
   const scene = new Scene();
-  const { roots } = createPlaces(scene);
+  const { roots } = createBuildings(scene);
   scene.updateMatrixWorld(true);
   const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
 

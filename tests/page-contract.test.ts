@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { isAircraftId } from "../src/flight/fleet";
 import { profile } from "../src/page/profile";
-import { places } from "../src/land/places";
+import { places } from "../src/inlet/places";
 
 // The page, the TypeScript, and the browser tests refer to one another by
 // string. These checks name the broken reference without launching a browser.

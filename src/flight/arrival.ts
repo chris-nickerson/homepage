@@ -2,7 +2,7 @@ import * as T from "three";
 import { buoyancy } from "./float-contact";
 import { clamp, smoothstep } from "../math";
 import type { Flight } from "./flight";
-import { places, type PlaceId } from "../land/places";
+import { places, type PlaceId } from "../inlet/places";
 
 /** Guided six-degree glideslope, flare, and a spring/damper float-water contact model. */
 export class Arrival {

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { terrainHeight } from "../inlet/terrain";
 import { seededRandom, fbm } from "../math";
-import { places } from "./places";
+import { places } from "../inlet/places";
 
 /** Shore stones and bent reeds, placed only around the berths where the camera comes close. */
 export function createShoreDetail(scene: T.Scene) {

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Scene, Vector3 } from "three";
-import { RainRun, groves } from "../src/release/rain-run";
+import { RainRun } from "../src/release/rain-run";
+import { groves } from "../src/inlet/groves";
 import { WaterRelease, predictWaterImpact } from "../src/release/water-release";
 import { Flight } from "../src/flight/flight";
 import { terrainHeight } from "../src/inlet/terrain";
@@ -35,7 +36,7 @@ test("every rain approach is clear of terrain and offers a usable water window",
     let aimed = 0;
     for (let j = 0; j < 30 * 60; j++) {
       f.step(1 / 60, { roll: 0, pitch: 0, throttle: 0 });
-      run.update(f);
+      run.update(f, predictWaterImpact);
       if (run.aimed) aimed++;
       assert.ok(f.position.y > terrainHeight(f.position.x, f.position.z));
     }

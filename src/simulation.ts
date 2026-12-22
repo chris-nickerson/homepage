@@ -19,10 +19,15 @@ import { createAircraft } from "./aircraft/aircraft";
 import type { AircraftId } from "./flight/fleet";
 import { createWeather, Runoff } from "./sky/weather";
 import { createRivers } from "./land/rivers";
-import { createPlaces, places, type PlaceId } from "./land/places";
+import { createBuildings } from "./land/buildings";
+import { places, type PlaceId } from "./inlet/places";
 import { RainRun, createGroves } from "./release/rain-run";
 import { SurfaceSpray } from "./aircraft/surface-spray";
-import { DROPS_PER_SECOND, WaterRelease } from "./release/water-release";
+import {
+  DROPS_PER_SECOND,
+  WaterRelease,
+  predictWaterImpact,
+} from "./release/water-release";
 import {
   FLOWERS_PER_SECOND,
   FlowerRelease,
@@ -66,7 +71,7 @@ export class Simulation {
   get trackingFlowers() {
     return this.flowerView > 0.1;
   }
-  landmarks!: ReturnType<typeof createPlaces>;
+  landmarks!: ReturnType<typeof createBuildings>;
   rivers!: ReturnType<typeof createRivers>;
   weather!: ReturnType<typeof createWeather>;
   runoff!: Runoff;
@@ -233,7 +238,7 @@ export class Simulation {
       this.scene.environmentIntensity = 0.8;
       this.scene.add(this.aircraft.root);
       await this.yieldUnlessStopped();
-      this.landmarks = createPlaces(this.scene);
+      this.landmarks = createBuildings(this.scene);
       this.rivers = createRivers(this.scene);
       this.weather = createWeather(
         this.pipeline.clouds,
@@ -592,7 +597,7 @@ export class Simulation {
     this.flight.storm = this.storm.cycle.wind;
     this.rainRun.update(
       this.flight,
-      this.flight.jet ? predictFlowerImpact : undefined,
+      this.flight.jet ? predictFlowerImpact : predictWaterImpact,
     );
     if (this.arrival) this.arrival.step(dt, this.flight);
     else if (this.flight.step(dt, this.input) === "boundary-reset") {
