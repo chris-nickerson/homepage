@@ -1,5 +1,5 @@
 import { inletSun } from "./inlet/light";
-import { bakeInletEnvironment, setInletSkyPanorama } from "./sky/inlet-sky";
+import { SkyLight } from "./sky/sky-light";
 import { FlightCamera } from "./view/flight-camera";
 import { WatershedStore } from "./land/watershed-store";
 import { AdaptiveQuality } from "./view/adaptive-quality";
@@ -102,8 +102,7 @@ export class Simulation {
   private mapOverlay!: MapOverlay;
   private basePixelRatio = 1;
   private readonly landingLight = new T.SpotLight(0xffdba2, 0, 360, 0.22, 0.78);
-  private environments = new Map<boolean, T.WebGLRenderTarget>();
-  private panorama?: T.Texture;
+  private skyLight!: SkyLight;
   private pipeline!: RenderPipeline;
   // Three's setSize leaves a depth texture at its old size. If the water samples the reflection's
   // depth before the reflection is drawn again, three uploads it at that size, and the reflection's
@@ -141,7 +140,10 @@ export class Simulation {
     try {
       const gl = this.renderer.getContext() as WebGL2RenderingContext;
       this.renderMetrics = new RenderMetrics(gl);
-      this.loadPanorama();
+      this.skyLight = new SkyLight(this.renderer, this.scene, () => {
+        this.refreshReflection = true;
+        if (this.paused && this.ready) this.render();
+      });
       const storm = stormUniforms();
       this.pipeline = new RenderPipeline(
         this.renderer,
@@ -190,9 +192,7 @@ export class Simulation {
       this.scene.add(this.migration.birds.mesh);
       if (this.migration.wakes) this.scene.add(this.migration.wakes.mesh);
       await this.yieldUnlessStopped();
-      if (this.panorama) setInletSkyPanorama(this.world.sky, this.panorama);
-      this.useEnvironment();
-      this.scene.environmentIntensity = 0.8;
+      this.skyLight.shineFrom(this.world.sky);
       this.scene.add(this.aircraft.root);
       await this.yieldUnlessStopped();
       this.landmarks = createBuildings(this.scene);
@@ -756,36 +756,6 @@ export class Simulation {
       throttle: this.flight.power,
     };
   }
-  private loadPanorama() {
-    new T.TextureLoader().load(
-      new URL("./sky/storm-sky.webp", import.meta.url).href,
-      (panorama) => {
-        if (this.lifetime.signal.aborted) {
-          panorama.dispose();
-          return;
-        }
-        this.panorama = panorama;
-        if (!this.scene.environment) return;
-        setInletSkyPanorama(this.world.sky, panorama);
-        this.releaseEnvironments();
-        this.useEnvironment();
-        this.refreshReflection = true;
-        if (this.paused && this.ready) this.render();
-      },
-    );
-  }
-  private releaseEnvironments() {
-    for (const target of this.environments.values()) target.dispose();
-    this.environments.clear();
-  }
-  private useEnvironment() {
-    let target = this.environments.get(this.night);
-    if (!target) {
-      target = bakeInletEnvironment(this.renderer, this.panorama, this.night);
-      this.environments.set(this.night, target);
-    }
-    this.scene.environment = target.texture;
-  }
   setNight(value: boolean) {
     if (value === this.night) return;
     this.night = value;
@@ -795,14 +765,14 @@ export class Simulation {
     this.release.setNight(value);
     this.landmarks.setNight(value);
     this.landingLight.intensity = value ? 56000 : 0;
-    this.useEnvironment();
+    this.skyLight.setNight(value);
     if (this.paused) this.render();
   }
   /** The state the browser tests in e2e/ read. */
   stats() {
     return {
       ready: this.ready,
-      skyReady: Boolean(this.panorama),
+      skyReady: this.skyLight.ready,
       night: this.night,
       storm: {
         phase: this.storm.cycle.phase,
@@ -860,8 +830,7 @@ export class Simulation {
   private tearDown() {
     if (this.lifetime.signal.aborted) return;
     this.lifetime.abort();
-    this.releaseEnvironments();
-    this.panorama?.dispose();
+    this.skyLight?.dispose();
     cancelAnimationFrame(this.frame);
     this.ready = false;
     this.renderer.domElement.remove();

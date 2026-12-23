@@ -59,7 +59,7 @@ In `src/simulation/`, each folder answers one question:
 | `release/`  | What an aircraft drops: water, flowers, and the runs that use them.                                                                              |
 | `land/`     | Rock, forest, streams, buildings and the soil that remembers being watered.                                                                      |
 | `water/`    | The surface of the inlet and the waves on it.                                                                                                    |
-| `sky/`      | Clouds, storms, lightning, rain and the rainbow.                                                                                                 |
+| `sky/`      | Clouds, storms, lightning, rain and the rainbow, and the light the inlet takes from them.                                                        |
 | `wildlife/` | The swans and the whale.                                                                                                                         |
 | `view/`     | Where the camera goes, and how a frame is drawn, measured and kept fast.                                                                         |
 
