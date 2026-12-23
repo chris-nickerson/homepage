@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GRID, Watershed } from "../src/simulation/land/hydrology";
+import { GRID, Watershed } from "../src/simulation/land/watershed";
 
 test("surface flux and infiltration conserve water including sea discharge and evaporation", () => {
   const w = new Watershed();

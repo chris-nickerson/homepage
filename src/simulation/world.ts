@@ -16,8 +16,8 @@ import { plantForest } from "./land/forest";
 import { createGround } from "./land/ground";
 import { createHeadwall } from "./land/headwall";
 import { gridHeight, omitLakeBed } from "./land/height-grid";
-import type { Watershed } from "./land/hydrology";
 import { createShoreDetail } from "./land/shore-detail";
+import type { Watershed } from "./land/watershed";
 import { createInletSky } from "./sky/inlet-sky";
 import { createWaterSurface } from "./water/water-surface";
 
@@ -25,7 +25,7 @@ import { createWaterSurface } from "./water/water-surface";
 export async function createWorld(
   scene: T.Scene,
   low: boolean,
-  hydrology: Watershed,
+  watershed: Watershed,
   seed: number,
   storm: StormUniforms,
   pause: () => Promise<void>,
@@ -63,7 +63,7 @@ export async function createWorld(
   let keyLight = inletSun;
   scene.add(sky);
   const landTime = { value: 0 };
-  const shared = { low, hydrology, landscape, storm, night, time: landTime };
+  const shared = { low, watershed, landscape, storm, night, time: landTime };
   const ground = await createGround(scene, shared, pause);
   const forest = await plantForest(scene, shared, pause);
   ground.canopy.value = forest.shade;
@@ -89,10 +89,10 @@ export async function createWorld(
       sunlightVisibility(eye, skylineHeight, ground.farEdge),
     update(time: number, survey: number) {
       landTime.value = time;
-      if (hydrology.dirty) {
+      if (watershed.dirty) {
         forest.grow();
         ground.showSoil();
-        hydrology.dirty = false;
+        watershed.dirty = false;
       }
       ground.survey.value = survey;
       sky.material.uniforms.uTime.value = time;

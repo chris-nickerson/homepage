@@ -14,7 +14,7 @@ import {
   shadeAlpineSurface,
 } from "./alpine-surface";
 import { gridHeight, omitLakeBed, terrainTiles } from "./height-grid";
-import { GRID, type Watershed } from "./hydrology";
+import { GRID, type Watershed } from "./watershed";
 import { shoreline } from "./shore";
 
 /** Builds the mountains, the shoreline and the far ranges, and colours them by the state of the soil. */
@@ -22,14 +22,14 @@ export async function createGround(
   scene: T.Scene,
   {
     low,
-    hydrology,
+    watershed,
     landscape,
     storm,
     night,
     time,
   }: {
     low: boolean;
-    hydrology: Watershed;
+    watershed: Watershed;
     landscape: T.Texture;
     storm: StormUniforms;
     night: { value: number };
@@ -38,7 +38,7 @@ export async function createGround(
   pause: () => Promise<void>,
 ) {
   const moisture = new T.DataTexture(
-    hydrology.pixels,
+    watershed.pixels,
     GRID,
     GRID,
     T.RGBAFormat,

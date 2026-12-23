@@ -1,7 +1,7 @@
 import type * as T from "three";
 import type { Flight } from "../flight/flight";
 import { terrainHeight } from "../inlet/terrain";
-import type { Watershed } from "../land/hydrology";
+import type { Watershed } from "../land/watershed";
 import type { LiveWater } from "../water/live-water";
 import {
   FLOWERS_PER_SECOND,

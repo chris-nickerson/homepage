@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Watershed } from "../src/simulation/land/hydrology";
+import { Watershed } from "../src/simulation/land/watershed";
 import { WatershedStore } from "../src/simulation/land/watershed-store";
 
 /** Browser storage that holds one value, which a test can read and replace. */

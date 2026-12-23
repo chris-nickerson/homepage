@@ -14,7 +14,7 @@ import { RenderMetrics } from "./view/render-metrics";
 import { RenderPipeline } from "./view/render-pipeline";
 import { Shower } from "./sky/shower";
 import { Flight, type FlightInput } from "./flight/flight";
-import { SAVE_KEY, Watershed } from "./land/hydrology";
+import { SAVE_KEY, Watershed } from "./land/watershed";
 import { createWorld } from "./world";
 import { createAircraft } from "./aircraft/aircraft";
 import type { AircraftId } from "../fleet";
@@ -103,7 +103,7 @@ export class Simulation {
   private accumulator = 0;
   private elapsed = 0;
   private groundTime = 0;
-  private hydroClock = 0;
+  private groundClock = 0;
   private saveClock = 0;
   private uiClock = 0;
   private instrumentTick = -1;
@@ -500,9 +500,9 @@ export class Simulation {
     this.pressWater();
     if (this.flight.onWater) this.rainRun.stop();
     this.release.step(dt, this.elapsed, !!this.arrival, this.night);
-    this.hydroClock += dt;
-    if (this.hydroClock >= GROUND_STEP) {
-      const groundDelta = this.hydroClock * (this.growing ? 12 : 1);
+    this.groundClock += dt;
+    if (this.groundClock >= GROUND_STEP) {
+      const groundDelta = this.groundClock * (this.growing ? 12 : 1);
       const { rain } = this.storm.cycle;
       if (rain > 0.05) this.watershed.rain(rain * groundDelta * 0.12);
       const passes = Math.round(groundDelta / GROUND_STEP);
@@ -510,7 +510,7 @@ export class Simulation {
         this.watershed.step(groundDelta / passes);
       this.groundTime += groundDelta;
       this.runoff.update(this.watershed);
-      this.hydroClock = 0;
+      this.groundClock = 0;
     }
     this.mapOverlay.step(dt, this.flight.position);
     this.saveClock += dt;

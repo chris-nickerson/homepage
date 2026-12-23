@@ -4,7 +4,7 @@ import { places } from "../inlet/places";
 import { terrainHeight } from "../inlet/terrain";
 import { seededRandom } from "../math";
 import { canopyFootprints, createCanopy, createNearCanopy } from "./canopy";
-import type { Watershed } from "./hydrology";
+import type { Watershed } from "./watershed";
 import { canPlantTree, landscapeGLSL } from "../inlet/landscape";
 
 /** How many trees a low-end device plants, and the most that any device draws in low power. */
@@ -180,7 +180,7 @@ function plantBatches(
 async function plantSaplings(
   scene: T.Scene,
   random: () => number,
-  hydrology: Watershed,
+  watershed: Watershed,
   geometry: T.BufferGeometry,
   map: T.Texture,
   pause: () => Promise<void>,
@@ -197,7 +197,7 @@ async function plantSaplings(
         z,
         h: 8 + random() * 13,
         r: 3 + random() * 4,
-        cell: hydrology.index(x, z),
+        cell: watershed.index(x, z),
       });
   }
   const material = new T.MeshBasicMaterial({
@@ -217,7 +217,7 @@ async function plantSaplings(
   return function grow() {
     let active = 0;
     sprouts.forEach((s) => {
-      const growth = hydrology.vegetation[s.cell];
+      const growth = watershed.vegetation[s.cell];
       if (growth < 0.005) return;
       dummy.position.set(s.x, s.y, s.z);
       dummy.scale.set(s.r * growth, s.h * growth, s.r * growth);
@@ -239,12 +239,12 @@ export async function plantForest(
   scene: T.Scene,
   {
     low,
-    hydrology,
+    watershed,
     landscape,
     time,
   }: {
     low: boolean;
-    hydrology: Watershed;
+    watershed: Watershed;
     landscape: T.Texture;
     time: { value: number };
   },
@@ -291,7 +291,7 @@ export async function plantForest(
   const grow = await plantSaplings(
     scene,
     random,
-    hydrology,
+    watershed,
     canopy,
     treeTexture,
     pause,
