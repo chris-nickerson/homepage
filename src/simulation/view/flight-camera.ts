@@ -2,6 +2,7 @@ import * as T from "three";
 import type { Arrival } from "../flight/arrival";
 import type { Flight } from "../flight/flight";
 import type { FlightPresentation } from "../flight/flight-presentation";
+import { HAZE_DENSITY } from "../inlet/light";
 import type { PlaceId } from "../inlet/places";
 import { CameraFraming } from "./camera-framing";
 import { LookAround } from "./look-around";
@@ -59,6 +60,7 @@ export class FlightCamera {
     time: number,
   ) {
     this.look.clear();
+    this.setSurvey(0);
     this.framing.beginPass(position, flight.velocity, time, bank);
   }
   stopPass() {
@@ -66,7 +68,12 @@ export class FlightCamera {
   }
   /** Finishes the move to the map, or back from it. */
   settleMap(map: boolean) {
-    this.mapMix = Number(map);
+    this.setSurvey(Number(map));
+  }
+  /** The map looks through more air than the chase does, so the haze thins as the view climbs. */
+  private setSurvey(mix: number) {
+    this.mapMix = mix;
+    (this.scene.fog as T.FogExp2).density = HAZE_DENSITY - mix * 0.00001;
   }
   leaveFlowers() {
     this.flowerMix = 0;
@@ -78,7 +85,8 @@ export class FlightCamera {
   }
   /** Forgets the last place, so that nothing eases from it. */
   cut() {
-    this.flowerMix = this.mapMix = 0;
+    this.flowerMix = 0;
+    this.setSurvey(0);
     this.look.clear();
     this.framing.stopPass();
   }
@@ -129,7 +137,9 @@ export class FlightCamera {
       });
       return instant;
     }
-    this.mapMix += (Number(shot.map) - this.mapMix) * Math.min(1, dt * 1.8);
+    this.setSurvey(
+      this.mapMix + (Number(shot.map) - this.mapMix) * Math.min(1, dt * 1.8),
+    );
     const tracking =
       shot.sincePetals < 1.45 &&
       !flight.onWater &&
@@ -160,8 +170,6 @@ export class FlightCamera {
       height,
       ease: instant ? 1 : 1 - Math.exp(-dt * (look.dragging ? 14 : 5)),
     });
-    // The map looks through more air than the chase does.
-    (this.scene.fog as T.FogExp2).density = 0.000024 - this.mapMix * 0.00001;
     return instant;
   }
 }

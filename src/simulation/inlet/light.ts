@@ -6,6 +6,9 @@ export const inletSun = new Vector3(-0.14, 0.17, -1).normalize();
 
 export const inletMoon = new Vector3(-0.065, 0.245, -1).normalize();
 
+/** How thickly the haze gathers with distance, in the exponent of the scene's fog. */
+export const HAZE_DENSITY = 0.000024;
+
 /** Fraction of the sun's angular halo that clears the ridgeline. */
 export function sunlightVisibility(
   eye: Vector3,

@@ -1,6 +1,11 @@
 import * as T from "three";
 import type { StormUniforms } from "./glsl";
-import { inletMoon, inletSun, sunlightVisibility } from "./inlet/light";
+import {
+  HAZE_DENSITY,
+  inletMoon,
+  inletSun,
+  sunlightVisibility,
+} from "./inlet/light";
 import { terrainHeight, WATER_SIZE, WORLD_SIZE } from "./inlet/terrain";
 import { createCloseGround } from "./land/close-ground";
 import { plantForest } from "./land/forest";
@@ -25,7 +30,7 @@ export async function createWorld(
   const headwall = createHeadwall(inletSun, low);
   omitLakeBed(headwall.geometry, WATER_SIZE);
   scene.add(headwall);
-  scene.fog = new T.FogExp2(0x9ba8af, 0.000024);
+  scene.fog = new T.FogExp2(0x9ba8af, HAZE_DENSITY);
   const { map: landscape, wind } = landscapeMap(inletSun, seed);
   await pause();
   const hemi = new T.HemisphereLight(0xc1d5e8, 0x42574c, 1.02);
