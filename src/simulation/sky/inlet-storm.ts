@@ -12,11 +12,9 @@ import { seededRandom, smoothstep } from "../math";
 type Inlet = {
   scene: T.Scene;
   camera: T.PerspectiveCamera;
-  world: {
-    surfaceHeight(x: number, z: number): number;
-    /** Dims the direct and sky light under a deck covering `cover` of the sky. */
-    setStorm(cover: number): void;
-  };
+  surfaceHeight(x: number, z: number): number;
+  /** Dims the direct and sky light under a deck covering `cover` of the sky. */
+  dimLight(cover: number): void;
   /** The scene the cloud pass draws, and what its shaders read. */
   pipeline: { clouds: T.Scene; view: SceneUniforms };
   uniforms: StormUniforms;
@@ -38,7 +36,7 @@ export class InletStorm {
   private readonly rain: Rain;
   private readonly random: () => number;
   static async create(inlet: Inlet, pause: () => Promise<void>) {
-    const { scene, low, world, pipeline, uniforms } = inlet;
+    const { scene, low, surfaceHeight, pipeline, uniforms } = inlet;
     const sky = await createStormSky(
       pipeline.clouds,
       low,
@@ -48,7 +46,7 @@ export class InletStorm {
     );
     const cascades = await createCascades(
       scene,
-      world.surfaceHeight,
+      surfaceHeight,
       uniforms,
       pause,
     );
@@ -152,7 +150,7 @@ export class InletStorm {
     }: { survey: number; wind: T.Vector3; night: boolean },
   ) {
     const { cycle, lightning } = this;
-    const { scene, camera, world, uniforms: u } = this.inlet;
+    const { scene, camera, uniforms: u } = this.inlet;
     // The survey map reads the ground, so the weather clears out of its way.
     const seen = 1 - survey;
     u.uStorm.value = cycle.cover < 0.003 ? 0 : cycle.cover * seen;
@@ -166,7 +164,7 @@ export class InletStorm {
       (1 - smoothstep(DECK_BASE - 50, DECK_BASE + 650, camera.position.y));
     scene.environmentIntensity = SKY_STRENGTH * (1 - 0.45 * cycle.cover);
     this.sky.update(time, survey);
-    world.setStorm(u.uStorm.value * u.uBelow.value);
+    this.inlet.dimLight(u.uStorm.value * u.uBelow.value);
     // From above the deck, or over the map, only the glow inside the cloud shows.
     lightning.mesh.visible = lightning.lit && u.uBelow.value >= 0.5;
     this.cascades.update(time, cycle.discharge, survey);

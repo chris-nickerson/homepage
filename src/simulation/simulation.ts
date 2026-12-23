@@ -1,27 +1,19 @@
-import { inletSun } from "./inlet/light";
 import { SkyLight } from "./sky/sky-light";
 import { createLens } from "./view/camera-framing";
 import { FlightCamera } from "./view/flight-camera";
 import { WatershedStore } from "./land/watershed-store";
 import { AdaptiveQuality } from "./view/adaptive-quality";
 import { inletRoute } from "./inlet/routes";
-import { Migration } from "./wildlife/migration";
-import { Whale } from "./wildlife/whale";
 import { flightSeed, nextTask } from "./startup";
 import * as T from "three";
 import { FlightPresentation } from "./flight/flight-presentation";
 import { RenderMetrics } from "./view/render-metrics";
 import { RenderPipeline } from "./view/render-pipeline";
-import { Shower } from "./sky/shower";
 import { Flight, type FlightInput } from "./flight/flight";
 import { SAVE_KEY, Watershed } from "./land/watershed";
 import { createWorld } from "./world";
 import { createAircraft } from "./aircraft/aircraft";
 import type { AircraftId } from "../fleet";
-import { createClouds } from "./sky/clouds";
-import { Runoff } from "./land/runoff";
-import { createRivers } from "./land/rivers";
-import { createBuildings } from "./land/buildings";
 import { nearestPlace, places, type PlaceId } from "./inlet/places";
 import { RainRun, createGroves } from "./release/rain-run";
 import { SurfaceSpray } from "./aircraft/surface-spray";
@@ -30,7 +22,6 @@ import { pressWake } from "./aircraft/wake";
 import { WingVapor } from "./aircraft/wing-vapor";
 import { Arrival } from "./flight/arrival";
 import { terrainHeight } from "./inlet/terrain";
-import { InletStorm } from "./sky/inlet-storm";
 import { Listener } from "./view/listener";
 import { MapOverlay } from "./view/map-overlay";
 import { stormUniforms } from "./glsl";
@@ -52,7 +43,6 @@ export class Simulation {
   arrival?: Arrival;
   manualApproach?: PlaceId;
   release!: Release;
-  storm!: InletStorm;
   world!: Awaited<ReturnType<typeof createWorld>>;
   readonly renderer: T.WebGLRenderer;
   paused = false;
@@ -79,15 +69,8 @@ export class Simulation {
   private vapor?: WingVapor;
   private surfaceSpray!: SurfaceSpray;
   private readonly landingLight = new T.SpotLight(0xffdba2, 0, 360, 0.22, 0.78);
-  private migration!: Migration;
-  private whale!: Whale;
-  private landmarks!: ReturnType<typeof createBuildings>;
   private groves!: ReturnType<typeof createGroves>;
-  private rivers!: ReturnType<typeof createRivers>;
-  private runoff!: Runoff;
   private skyLight!: SkyLight;
-  private clouds!: ReturnType<typeof createClouds>;
-  private shower!: Shower;
   private mapOverlay!: MapOverlay;
   private pipeline!: RenderPipeline;
   private renderMetrics!: RenderMetrics;
@@ -177,57 +160,27 @@ export class Simulation {
       this.hangar.set(this.aircraftId, this.aircraft);
       await pause();
       this.world = await createWorld(
-        this.scene,
-        this.low,
-        this.watershed,
-        this.seed,
-        storm,
-        pause,
-      );
-      this.shower = new Shower(
-        inletSun,
-        this.world.sunlight.color,
-        this.pipeline.view,
-        () => {
-          if (this.paused && this.ready) this.render();
-        },
-      );
-      this.world.water.addUniforms(this.shower.uniforms);
-      this.flight.valley = this.world.wind;
-      this.flight.surfaceHeight = this.world.surfaceHeight;
-      this.flight.enterInlet(inletRoute(this.seed).start, "turn");
-      this.migration = new Migration(this.world.wind, this.low);
-      this.whale = new Whale(this.world.wind, this.low);
-      this.scene.add(this.whale.root);
-      this.scene.add(this.migration.birds.mesh);
-      if (this.migration.wakes) this.scene.add(this.migration.wakes.mesh);
-      await pause();
-      this.skyLight.shineFrom(this.world.sky);
-      this.scene.add(this.aircraft.root);
-      await pause();
-      this.landmarks = createBuildings(this.scene);
-      this.rivers = createRivers(this.scene);
-      this.clouds = createClouds(
-        this.pipeline.clouds,
-        this.low,
-        this.pipeline.view,
-        storm,
-      );
-      this.storm = await InletStorm.create(
         {
           scene: this.scene,
           camera: this.camera,
-          world: this.world,
+          renderer: this.renderer,
           pipeline: this.pipeline,
           uniforms: storm,
+          skyLight: this.skyLight,
+          watershed: this.watershed,
           seed: this.seed,
           low: this.low,
           still: this.paused,
+          onRainbow: () => {
+            if (this.paused && this.ready) this.render();
+          },
         },
         pause,
       );
-      this.pipeline.clouds.add(this.shower.mesh);
-      this.runoff = new Runoff(this.scene);
+      this.scene.add(this.aircraft.root);
+      this.flight.valley = this.world.wind;
+      this.flight.surfaceHeight = this.world.surfaceHeight;
+      this.flight.enterInlet(inletRoute(this.seed).start, "turn");
       this.groves = createGroves(this.scene, this.rainRun);
       this.surfaceSpray = new SurfaceSpray(this.scene);
       this.release = new Release(
@@ -250,7 +203,7 @@ export class Simulation {
       this.resize();
       this.updateCamera(1, true);
       this.storage.refresh(this.watershed);
-      this.runoff.update(this.watershed);
+      this.world.runoff.update(this.watershed);
       // Draw the shadow map once now. Otherwise allocating it and compiling its programs lands in the
       // first frame below 45 m.
       this.render(true);
@@ -369,8 +322,7 @@ export class Simulation {
     this.renderer.setSize(w, h);
     this.renderer.getDrawingBufferSize(size);
     this.pipeline.resize(size.x, size.y, this.low || this.quality === "low");
-    this.storm.lightning.target.setSize(size.x, size.y);
-    this.world.water.resizeReflection(size.x, size.y);
+    this.world.resize(size.x, size.y);
     this.refreshReflection = true;
     if (this.paused && this.ready) {
       if (sizeChanged) {
@@ -463,7 +415,7 @@ export class Simulation {
   }
   private refreshRunoff() {
     if (!this.ready) return;
-    this.runoff.update(this.watershed);
+    this.world.runoff.update(this.watershed);
     if (this.paused) this.render();
   }
   clear() {
@@ -479,15 +431,15 @@ export class Simulation {
     const { position } = this.flight;
     pressWake(this.flight, water);
     // Its splash only shows inside the square of live water, which reaches 275 m from the aircraft.
-    const whale = this.whale.root.position;
+    const whale = this.world.whale.root.position;
     if (Math.hypot(whale.x - position.x, whale.z - position.z) < 320)
-      this.whale.press(this.elapsed, water);
+      this.world.whale.press(this.elapsed, water);
     water.tick();
   }
   private step(dt: number) {
     this.elapsed += dt;
-    this.storm.step(dt);
-    this.flight.storm = this.storm.cycle.wind;
+    this.world.storm.step(dt);
+    this.flight.storm = this.world.storm.cycle.wind;
     this.rainRun.update(this.flight, this.release.predictImpact);
     if (this.arrival) this.arrival.step(dt, this.flight);
     else if (this.flight.step(dt, this.input) === "boundary-reset") {
@@ -503,13 +455,13 @@ export class Simulation {
     this.groundClock += dt;
     if (this.groundClock >= GROUND_STEP) {
       const groundDelta = this.groundClock * (this.growing ? 12 : 1);
-      const { rain } = this.storm.cycle;
+      const { rain } = this.world.storm.cycle;
       if (rain > 0.05) this.watershed.rain(rain * groundDelta * 0.12);
       const passes = Math.round(groundDelta / GROUND_STEP);
       for (let i = 0; i < passes; i++)
         this.watershed.step(groundDelta / passes);
       this.groundTime += groundDelta;
-      this.runoff.update(this.watershed);
+      this.world.runoff.update(this.watershed);
       this.groundClock = 0;
     }
     this.mapOverlay.step(dt, this.flight.position);
@@ -590,7 +542,7 @@ export class Simulation {
       flight: this.flight,
       presentation: this.presentation,
       arrival: this.arrival,
-      landmarks: this.landmarks.roots,
+      landmarks: this.world.buildings.roots,
       rainRun: this.rainRun,
       map: this.map,
       paused: this.paused,
@@ -627,51 +579,28 @@ export class Simulation {
         );
     }
     this.groves.update(this.elapsed, this.flight.jet);
-    this.storm.show(visualTime, {
-      survey: this.view.survey,
-      wind: this.flight.wind,
-      night: this.night,
-    });
-    const sunVisibility = this.night
-      ? 0
-      : this.world.sunVisibility(this.camera.position) *
-        this.storm.sunVisibility;
-    this.migration.update(visualTime);
-    this.whale.update(visualTime, this.presentation.position);
-    this.world.updateSun(this.presentation.position);
-    this.world.water.follow(
-      this.renderer,
-      this.presentation.position,
-      this.presentation.heading,
-    );
-    this.world.update(visualTime, this.view.survey);
-    this.runoff.animate(visualTime, this.view.survey);
-    this.rivers.update(visualTime, this.watershed.delivered);
-    this.landmarks.update(visualTime, this.presentation.position);
-    this.clouds.update(visualTime);
-    const { cycle } = this.storm;
-    this.shower.update(
+    this.world.show(
       visualTime,
-      this.camera.position,
+      {
+        position: this.presentation.position,
+        heading: this.presentation.heading,
+        wind: this.flight.wind,
+      },
       this.view.survey,
       this.paused,
-      this.night,
-      (1 - cycle.cover) * (1 + 0.4 * cycle.afterglow),
     );
     if (
       this.frames % (this.low || this.quality === "low" ? 3 : 2) === 0 ||
       this.paused ||
       this.refreshReflection
     ) {
-      this.storm.reflect(() =>
-        this.world.water.reflect(this.renderer, this.camera),
-      );
+      this.world.reflect();
       this.refreshReflection = false;
     }
-    this.pipeline.draw(this.scene, this.storm.lightning, {
+    this.pipeline.draw(this.scene, this.world.storm.lightning, {
       time: visualTime,
       night: this.night,
-      sunVisibility,
+      sunVisibility: this.world.sunVisibility(),
     });
     this.renderMetrics.end();
   }
@@ -751,7 +680,7 @@ export class Simulation {
       ...this.listener.hear(
         this.presentation.position,
         this.flight.velocity,
-        this.migration.caller,
+        this.world.migration.caller,
         this.flyby,
       ),
       aircraftId: this.aircraftId,
@@ -764,7 +693,7 @@ export class Simulation {
       time: this.elapsed,
       flowers: this.release.bloomCount,
       challenge: this.rainRun.active,
-      rain: this.storm.cycle.rain,
+      rain: this.world.storm.cycle.rain,
       exposure: this.flight.exposure,
       water: this.flight.onWater,
       throttle: this.flight.power,
@@ -777,9 +706,7 @@ export class Simulation {
     this.updateAircraft(0);
     this.world.setNight(value);
     this.release.setNight(value);
-    this.landmarks.setNight(value);
     this.landingLight.intensity = value ? 56000 : 0;
-    this.skyLight.setNight(value);
     if (this.paused) this.render();
   }
   /** The state the browser tests in e2e/ read. */
@@ -789,16 +716,19 @@ export class Simulation {
       skyReady: this.skyLight.ready,
       night: this.night,
       storm: {
-        phase: this.storm.cycle.phase,
-        cover: this.storm.cycle.cover,
-        rain: this.storm.cycle.rain,
-        strikes: this.storm.strikes,
+        phase: this.world.storm.cycle.phase,
+        cover: this.world.storm.cycle.cover,
+        rain: this.world.storm.cycle.rain,
+        strikes: this.world.storm.strikes,
       },
       paused: this.paused,
       aircraftId: this.aircraftId,
       seed: this.seed,
       pixelRatio: this.renderer.getPixelRatio(),
-      rainbow: this.shower.stats((p) => this.project(p), this.camera.position),
+      rainbow: this.world.shower.stats(
+        (p) => this.project(p),
+        this.camera.position,
+      ),
       rainRun: this.rainRun.stats(),
       arrival: this.arrival
         ? { place: this.arrival.place, stage: this.arrival.stage }

@@ -57,10 +57,10 @@ export function showControls(sim?: Simulation) {
   const paused = !!sim?.paused,
     releasing = !!sim?.release.requested;
   $("night-flight").setAttribute("aria-pressed", String(!!sim?.night));
-  $("storm").classList.toggle("on", !!sim?.storm.cycle.active);
+  $("storm").classList.toggle("on", !!sim?.world.storm.cycle.active);
   setText(
     $("storm").querySelector("span")!,
-    sim?.storm.cycle.active ? "Clear the sky" : "Call the rain",
+    sim?.world.storm.cycle.active ? "Clear the sky" : "Call the rain",
   );
   $("pause").classList.toggle("on", paused);
   $("pause").setAttribute(

@@ -65,8 +65,8 @@ In `src/simulation/`, each folder answers one question:
 
 The modules beside them put the folders together or serve them all:
 
-- `simulation.ts` is the flight's clock. It builds the inlet without blocking the page, steps the physics at a fixed 60 Hz and draws each frame.
-- `world.ts` builds the land, the water and the sky, and lights them by day and by night.
+- `world.ts` is the inlet as it would be without an aircraft. It builds the land, the water, the sky and the wildlife, and sets them for each frame, by day and by night. New scenery is added here.
+- `simulation.ts` is the flight's clock. It starts everything without blocking the page, steps the physics at a fixed 60 Hz and draws each frame.
 - `startup.ts` picks the flight's seed and lets the page respond while the inlet is built.
 - `math.ts` and `glsl.ts` hold the arithmetic and shader code that several folders share.
 

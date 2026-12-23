@@ -14,7 +14,7 @@ function visit() {
   const sim = {
     flight,
     rainRun,
-    storm: { cycle },
+    world: { storm: { cycle } },
     paused: false,
     landed: false,
   };
@@ -52,7 +52,7 @@ test("each grove is announced once a run, and again in a fresh run", () => {
 
 test("the opening storm passes in silence, and a called one is announced", () => {
   const { sim, announcements, redraw } = visit();
-  const { cycle } = sim.storm;
+  const { cycle } = sim.world.storm;
   cycle.arriveAtTheEnd();
   assert.deepEqual(redraw(), []);
   cycle.call();
@@ -68,7 +68,7 @@ test("the opening storm passes in silence, and a called one is announced", () =>
 
 test("a landing has the last word when the weather changes with it", () => {
   const { sim, announcements, redraw } = visit();
-  sim.storm.cycle.call();
+  sim.world.storm.cycle.call();
   announcements.stormToggled(sim);
   sim.landed = true;
   sim.flight.landingCount = 1;

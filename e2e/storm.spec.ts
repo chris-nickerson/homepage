@@ -59,11 +59,11 @@ test("opening the map over a paused storm leaves the storm as it was", async ({
   const [before, after] = await probe.evaluate((sim) => {
     const look = () => ({
       sunlight: sim.world.sunlight.intensity,
-      bolt: sim.storm.lightning.mesh.visible,
+      bolt: sim.world.storm.lightning.mesh.visible,
     });
-    sim.storm.toggle();
-    for (let i = 0; i < 60 * 120 && !sim.storm.lightning.lit; i++)
-      sim.storm.step(1 / 60);
+    sim.world.storm.toggle();
+    for (let i = 0; i < 60 * 120 && !sim.world.storm.lightning.lit; i++)
+      sim.world.storm.step(1 / 60);
     sim.setPaused(true);
     const before = look();
     sim.setMap(true);

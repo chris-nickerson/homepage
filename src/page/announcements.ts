@@ -9,7 +9,7 @@ const stormMessages: Partial<Record<StormPhase, string>> = {
 };
 
 type Flying = Pick<Simulation, "flight" | "landed" | "paused" | "rainRun"> & {
-  storm: Pick<Simulation["storm"], "cycle">;
+  world: { storm: Pick<Simulation["world"]["storm"], "cycle"> };
 };
 
 /** Tells the visitor once about each grove, change of weather and landing. It remembers what has been
@@ -34,7 +34,7 @@ export function createAnnouncements(
     }
   }
   function announceStorm(sim: Flying) {
-    const { phase } = sim.storm.cycle;
+    const { phase } = sim.world.storm.cycle;
     if (sim.paused || phase === storm) return;
     storm = phase;
     const message = stormMessages[phase];
@@ -60,9 +60,9 @@ export function createAnnouncements(
     stormToggled(sim: Flying) {
       stormCalled = true;
       if (!sim.paused) return;
-      storm = sim.storm.cycle.phase;
+      storm = sim.world.storm.cycle.phase;
       toast(
-        sim.storm.cycle.active
+        sim.world.storm.cycle.active
           ? "Resume the simulation to bring in the rain."
           : "Resume the simulation to clear the sky.",
       );
