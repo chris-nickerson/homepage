@@ -12,6 +12,7 @@ import {
 } from "./inlet/light";
 import { terrainHeight, WATER_SIZE, WORLD_SIZE } from "./inlet/terrain";
 import { createBuildings } from "./land/buildings";
+import { createCascades } from "./land/cascades";
 import { createCloseGround } from "./land/close-ground";
 import { plantForest } from "./land/forest";
 import { createGround } from "./land/ground";
@@ -131,6 +132,14 @@ export async function createWorld(
   const buildings = createBuildings(scene);
   const rivers = createRivers(scene);
   const clouds = createClouds(pipeline.clouds, low, pipeline.view, uniforms);
+  // Made before the storm, so that bolts draw in front of the falls. The two share an origin, and three.js
+  // then draws them in the order they were made.
+  const cascades = await createCascades(
+    scene,
+    closeGround.heightAt,
+    uniforms,
+    pause,
+  );
   const storm = await InletStorm.create(
     {
       scene,
@@ -140,7 +149,6 @@ export async function createWorld(
       seed,
       low,
       still,
-      surfaceHeight: closeGround.heightAt,
       // The deck takes the direct light first and leaves the sky's.
       dimLight(cover) {
         sunlight.intensity = light.sunlight * (1 - 0.82 * cover);
@@ -186,6 +194,7 @@ export async function createWorld(
       const { position, heading } = aircraft;
       const dark = light === NIGHT;
       storm.show(time, { survey, wind: aircraft.wind, night: dark });
+      cascades.update(time, storm.cycle.discharge, survey);
       migration.update(time);
       whale.update(time, position);
       // The shadows stay centred on the aircraft.

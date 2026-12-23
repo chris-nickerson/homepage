@@ -70,7 +70,7 @@ The modules beside them put the folders together or serve them all:
 - `startup.ts` picks the flight's seed and lets the page respond while the inlet is built.
 - `math.ts` and `glsl.ts` hold the arithmetic and shader code that several folders share.
 
-Imports between folders never form a loop. `tests/structure.test.ts` checks that, and the line between the two halves.
+Imports between folders never form a loop. `land/` and `sky/` build only on the facts in `inlet/`, and neither knows of the other. Where they meet, as when a storm fills the waterfalls, `world.ts` carries it across. `tests/structure.test.ts` checks all of this, and the line between the two halves.
 
 The [scripts](scripts/README.md) regenerate the baked images.
 
