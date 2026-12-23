@@ -39,6 +39,53 @@ test("the static-view message leaves both homepage actions clear", async ({
   }
 });
 
+test("the toolbar keeps to the page margin and its two groups stay apart", async ({
+  page,
+}) => {
+  // The static view has the same toolbar and resizes quickly, so every width can be checked.
+  await page.goto("./?fallback");
+  await expect(page.locator("#fallback-note")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const faults: string[] = [];
+  for (let width = 561; width <= 1200; width++) {
+    await page.setViewportSize({ width, height: 560 });
+    faults.push(
+      ...(await page.evaluate(() => {
+        const box = (selector: string) =>
+          document.querySelector(selector)!.getBoundingClientRect();
+        const label = (id: string, text: string) => {
+          document.querySelector(`#${id} span`)!.textContent = text;
+        };
+        // Calm, stormy, and the longest labels the toolbar can show together.
+        return [
+          ["Watershed", "Call the rain", "Release water", "Pause"],
+          ["Watershed", "Clear the sky", "Release water", "Pause"],
+          ["Back to flight", "Clear the sky", "Dropping flowers", "Resume"],
+        ].flatMap(([view, storm, water, pause]) => {
+          label("view", view);
+          label("storm", storm);
+          label("water", water);
+          label("pause", pause);
+          const bar = box(".bottom-bar");
+          const outside = Array.from(
+            document.querySelectorAll(".bottom-bar button"),
+          ).filter((button) => {
+            const { left, right } = button.getBoundingClientRect();
+            return left < bar.left - 0.5 || right > bar.right + 0.5;
+          });
+          const gap = box("#night-flight").left - box("#storm").right;
+          const at = `${innerWidth}px, “${storm}”, “${water}”`;
+          return [
+            ...outside.map(({ id }) => `${at}: #${id} is past the margin`),
+            ...(gap < 20 ? [`${at}: the groups are ${gap}px apart`] : []),
+          ];
+        });
+      })),
+    );
+  }
+  expect(faults).toEqual([]);
+});
+
 test.describe("compact touch layouts", () => {
   test.use({ hasTouch: true, isMobile: true, reducedMotion: "reduce" });
 
