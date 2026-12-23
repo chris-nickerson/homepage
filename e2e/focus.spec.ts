@@ -88,3 +88,55 @@ test("an arrow key leaves an open map and the automatic flight alone", async ({
   await page.keyboard.press("ArrowUp");
   await expect.poll(async () => (await stats(page)).assisted).toBe(false);
 });
+
+test("a button that goes away when it is pressed hands focus to the flight", async ({
+  page,
+}) => {
+  await page.goto("./?seed=42");
+  await ready(page);
+  const scene = page.locator("#scene");
+  await page.getByRole("button", { name: "Go flying", exact: true }).click();
+  await page.locator("#autopilot").press("Enter");
+  await expect(page.locator("#autopilot")).toBeHidden();
+  await expect(scene).toBeFocused();
+
+  await page.getByRole("button", { name: "Meet Chris" }).click();
+  await page.locator('#places [data-visit="dock"]').click();
+  const leave = page.locator("#leave-place");
+  await expect(leave).toBeVisible({ timeout: 60_000 });
+  await leave.press("Enter");
+  await expect(leave).toBeHidden();
+  await expect(scene).toBeFocused();
+});
+
+test("a steering key let go while Command is down stops steering", async ({
+  page,
+}) => {
+  await page.goto("./?seed=42");
+  await ready(page);
+  await page.getByRole("button", { name: "Go flying", exact: true }).click();
+  const bank = async () => (await stats(page)).bank;
+  await page.keyboard.down("d");
+  await expect.poll(bank).toBeLessThan(-0.3);
+  // macOS sends no keyup for a key released while Command is held.
+  await page.keyboard.down("Meta");
+  await page.keyboard.up("Meta");
+  await expect.poll(bank).toBeGreaterThan(-0.05);
+});
+
+test("only a press on the backdrop closes a sheet", async ({ page }) => {
+  await page.goto("./?seed=42&fallback");
+  await page.getByRole("button", { name: "Meet Chris" }).click();
+  const sheet = page.locator("#places");
+  await expect(sheet).toBeVisible();
+  const box = (await page.locator("#places-heading").boundingBox())!;
+  const outside = { x: 5, y: 5 };
+  // Selecting text can end past the edge of the sheet.
+  await page.mouse.move(box.x + 5, box.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(outside.x, outside.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(sheet).toBeVisible();
+  await page.mouse.click(outside.x, outside.y);
+  await expect(sheet).toBeHidden();
+});

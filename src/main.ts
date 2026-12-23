@@ -82,12 +82,15 @@ $("skip").addEventListener("click", (event) => {
   $("about-heading").focus();
 });
 function updateUI(refreshInstruments = true) {
+  const focused = document.activeElement;
   showControls(sim);
   if (!sim) return;
   announcements.update(sim);
   showPilot(sim);
   if (refreshInstruments) updateInstruments(sim);
   showStatus(sim);
+  // A button that has just gone away would take the focus with it, and the flight keys need the scene.
+  if (focused?.closest("[hidden]")) $("scene").focus({ preventScroll: true });
 }
 function updateInstruments(sim: Simulation) {
   if (sound.enabled)

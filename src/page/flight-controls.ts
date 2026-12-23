@@ -105,10 +105,7 @@ export function bindFlightControls({
       setPilot(true);
     if (document.activeElement !== scene) return;
     if (sim.arrival && k !== "p" && k !== "r") return;
-    if (
-      [" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k) &&
-      !(e.target instanceof HTMLButtonElement)
-    )
+    if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k))
       e.preventDefault();
     if (e.repeat) return;
     if (k === "v") {
@@ -131,7 +128,7 @@ export function bindFlightControls({
       toggleView();
       return;
     }
-    if (k === " " && !(e.target instanceof HTMLButtonElement)) {
+    if (k === " ") {
       spaceDown = true;
       updateRelease();
     }
@@ -147,6 +144,14 @@ export function bindFlightControls({
   });
 
   window.addEventListener("keyup", (event) => {
+    if (event.key === "Meta") {
+      // macOS sends no keyup for a key released while Command is held.
+      keys.clear();
+      spaceDown = false;
+      updateSteering();
+      updateRelease();
+      return;
+    }
     if (event.code) {
       if (keys.delete(event.code)) updateSteering();
     } else {

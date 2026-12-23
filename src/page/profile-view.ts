@@ -1,3 +1,4 @@
+import { onBackdropPress } from "./dom";
 import { profile } from "./profile";
 import type { PlaceId } from "../simulation/inlet/places";
 
@@ -90,9 +91,7 @@ function bindTripPhotoViewer() {
   viewer
     .querySelector(".close")!
     .addEventListener("click", () => viewer.close());
-  viewer.addEventListener("click", (event) => {
-    if (event.target === viewer) viewer.close();
-  });
+  onBackdropPress(viewer, () => viewer.close());
   viewer.addEventListener("close", () => {
     if (viewer.open) return;
     opener?.focus({ preventScroll: true });
