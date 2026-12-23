@@ -218,55 +218,56 @@ function showRainRun(sim?: Simulation) {
   if (!sim || !active) return;
   const run = sim.rainRun,
     jet = sim.flight.jet;
-  $("rain-count").textContent = `Grove ${run.index + 1} of 3`;
-  $("rain-name").textContent = run.finished
-    ? jet
-      ? "All three groves in bloom"
-      : "All three groves watered"
-    : run.grove.name;
-  const instruction = $("rain-instruction");
-  if (run.complete)
-    instruction.textContent = jet
-      ? "This grove is in bloom."
-      : "This grove has enough water.";
-  else if (run.missed)
-    instruction.textContent = "You passed the grove. Try another pass.";
-  else if (sim.release.active)
-    instruction.textContent = jet ? "Dropping flowers." : "Releasing water.";
-  else if (run.aimed)
-    instruction.textContent = `Right here. Hold Space or ${jet ? "Bloom" : "Spray"}.`;
-  else
-    instruction.textContent = "Bring the small cross into the outlined grove.";
+  setText($("rain-count"), `Grove ${run.index + 1} of 3`);
+  setText(
+    $("rain-name"),
+    run.finished
+      ? jet
+        ? "All three groves in bloom"
+        : "All three groves watered"
+      : run.grove.name,
+  );
+  setText(
+    $("rain-instruction"),
+    run.complete
+      ? jet
+        ? "This grove is in bloom."
+        : "This grove has enough water."
+      : run.missed
+        ? "You passed the grove. Try another pass."
+        : sim.release.active
+          ? jet
+            ? "Dropping flowers."
+            : "Releasing water."
+          : run.aimed
+            ? `Right here. Hold Space or ${jet ? "Bloom" : "Spray"}.`
+            : "Bring the small cross into the outlined grove.",
+  );
   const percent = Math.round(run.progress * 100);
   $("rain-progress-fill").style.width = `${percent}%`;
   document
     .querySelector(".rain-progress")!
     .setAttribute("aria-valuenow", String(percent));
-  $("rain-percent").textContent = `${percent}% ${jet ? "in bloom" : "watered"}`;
+  setText($("rain-percent"), `${percent}% ${jet ? "in bloom" : "watered"}`);
   $("rain-next").hidden = !run.complete;
-  $("rain-next").textContent = run.finished
-    ? "Land at the field station"
-    : "Next grove";
+  setText(
+    $("rain-next"),
+    run.finished ? "Land at the field station" : "Next grove",
+  );
   $("rain-retry").hidden = run.complete || !run.missed;
   const guide = sim.rainGuide();
-  for (const [id, p] of [
-    ["water-aim", guide.aim],
-    ["grove-label", guide.grove],
-  ] as const) {
-    $(id).hidden =
-      !p.visible ||
-      sim.map ||
-      (id === "grove-label" &&
-        (guide.distance < 350 ||
-          run.complete ||
-          matchMedia("(max-width: 560px)").matches)) ||
-      (id === "water-aim" && jet && run.complete);
-    $(id).style.left = `${p.x}px`;
-    $(id).style.top = `${p.y}px`;
-  }
+  const place = (
+    id: string,
+    { visible, x, y }: typeof guide.aim,
+    wanted: boolean,
+  ) => {
+    $(id).hidden = !wanted || !visible || !!sim.map;
+    $(id).style.left = `${x}px`;
+    $(id).style.top = `${y}px`;
+  };
+  place("water-aim", guide.aim, !(jet && run.complete));
+  place("grove-label", guide.grove, guide.distance >= 350 && !run.complete);
   $("water-aim").classList.toggle("on-target", run.aimed);
-  $("grove-label-name").textContent = run.complete
-    ? "Taking root"
-    : run.grove.name;
-  $("grove-distance").textContent = `${Math.round(guide.distance / 10) * 10} m`;
+  setText($("grove-label-name"), run.complete ? "Taking root" : run.grove.name);
+  setText($("grove-distance"), `${Math.round(guide.distance / 10) * 10} m`);
 }

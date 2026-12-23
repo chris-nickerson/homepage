@@ -2235,6 +2235,9 @@ html:not(.profile-ready) .introduction {
   }
 }
 @media (max-width: 560px) {
+  #grove-label {
+    display: none;
+  }
   .rain-panel h2 {
     font-size: 20px;
     margin: 8px 0 6px;
