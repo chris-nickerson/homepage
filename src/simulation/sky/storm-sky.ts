@@ -7,7 +7,7 @@ import {
   noiseGLSL,
   type StormUniforms,
 } from "../glsl";
-import { seededRandom } from "../math";
+import { seededRandom, smoothstep } from "../math";
 
 export const DECK_BASE = 1280;
 const DECK_TOP = 2250;
@@ -318,8 +318,7 @@ void main(){
       uniforms.uTime.value = time;
       uniforms.uSurvey.value = survey;
       storm.uBelow.value =
-        (1 -
-          T.MathUtils.smoothstep(camera.y, DECK_BASE - 50, DECK_BASE + 650)) *
+        (1 - smoothstep(DECK_BASE - 50, DECK_BASE + 650, camera.y)) *
         (1 - survey);
       mesh.visible = storm.uStorm.value > 0.01 && survey < 0.98;
     },

@@ -8,6 +8,7 @@ import {
 } from "./aircraft-motion";
 import type { AircraftId } from "../../fleet";
 import { navigationLights } from "./navigation-lights";
+import { smoothstep } from "../math";
 
 export const AIRFRAME_SCALE = 2;
 export const NOZZLE_HEIGHT = -1.1;
@@ -313,7 +314,7 @@ export function createAirframe(name: string) {
       np = span > 10 ? 40 : 24;
     for (let i = 0; i <= nx; i++) {
       const x = (i / nx - 0.5) * span,
-        tip = T.MathUtils.smoothstep(Math.abs(x), span * 0.38, span * 0.5);
+        tip = smoothstep(span * 0.38, span * 0.5, Math.abs(x));
       const c = chord * Math.sqrt(Math.max(0.012, 1 - tip * tip));
       const base = y + Math.abs(x) * 0.014;
       const center = z + tip * 0.15;
@@ -481,9 +482,8 @@ export function createAirframe(name: string) {
           pos.push(
             side * 2.15 + x * w,
             -3.05 +
-              0.39 * (1 - T.MathUtils.smoothstep(z, -4.45, -3.8)) +
-              (y + (y < 0 ? lift : lift * 0.4)) *
-                T.MathUtils.smoothstep(z, -4.45, -3.8),
+              0.39 * (1 - smoothstep(-4.45, -3.8, z)) +
+              (y + (y < 0 ? lift : lift * 0.4)) * smoothstep(-4.45, -3.8, z),
             z,
           );
           uv.push(k / 8, (z + 4.45) / 8.5);
@@ -652,7 +652,7 @@ export function createAirframe(name: string) {
       update(dt, state) {
         motor.update(dt, state);
         propeller.rotation.z = motor.angle;
-        const blur = T.MathUtils.smoothstep(motor.speed, 8, 51);
+        const blur = smoothstep(8, 51, motor.speed);
         rotor.visible = blur < 1;
         paint.opacity = 1 - blur;
         disc.visible = blur > 0;

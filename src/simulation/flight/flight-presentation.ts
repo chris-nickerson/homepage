@@ -1,4 +1,5 @@
 import { Quaternion, Vector3, MathUtils } from "three";
+import { clamp } from "../math";
 interface Pose {
   position: Vector3;
   quaternion: Quaternion;
@@ -30,7 +31,7 @@ export class FlightPresentation implements Pose {
     this.sample(pose, 1);
   }
   sample(pose: Pose, alpha: number) {
-    const t = MathUtils.clamp(alpha, 0, 1);
+    const t = clamp(alpha, 0, 1);
     this.position.lerpVectors(this.previousPosition, pose.position, t);
     this.quaternion.slerpQuaternions(
       this.previousQuaternion,

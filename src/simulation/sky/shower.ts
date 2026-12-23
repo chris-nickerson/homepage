@@ -7,6 +7,7 @@ import {
   type SceneUniforms,
   noiseGLSL,
 } from "../glsl";
+import { smoothstep } from "../math";
 
 /** The shower and its bow along one ray, for any pass that knows where the ray meets the scene.
  * A pass finds the ray's `showerSpan`, ends it at the first opaque surface, then calls `shower`.
@@ -166,7 +167,7 @@ void main(){
     const shown =
       this.shownAt === undefined
         ? 0
-        : T.MathUtils.smoothstep(time - this.shownAt, 0, FADE_SECONDS);
+        : smoothstep(0, FADE_SECONDS, time - this.shownAt);
     const presence = night ? 0 : shown * (1 - survey);
     this.presence = presence < 0.002 || weather < 0.002 ? 0 : presence;
     const strength = presence * weather;

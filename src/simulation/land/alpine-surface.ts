@@ -1,7 +1,7 @@
 import * as T from "three";
 import { stormOpening } from "../inlet/light";
 import { noiseGLSL, slopeNormalGLSL } from "../glsl";
-import { seededRandom } from "../math";
+import { seededRandom, clamp, smoothstep } from "../math";
 
 /** The last light on high snow and rock. */
 export const alpenglowGLSL = `
@@ -60,15 +60,10 @@ export function graniteRelief() {
           } else second = Math.min(second, distance);
         }
       }
-      const lip = T.MathUtils.smoothstep(second - nearest, 0, 0.2);
+      const lip = smoothstep(0, 0.2, second - nearest);
       const i = (y * size + x) * 2;
       data[i] = Math.round(
-        255 *
-          T.MathUtils.clamp(
-            0.26 + 0.22 * lip + 0.17 * tint + 0.54 * plane,
-            0,
-            1,
-          ),
+        255 * clamp(0.26 + 0.22 * lip + 0.17 * tint + 0.54 * plane, 0, 1),
       );
       data[i + 1] = Math.round(255 * (0.15 + 0.52 * tint + 0.33 * lip));
     }
@@ -104,8 +99,7 @@ export function cirqueShelter(
           h) /
         (r * cell);
       data[i] = Math.round(
-        255 *
-          T.MathUtils.clamp(0.48 + 1.6 * bowl(near) + 0.85 * bowl(far), 0, 1),
+        255 * clamp(0.48 + 1.6 * bowl(near) + 0.85 * bowl(far), 0, 1),
       );
     }
   }

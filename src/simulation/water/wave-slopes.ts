@@ -1,5 +1,5 @@
 import * as T from "three";
-import { seededRandom } from "../math";
+import { seededRandom, clamp } from "../math";
 
 export function createWaveSlopeTexture() {
   const size = 128;
@@ -27,7 +27,7 @@ export function createWaveSlopeTexture() {
     }
   }
   const pixels = Uint8Array.from(samples, (s) =>
-    Math.round(T.MathUtils.clamp(128 + s * 12, 0, 255)),
+    Math.round(clamp(128 + s * 12, 0, 255)),
   );
   const texture = new T.DataTexture(pixels, size, size);
   texture.wrapS = texture.wrapT = T.RepeatWrapping;

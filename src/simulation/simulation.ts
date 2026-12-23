@@ -33,6 +33,7 @@ import { InletStorm } from "./sky/inlet-storm";
 import { Listener } from "./view/listener";
 import { MapOverlay } from "./view/map-overlay";
 import { stormUniforms } from "./glsl";
+import { smoothstep } from "./math";
 
 export type Quality = "auto" | "high" | "low";
 
@@ -594,7 +595,7 @@ export class Simulation {
     const shadowStrength =
       drawShadows || this.arrival || this.flight.onWater
         ? 1
-        : 1 - T.MathUtils.smoothstep(this.presentation.position.y, 25, 45);
+        : 1 - smoothstep(25, 45, this.presentation.position.y);
     this.world.sunlight.shadow.intensity = 0.68 * shadowStrength;
     // Above 45 m the shadow map is left as it was and has no strength. `shadowMap.enabled` stays on
     // because turning it off would give materials a second program to compile in flight.

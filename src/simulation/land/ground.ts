@@ -7,7 +7,7 @@ import {
   WATER_SIZE,
   WORLD_SIZE,
 } from "../inlet/terrain";
-import { fbm } from "../math";
+import { fbm, smoothstep } from "../math";
 import {
   cirqueShelter,
   graniteRelief,
@@ -112,12 +112,8 @@ export async function createGround(
     const x = fp.getX(i),
       z = fp.getZ(i),
       r = Math.max(Math.abs(x), Math.abs(z));
-    const fade = T.MathUtils.smoothstep(r, 7300, 11500);
-    const channel = T.MathUtils.smoothstep(
-      Math.abs(x - riverCenter(z)),
-      500,
-      2600,
-    );
+    const fade = smoothstep(7300, 11500, r);
+    const channel = smoothstep(500, 2600, Math.abs(x - riverCenter(z)));
     fp.setY(
       i,
       -150 +

@@ -1,6 +1,6 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { terrainHeight } from "../inlet/terrain";
-import { clamp } from "../math";
+import { clamp, smoothstep } from "../math";
 import type { Arrival } from "../flight/arrival";
 import { places } from "../inlet/places";
 
@@ -85,9 +85,7 @@ export class CameraFraming {
     active: number,
     instant: boolean,
   ) {
-    const extra = this.passing
-      ? -6
-      : active * MathUtils.smoothstep(speed, 45, 155) * 7.5;
+    const extra = this.passing ? -6 : active * smoothstep(45, 155, speed) * 7.5;
     const tilt = this.passing ? 0 : bank * active * 0.16;
     this.bank = instant ? tilt : MathUtils.damp(this.bank, tilt, 4, dt);
     this.field = instant ? extra : MathUtils.damp(this.field, extra, 3.5, dt);
@@ -223,15 +221,15 @@ export class CameraFraming {
       );
     }
     if (assisted && !rainRunActive && inletTime < 15) {
-      const close = 1 - MathUtils.smoothstep(inletTime, 0, 15);
+      const close = 1 - smoothstep(0, 15, inletTime);
       if (portrait) {
         const halfWidth = 1 / this.camera.projectionMatrix.elements[0];
-        const room = MathUtils.smoothstep(halfWidth, 0.2, 0.267);
-        const rise = MathUtils.smoothstep(height, 575, 780);
+        const room = smoothstep(0.2, 0.267, halfWidth);
+        const rise = smoothstep(575, 780, height);
         eye.lerp(offset.set(22, 24 + tilt * 110, 132), room * close);
         aim.lerp(offset.set(-44, -97 + rise * 47, -180), room * close);
       } else if (scenic) {
-        const room = MathUtils.smoothstep(this.camera.aspect, 1.18, 1.55);
+        const room = smoothstep(1.18, 1.55, this.camera.aspect);
         eye.lerp(offset.set(-40, 12 + tilt * 110, 79), room * close);
         aim.lerp(offset.set(22, 21, -180), room * close);
       }

@@ -7,6 +7,7 @@ import {
   type Station,
 } from "./airframe";
 import { FLOAT_HEIGHT } from "../flight/float-contact";
+import { smoothstep } from "../math";
 
 /** Starboard tip in local model coordinates, before the aircraft's scale and pose. */
 export const KESTREL_WINGTIP = new T.Vector3(9.4, 0.15, 4.3);
@@ -259,7 +260,7 @@ function landingSkids({ root, mesh, metal, enamel }: Airframe) {
   gear.visible = false;
   return (height: number) => {
     const extension =
-      1 - T.MathUtils.smoothstep(height, FLOAT_HEIGHT + 4, FLOAT_HEIGHT + 28);
+      1 - smoothstep(FLOAT_HEIGHT + 4, FLOAT_HEIGHT + 28, height);
     gear.visible = extension > 0;
     if (!gear.visible) return;
     const reach = 0.45 * extension;

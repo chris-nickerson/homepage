@@ -1,7 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { WORLD_SIZE } from "../inlet/terrain";
-import { seededRandom } from "../math";
+import { seededRandom, clamp } from "../math";
 
 export function canopyFootprints(
   trees: { x: number; z: number; r: number; h: number }[],
@@ -30,11 +30,7 @@ export function canopyFootprints(
     );
     for (let z = minZ; z <= maxZ; z++) {
       for (let x = minX; x <= maxX; x++) {
-        const t = T.MathUtils.clamp(
-          ((x - rootX) * dx + (z - rootZ) * dz) / span,
-          0,
-          1,
-        );
+        const t = clamp(((x - rootX) * dx + (z - rootZ) * dz) / span, 0, 1);
         const xDiff = (x - rootX - dx * t) / radius,
           zDiff = (z - rootZ - dz * t) / radius;
         const opacity =

@@ -7,6 +7,7 @@ export function clamp(x: number, a: number, b: number) {
   return Math.max(a, Math.min(b, x));
 }
 
+/** Takes the edges first, as GLSL does. Three.js has one that takes them last. */
 export function smoothstep(a: number, b: number, x: number) {
   const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);

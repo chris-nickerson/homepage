@@ -6,7 +6,7 @@ import { StormCycle } from "./storm-cycle";
 import { DECK_BASE, createStormSky } from "./storm-sky";
 import type { SceneUniforms, StormUniforms } from "../glsl";
 import { terrainHeight } from "../inlet/terrain";
-import { seededRandom } from "../math";
+import { seededRandom, smoothstep } from "../math";
 
 type Inlet = {
   scene: T.Scene;
@@ -78,7 +78,7 @@ export class InletStorm {
   get sunVisibility() {
     return (
       1 -
-      T.MathUtils.smoothstep(this.cycle.cover, 0.35, 0.95) *
+      smoothstep(0.35, 0.95, this.cycle.cover) *
         this.inlet.uniforms.uBelow.value
     );
   }

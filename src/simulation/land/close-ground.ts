@@ -3,6 +3,7 @@ import { terrainHeight, WATER_SIZE } from "../inlet/terrain";
 import type { createGround } from "./ground";
 import { gridHeight, omitLakeBed, terrainTiles } from "./height-grid";
 import { shoreline } from "./shore";
+import { smoothstep } from "../math";
 
 /** A finer patch of ground, with its own shoreline, for the place a visitor is about to see up close. */
 export function createCloseGround(
@@ -46,10 +47,10 @@ export function createCloseGround(
     for (let i = 0; i < a.count; i++) {
       const xx = a.getX(i),
         zz = a.getZ(i),
-        edge = T.MathUtils.smoothstep(
-          Math.max(Math.abs(xx - x), Math.abs(zz - z)),
+        edge = smoothstep(
           size * 0.38,
           size * 0.5,
+          Math.max(Math.abs(xx - x), Math.abs(zz - z)),
         );
       a.setY(i, T.MathUtils.lerp(terrainHeight(xx, zz), coarse(xx, zz), edge));
     }

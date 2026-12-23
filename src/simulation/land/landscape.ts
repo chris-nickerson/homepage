@@ -2,7 +2,7 @@ import { ValleyWind } from "../inlet/valley-wind";
 import * as T from "three";
 import { groves } from "../inlet/groves";
 import { terrainHeight, WORLD_SIZE } from "../inlet/terrain";
-import { fbm, smoothstep } from "../math";
+import { fbm, smoothstep, clamp } from "../math";
 
 function forestDensity(x: number, z: number, y: number) {
   let clearing = 1;
@@ -100,7 +100,7 @@ export function landscapeMap(sun: T.Vector3, seed: number) {
         ) * 255,
       );
       data[i * 4 + 2] = Math.round(
-        T.MathUtils.clamp((y - LOWEST) / HEIGHT_RANGE, 0, 1) * 255,
+        clamp((y - LOWEST) / HEIGHT_RANGE, 0, 1) * 255,
       );
       data[i * 4 + 3] = 255;
     }
