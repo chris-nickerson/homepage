@@ -1,3 +1,5 @@
+import { terrainHeight } from "./terrain";
+
 export type PlaceId = "memory" | "workshop" | "dock";
 
 export interface Place {
@@ -29,6 +31,11 @@ export const places: Record<PlaceId, Place> = {
     color: 0xe9dfbe,
   },
 };
+
+/** How high the ground floor of a place stands, clear of the slope beneath it and of the water. */
+export function floorHeight({ x, z }: Place) {
+  return Math.max(3, terrainHeight(x, z), terrainHeight(x, z + 28));
+}
 
 /** The place whose berth is nearest, if one is within reach of an aircraft on the water. */
 export function nearestPlace({ x, z }: { x: number; z: number }) {

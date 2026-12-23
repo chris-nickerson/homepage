@@ -16,6 +16,15 @@ export function smoothstep(a: number, b: number, x: number) {
   return t * t * (3 - 2 * t);
 }
 
+/** Where point `i` of a square grid lies, counted row by row, with `n` points and `size` metres to a side
+ * and the origin in the middle. */
+export function gridPoint(i: number, n: number, size: number) {
+  return {
+    x: ((i % n) / (n - 1) - 0.5) * size,
+    z: (Math.floor(i / n) / (n - 1) - 0.5) * size,
+  };
+}
+
 /** A repeatable value from 0 to 1 for each pair of whole numbers. */
 export function hash(x: number, y: number) {
   let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);

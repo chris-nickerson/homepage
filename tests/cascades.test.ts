@@ -7,15 +7,14 @@ import {
   EXTENT,
   traceStreams,
 } from "../src/simulation/land/cascades";
+import { gridPoint } from "../src/simulation/math";
 
 test("every hillside drains to the water, and no water is lost on the way", () => {
   const n = CELLS;
-  const heights = Float32Array.from({ length: n * n }, (_, i) =>
-    terrainHeight(
-      ((i % n) / (n - 1) - 0.5) * EXTENT,
-      (Math.floor(i / n) / (n - 1) - 0.5) * EXTENT,
-    ),
-  );
+  const heights = Float32Array.from({ length: n * n }, (_, i) => {
+    const { x, z } = gridPoint(i, n, EXTENT);
+    return terrainHeight(x, z);
+  });
   const network = drainage(heights, n);
   let collected = 0;
   for (let i = 0; i < n * n; i++) {

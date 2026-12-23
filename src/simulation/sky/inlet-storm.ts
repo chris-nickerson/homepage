@@ -5,6 +5,7 @@ import { Rain } from "./rain";
 import { StormCycle } from "./storm-cycle";
 import { DECK_BASE, createStormSky } from "./storm-sky";
 import type { SceneUniforms, StormUniforms } from "../glsl";
+import { SKY_STRENGTH } from "../inlet/light";
 import { terrainHeight } from "../inlet/terrain";
 import { seededRandom, smoothstep } from "../math";
 
@@ -24,9 +25,6 @@ type Inlet = {
   /** Opens on the moment after the storm instead of its last seconds. */
   still: boolean;
 };
-
-/** How strongly the clear sky lights the inlet. */
-const SKY_STRENGTH = 0.8;
 
 /** The storm over the inlet. It runs the weather, chooses where lightning falls, and shows both in the
  * sky, on the land and on the cliffs. */

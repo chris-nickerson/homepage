@@ -1,9 +1,12 @@
 import * as T from "three";
 import type { StormUniforms } from "./glsl";
 import {
+  createSkylight,
+  DAY,
   HAZE_DENSITY,
   inletMoon,
   inletSun,
+  NIGHT,
   sunlightVisibility,
 } from "./inlet/light";
 import { terrainHeight, WATER_SIZE, WORLD_SIZE } from "./inlet/terrain";
@@ -17,10 +20,6 @@ import { landscapeMap } from "./land/landscape";
 import { createShoreDetail } from "./land/shore-detail";
 import { createInletSky } from "./sky/inlet-sky";
 import { createWaterSurface } from "./water/water-surface";
-
-/** Colors and strengths of the light, by day and by night. */
-const DAY = { sun: 0xffd39a, sunlight: 3.7, skylight: 1.02, haze: 0x9ba8af };
-const NIGHT = { sun: 0xbad1ff, sunlight: 1.75, skylight: 0.57, haze: 0x495b77 };
 
 /** Builds the land, the water and the sky, and lights them by day and by night. */
 export async function createWorld(
@@ -37,8 +36,7 @@ export async function createWorld(
   scene.fog = new T.FogExp2(DAY.haze, HAZE_DENSITY);
   const { map: landscape, wind } = landscapeMap(inletSun, seed);
   await pause();
-  const hemi = new T.HemisphereLight(0xc1d5e8, 0x42574c, DAY.skylight);
-  hemi.position.set(-0.62, 1, 0.25);
+  const hemi = createSkylight(DAY.skylight);
   scene.add(hemi);
   const sunlight = new T.DirectionalLight(DAY.sun, DAY.sunlight);
   sunlight.position.copy(inletSun).multiplyScalar(3500);
@@ -89,16 +87,14 @@ export async function createWorld(
     surfaceHeight: closeGround.heightAt,
     sunVisibility: (eye: T.Vector3) =>
       sunlightVisibility(eye, skylineHeight, ground.farEdge),
-    /** `view` is how far the camera has moved to the map. */
-    update(time: number, view: number) {
+    update(time: number, survey: number) {
       landTime.value = time;
       if (hydrology.dirty) {
         forest.grow();
         ground.showSoil();
         hydrology.dirty = false;
       }
-      ground.update(view);
-      closeGround.update(time);
+      ground.survey.value = survey;
       sky.material.uniforms.uTime.value = time;
       water.update(time);
     },

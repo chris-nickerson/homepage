@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import { HemisphereLight, Vector3 } from "three";
 import { WORLD_SIZE } from "./terrain";
 import { smoothstep } from "../math";
 
@@ -8,6 +8,32 @@ export const inletMoon = new Vector3(-0.065, 0.245, -1).normalize();
 
 /** How thickly the haze gathers with distance, in the exponent of the scene's fog. */
 export const HAZE_DENSITY = 0.000024;
+
+/** Colors and strengths of the light, by day and by night. */
+export const DAY = {
+  sun: 0xffd39a,
+  sunlight: 3.7,
+  skylight: 1.02,
+  haze: 0x9ba8af,
+};
+export const NIGHT = {
+  sun: 0xbad1ff,
+  sunlight: 1.75,
+  skylight: 0.57,
+  haze: 0x495b77,
+};
+
+/** Light from the open sky, and from the ground beneath it. */
+export function createSkylight(strength: number) {
+  const light = new HemisphereLight(0xc1d5e8, 0x42574c, strength);
+  light.position.set(-0.62, 1, 0.25);
+  return light;
+}
+
+/** How strongly the clear sky is reflected by what it shines on. */
+export const SKY_STRENGTH = 0.8;
+
+export const EXPOSURE = 0.94;
 
 /** Fraction of the sun's angular halo that clears the ridgeline. */
 export function sunlightVisibility(

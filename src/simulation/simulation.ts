@@ -1,5 +1,6 @@
 import { inletSun } from "./inlet/light";
 import { SkyLight } from "./sky/sky-light";
+import { createLens } from "./view/camera-framing";
 import { FlightCamera } from "./view/flight-camera";
 import { WatershedStore } from "./land/watershed-store";
 import { AdaptiveQuality } from "./view/adaptive-quality";
@@ -64,8 +65,7 @@ export class Simulation {
     () => document.hasFocus(),
   );
   private readonly scene = new T.Scene();
-  // Eight units preserves distant coast depth precision, well inside the chase-camera standoff.
-  private readonly camera = new T.PerspectiveCamera(49, 1, 8, 35000);
+  private readonly camera = createLens();
   readonly view = new FlightCamera(this.camera, this.scene);
   private readonly listener = new Listener(this.camera);
   private aircraft!: ReturnType<typeof createAircraft>;
@@ -687,7 +687,7 @@ export class Simulation {
         this.step(TICK);
         steps++;
       }
-      this.presentation.sample(this.flight, this.accumulator * 60);
+      this.presentation.sample(this.flight, this.accumulator / TICK);
       this.aircraft.root.position.copy(this.presentation.position);
       this.aircraft.root.quaternion.copy(this.presentation.quaternion);
       this.updateAircraft(delta);
@@ -709,7 +709,7 @@ export class Simulation {
         }
       }
       this.render();
-      const tick = Math.floor(Math.round(this.elapsed * 60) / 2);
+      const tick = Math.floor(Math.round(this.elapsed / TICK) / 2);
       if (tick !== this.instrumentTick) {
         this.instrumentTick = tick;
         this.onInstruments?.(this);

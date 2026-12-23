@@ -2,7 +2,7 @@ import { ValleyWind } from "../inlet/valley-wind";
 import * as T from "three";
 import { groves } from "../inlet/groves";
 import { terrainHeight, WORLD_SIZE } from "../inlet/terrain";
-import { fbm, smoothstep, clamp } from "../math";
+import { clamp, fbm, gridPoint, smoothstep } from "../math";
 
 function forestDensity(x: number, z: number, y: number) {
   let clearing = 1;
@@ -58,12 +58,10 @@ export function landscapeMap(sun: T.Vector3, seed: number) {
     heights = new Float32Array(n * n),
     data = new Uint8Array(n * n * 4);
   const spacing = WORLD_SIZE / (n - 1);
-  for (let z = 0; z < n; z++)
-    for (let x = 0; x < n; x++)
-      heights[z * n + x] = terrainHeight(
-        (x / (n - 1) - 0.5) * WORLD_SIZE,
-        (z / (n - 1) - 0.5) * WORLD_SIZE,
-      );
+  for (let i = 0; i < n * n; i++) {
+    const ground = gridPoint(i, n, WORLD_SIZE);
+    heights[i] = terrainHeight(ground.x, ground.z);
+  }
   const horizontal = Math.hypot(sun.x, sun.z),
     dx = sun.x / horizontal,
     dz = sun.z / horizontal;
@@ -78,7 +76,8 @@ export function landscapeMap(sun: T.Vector3, seed: number) {
   for (let z = 0; z < n; z++)
     for (let x = 0; x < n; x++) {
       const i = z * n + x,
-        y = heights[i];
+        y = heights[i],
+        ground = gridPoint(i, n, WORLD_SIZE);
       let highest = -30;
       for (const probe of sunProbes) {
         const xx = Math.round(x + probe.x),
@@ -94,12 +93,7 @@ export function landscapeMap(sun: T.Vector3, seed: number) {
         ) / spacing;
       data[i * 4] = Math.round(smoothstep(-30, 90, highest) * 255);
       data[i * 4 + 1] = Math.round(
-        forestCover(
-          (x / (n - 1) - 0.5) * WORLD_SIZE,
-          (z / (n - 1) - 0.5) * WORLD_SIZE,
-          y,
-          slope,
-        ) * 255,
+        forestCover(ground.x, ground.z, y, slope) * 255,
       );
       data[i * 4 + 2] = Math.round(
         clamp((y - LOWEST) / HEIGHT_RANGE, 0, 1) * 255,

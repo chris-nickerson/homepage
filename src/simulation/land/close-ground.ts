@@ -11,7 +11,7 @@ export function createCloseGround(
   low: boolean,
   ground: Awaited<ReturnType<typeof createGround>>,
 ) {
-  const { heightAt: coarse, detailCenter, detailRadius } = ground;
+  const { heightAt: coarse, detailCenter, detailRadius, time } = ground;
   let patch: T.Group | undefined;
   let patchCoast: ReturnType<typeof shoreline> | undefined;
   let heightAt = coarse;
@@ -66,7 +66,7 @@ export function createCloseGround(
     for (const tile of patch.children as T.Mesh[])
       omitLakeBed(tile.geometry, WATER_SIZE);
     scene.add(patch);
-    patchCoast = shoreline(g, detailCenter, detailRadius, true);
+    patchCoast = shoreline(g, detailCenter, detailRadius, time, true);
     scene.add(patchCoast);
     detailCenter.value.set(x, z);
     detailRadius.value = size * 0.5 - 0.2;
@@ -80,8 +80,5 @@ export function createCloseGround(
     focus,
     /** The height of the ground as it is drawn, wherever the patch is. */
     heightAt: (x: number, z: number) => heightAt(x, z),
-    update(time: number) {
-      if (patchCoast) patchCoast.material.uniforms.uTime.value = time;
-    },
   };
 }

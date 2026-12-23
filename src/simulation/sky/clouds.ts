@@ -91,7 +91,6 @@ export function createClouds(
     cloud.scale.set(sx, sy, sz);
     cloud.updateMatrixWorld();
     mat.uniforms.uInverse.value.copy(cloud.matrixWorld).invert();
-    cloud.layers.set(1);
     scene.add(cloud);
     clouds.push(cloud);
   }

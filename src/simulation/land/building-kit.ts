@@ -1,7 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { terrainHeight } from "../inlet/terrain";
-import type { Place } from "../inlet/places";
+import { floorHeight, type Place } from "../inlet/places";
 import { tagWindow, type createNightLights } from "./night-lights";
 
 /** Weathered wood, with a grain that fades before it can shimmer in the distance. */
@@ -60,15 +60,7 @@ export function createBuildingKit(
   lighting: ReturnType<typeof createNightLights>,
 ) {
   const root = new T.Group();
-  root.position.set(
-    place.x,
-    Math.max(
-      3,
-      terrainHeight(place.x, place.z),
-      terrainHeight(place.x, place.z + 28),
-    ),
-    place.z,
-  );
+  root.position.set(place.x, floorHeight(place), place.z);
   scene.add(root);
   const station = lighting.station(root);
   const wood = timber(),

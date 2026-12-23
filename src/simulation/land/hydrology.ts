@@ -1,5 +1,5 @@
 import { terrainHeight, WORLD_SIZE } from "../inlet/terrain";
-import { clamp } from "../math";
+import { clamp, gridPoint } from "../math";
 export const GRID = 128;
 export const SAVE_KEY = "after-rain.watershed.v1";
 interface SavedWatershed {
@@ -21,12 +21,10 @@ export class Watershed {
   /** Whether the soil has changed since the land last showed it. */
   dirty = true;
   constructor() {
-    for (let z = 0; z < GRID; z++)
-      for (let x = 0; x < GRID; x++)
-        this.heights[z * GRID + x] = terrainHeight(
-          (x / (GRID - 1) - 0.5) * WORLD_SIZE,
-          (z / (GRID - 1) - 0.5) * WORLD_SIZE,
-        );
+    for (let i = 0; i < GRID * GRID; i++) {
+      const { x, z } = gridPoint(i, GRID, WORLD_SIZE);
+      this.heights[i] = terrainHeight(x, z);
+    }
   }
   index(x: number, z: number) {
     return (

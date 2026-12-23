@@ -1,6 +1,6 @@
 import * as T from "three";
 import { terrainHeight, WORLD_SIZE } from "../inlet/terrain";
-import { clamp, hash } from "../math";
+import { clamp, gridPoint, hash } from "../math";
 import { GRID, type Watershed } from "./hydrology";
 
 /** Visible runoff is derived from the same reservoir and height grid as infiltration. */
@@ -38,12 +38,13 @@ export class Runoff {
     scene.add(this.mesh);
   }
   private writeChannel(slot: number, i: number, low: number) {
-    const node = (j: number) => ({
-      x: ((j % GRID) / (GRID - 1) - 0.5) * WORLD_SIZE + (hash(j, 3) - 0.5) * 54,
-      z:
-        (Math.floor(j / GRID) / (GRID - 1) - 0.5) * WORLD_SIZE +
-        (hash(j, 7) - 0.5) * 54,
-    });
+    const node = (j: number) => {
+      const { x, z } = gridPoint(j, GRID, WORLD_SIZE);
+      return {
+        x: x + (hash(j, 3) - 0.5) * 54,
+        z: z + (hash(j, 7) - 0.5) * 54,
+      };
+    };
     const a = node(i),
       b = node(low),
       mx = (a.x + b.x) / 2 + (hash(i, 11) - 0.5) * 38,

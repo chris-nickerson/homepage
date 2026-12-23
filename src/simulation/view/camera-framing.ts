@@ -10,6 +10,15 @@ const mapYaw = Math.atan2(mapOffset.x, mapOffset.z);
 const mapPullback = new Vector3(mapOffset.x, 0, mapOffset.z).setLength(1200);
 const mapRight = new Vector3(mapOffset.z, 0, -mapOffset.x).normalize();
 
+/** Vertical fields of view, in degrees. A phone needs the wider one to hold both wingtips. */
+const FIELD = 49,
+  PHONE_FIELD = 62;
+
+/** The lens of the flight. The near plane is well inside the chase distance and as far out as it can be,
+ * which keeps depth precise at the distant shores. `CameraFraming` sets the field of view. */
+export const createLens = (aspect = 1) =>
+  new PerspectiveCamera(FIELD, aspect, 8, 35000);
+
 export class CameraFraming {
   private readonly eye = new Vector3();
   private readonly aim = new Vector3();
@@ -89,7 +98,7 @@ export class CameraFraming {
     const tilt = this.passing ? 0 : bank * active * 0.16;
     this.bank = instant ? tilt : MathUtils.damp(this.bank, tilt, 4, dt);
     this.field = instant ? extra : MathUtils.damp(this.field, extra, 3.5, dt);
-    const fov = (width < 600 ? 62 : 49) + this.field;
+    const fov = (width < 600 ? PHONE_FIELD : FIELD) + this.field;
     if (Math.abs(this.camera.fov - fov) > 0.001) {
       this.camera.fov = fov;
       this.camera.updateProjectionMatrix();

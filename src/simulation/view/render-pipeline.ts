@@ -1,5 +1,5 @@
 import * as T from "three";
-import { inletSun } from "../inlet/light";
+import { EXPOSURE, inletSun } from "../inlet/light";
 import { compositeFragment } from "./composite";
 import { screenVertex, type SceneUniforms, type StormUniforms } from "../glsl";
 import type { Lightning } from "../sky/lightning";
@@ -54,7 +54,7 @@ export class RenderPipeline {
     this.inletTarget.samples = (low ? samples[0] : samples.at(-1)) ?? 0;
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.94;
+    renderer.toneMappingExposure = EXPOSURE;
     this.view = {
       uDepth: { value: this.inletTarget.depthTexture! },
       uCloudSize: { value: new T.Vector2() },
@@ -113,9 +113,7 @@ export class RenderPipeline {
     renderer.setRenderTarget(this.inletTarget);
     await compile(inlet, camera);
     renderer.setRenderTarget(this.cloudTarget);
-    camera.layers.set(1);
     await compile(this.clouds, camera);
-    camera.layers.set(0);
     renderer.setRenderTarget(water.target);
     await compile(water.scene, water.camera);
     renderer.setRenderTarget(null);
@@ -153,9 +151,7 @@ export class RenderPipeline {
       lightning.target.height,
     );
     renderer.setRenderTarget(this.cloudTarget);
-    camera.layers.set(1);
     renderer.render(this.clouds, camera);
-    camera.layers.set(0);
     renderer.setClearColor(this.clearColor, alpha);
     renderer.setRenderTarget(null);
     renderer.render(this.screen, this.screenCamera);

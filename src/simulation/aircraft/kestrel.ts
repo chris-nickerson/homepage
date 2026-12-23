@@ -1,5 +1,5 @@
 import * as T from "three";
-import { FLOAT_HEIGHT } from "../flight/float-contact";
+import { FLOAT_HEIGHT, FLOAT_OFFSET } from "../flight/float-contact";
 import { smoothstep } from "../math";
 import { AIRFRAME_SCALE, type Airframe } from "./airframe";
 import { hullGeometry, surface, type Station } from "./shapes";
@@ -117,14 +117,16 @@ function wingLivery(c: CanvasRenderingContext2D) {
   c.strokeStyle = teal;
   c.lineWidth = 0.21;
   c.stroke();
-  // The painted gap follows `hingeLine`, with z shifted by 5 into the livery's coordinates.
+  // The livery's z starts 5 ahead of the wing's.
+  const { inner, split, outer, front, sweep } = hingeLine;
+  const gap = (x: number) => front + sweep * x + 5;
   const hinge = new Path2D();
-  hinge.moveTo(3, 9);
-  hinge.lineTo(3, 7.52);
-  hinge.lineTo(8.94, 9.01);
-  hinge.lineTo(8.94, 10);
-  hinge.moveTo(5.65, 8.18);
-  hinge.lineTo(5.65, 10);
+  hinge.moveTo(inner, 9);
+  hinge.lineTo(inner, gap(inner));
+  hinge.lineTo(outer, gap(outer));
+  hinge.lineTo(outer, 10);
+  hinge.moveTo(split, gap(split));
+  hinge.lineTo(split, 10);
   c.strokeStyle = "#19152299";
   c.lineWidth = 0.03;
   c.stroke(hinge);
@@ -265,17 +267,19 @@ function landingSkids({ root, mesh, metal, enamel }: Airframe) {
     legs: [-1.58, 1.26].map((z) => mesh(strut, metal, 0, 0, z, gear)),
   }));
   gear.visible = false;
+  // Fully lowered, the skids stand as far out as the floats of the other aircraft.
+  const stowed = 1.25,
+    fullReach = (FLOAT_OFFSET / AIRFRAME_SCALE - stowed) / 2;
   return (height: number) => {
     const extension =
       1 - smoothstep(FLOAT_HEIGHT + 4, FLOAT_HEIGHT + 28, height);
     gear.visible = extension > 0;
     if (!gear.visible) return;
-    // Fully lowered, the skids stand FLOAT_OFFSET from the centerline: 1.25 + 2 × 0.45 model units.
-    const reach = 0.45 * extension;
+    const reach = fullReach * extension;
     const drop = 2.77 * extension;
     for (const { side, hull, legs } of pontoon) {
       hull.position.set(
-        side * (1.25 + 2 * reach),
+        side * (stowed + 2 * reach),
         -0.28 - drop,
         1.4 * (1 - extension),
       );

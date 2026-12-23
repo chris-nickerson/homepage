@@ -37,6 +37,9 @@ function steeringDemand(course: number, heading: number) {
   return clamp(1.4 * Math.atan2(Math.sin(error), Math.cos(error)), -0.72, 0.72);
 }
 
+/** Points around the loop the autopilot flies. */
+const ROUTE_POINTS = 240;
+
 export class Flight {
   position = new Vector3();
   /** World velocity in m/s, including wind drift. */
@@ -62,8 +65,8 @@ export class Flight {
   private liftoffRemaining = 0;
   private approach = false;
   private routeIndex = -1;
-  private route = Array.from({ length: 240 }, (_, i) => {
-    const t = (i / 240) * Math.PI * 2,
+  private route = Array.from({ length: ROUTE_POINTS }, (_, i) => {
+    const t = (i / ROUTE_POINTS) * Math.PI * 2,
       z = Math.cos(t) * 4000;
     return new Vector3(riverCenter(z) - 850 - Math.sin(t) * 450, 0, z);
   });
@@ -172,6 +175,11 @@ export class Flight {
     this.trimLift();
     this.alignWithAir(0);
   }
+  /** How rough the storm makes the air here. It fades near the surface, so a landing in the rain stays
+   * fair. */
+  private get roughAir() {
+    return this.storm * smoothstep(10, 70, this.position.y);
+  }
   sampleWind() {
     if (!this.valley) return;
     const { x, y, z } = this.position;
@@ -184,8 +192,7 @@ export class Flight {
       (this.valley.speed + gust) *
       (0.25 + this.exposure * 0.75) *
       (1 + this.storm * 1.5);
-    // Rough air fades near the surface, so a landing in the rain stays fair.
-    const rough = this.storm * smoothstep(10, 70, y);
+    const rough = this.roughAir;
     const t = this.elapsed;
     const across =
       rough * (1.5 * Math.sin(phase * 1.7 + t * 1.9) + Math.sin(t * 3.7));
@@ -221,8 +228,7 @@ export class Flight {
         ({ roll, pitch } = this.guidance());
       }
       roll +=
-        this.storm *
-        smoothstep(10, 70, altitude) *
+        this.roughAir *
         (0.09 * Math.sin(this.elapsed * 2.3) +
           0.06 * Math.sin(this.elapsed * 5.1 + 1));
       this.stepAir(dt, roll, pitch);
@@ -252,7 +258,7 @@ export class Flight {
     let best = Infinity,
       nextIndex = this.routeIndex;
     for (let j = -3; j <= 5; j++) {
-      const i = (this.routeIndex + j + 240) % 240,
+      const i = (this.routeIndex + j + ROUTE_POINTS) % ROUTE_POINTS,
         p = this.route[i],
         d = (p.x - this.position.x) ** 2 + (p.z - this.position.z) ** 2;
       if (d < best) {
@@ -261,7 +267,7 @@ export class Flight {
       }
     }
     this.routeIndex = nextIndex;
-    const target = this.route[(this.routeIndex + 8) % 240];
+    const target = this.route[(this.routeIndex + 8) % ROUTE_POINTS];
     const time = this.inletTime;
     const opening = time < 31;
     const desired = opening
@@ -311,6 +317,8 @@ export class Flight {
     const bankDemand = clamp(roll, -limit, limit) * (0.2 + overWater * 0.8);
     this.bank = this.controls.rollStep(dt, type, bankDemand, this.bank, speed);
     const trim = GRAVITY / (pressure * Math.cos(this.bank));
+    // Advancing the power is how a pilot goes around.
+    if (this.throttle > 0.6 || this.assisted) this.approach = false;
     const targetPath = this.targetPath(pitch, {
       ground: here,
       speed,
@@ -362,7 +370,6 @@ export class Flight {
     let targetPath = this.assisted
       ? guidedPath
       : pitch * type.pathLimit - idleGlide;
-    if (this.throttle > 0.6 || this.assisted) this.approach = false;
     if (this.approach) {
       const descent = (0.63 - this.throttle) * 0.62;
       targetPath = Math.max(

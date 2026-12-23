@@ -310,7 +310,6 @@ void main(){
   );
   mesh.frustumCulled = false;
   mesh.renderOrder = -2;
-  mesh.layers.set(1);
   mesh.visible = false;
   scene.add(mesh);
   return {

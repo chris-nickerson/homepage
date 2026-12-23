@@ -14,6 +14,7 @@ export function shoreline(
   geometry: T.PlaneGeometry,
   detailCenter: { value: T.Vector2 },
   detailRadius: { value: number },
+  time: { value: number },
   detail = false,
 ) {
   const a = geometry.getAttribute("position"),
@@ -77,7 +78,7 @@ export function shoreline(
     depthWrite: false,
     side: T.DoubleSide,
     uniforms: {
-      uTime: { value: 0 },
+      uTime: time,
       uDetailCenter: detailCenter,
       uDetailRadius: detailRadius,
       uIsDetail: { value: detail ? 1 : 0 },

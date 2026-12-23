@@ -1,7 +1,7 @@
 import * as T from "three";
 import { noiseGLSL } from "../glsl";
 import { terrainHeight } from "../inlet/terrain";
-import { clamp, hash, smoothstep } from "../math";
+import { clamp, gridPoint, hash, smoothstep } from "../math";
 
 /** The square of land the falls are traced over, in metres and in cells. */
 export const EXTENT = 11800;
@@ -140,11 +140,10 @@ export async function createCascades(
 ) {
   const n = CELLS;
   const heights = new Float32Array(n * n);
-  for (let i = 0; i < n * n; i++)
-    heights[i] = surface(
-      ((i % n) / (n - 1) - 0.5) * EXTENT,
-      (Math.floor(i / n) / (n - 1) - 0.5) * EXTENT,
-    );
+  for (let i = 0; i < n * n; i++) {
+    const { x, z } = gridPoint(i, n, EXTENT);
+    heights[i] = surface(x, z);
+  }
   const network = drainage(heights, n);
   await pause();
   const streams = traceStreams(network, n);
@@ -152,12 +151,13 @@ export async function createCascades(
     side: number[] = [],
     water: number[] = [],
     index: number[] = [];
-  const node = (i: number) => ({
-    x: ((i % n) / (n - 1) - 0.5) * EXTENT + (hash(i, 5) - 0.5) * STEP * 0.75,
-    z:
-      (Math.floor(i / n) / (n - 1) - 0.5) * EXTENT +
-      (hash(i, 9) - 0.5) * STEP * 0.75,
-  });
+  const node = (i: number) => {
+    const { x, z } = gridPoint(i, n, EXTENT);
+    return {
+      x: x + (hash(i, 5) - 0.5) * STEP * 0.75,
+      z: z + (hash(i, 9) - 0.5) * STEP * 0.75,
+    };
+  };
   for (const [s, cells] of streams.entries()) {
     const nodes = cells.map(node);
     const points: { x: number; y: number; z: number; area: number }[] = [];

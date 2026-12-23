@@ -9,7 +9,12 @@ test("shore foam follows a crossing at any corner and skips fully dry or submerg
   const heights = grid.getAttribute("position");
   for (let mask = 0; mask < 16; mask++) {
     for (let i = 0; i < 4; i++) heights.setY(i, mask & (1 << i) ? 1 : -1);
-    const coast = shoreline(grid, { value: new T.Vector2() }, { value: 0 });
+    const coast = shoreline(
+      grid,
+      { value: new T.Vector2() },
+      { value: 0 },
+      { value: 0 },
+    );
     const expected =
       mask === 0 || mask === 15 ? 0 : mask === 6 || mask === 9 ? 12 : 6;
     assert.equal(coast.geometry.index!.count, expected);

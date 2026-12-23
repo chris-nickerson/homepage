@@ -1,6 +1,12 @@
 import * as T from "three";
 import { createAircraft } from "../src/simulation/aircraft/aircraft";
-import { inletSun } from "../src/simulation/inlet/light";
+import {
+  createSkylight,
+  DAY,
+  EXPOSURE,
+  inletSun,
+  SKY_STRENGTH,
+} from "../src/simulation/inlet/light";
 import type { AircraftId } from "../src/fleet";
 import { bakeInletEnvironment } from "../src/simulation/sky/inlet-sky";
 
@@ -17,7 +23,7 @@ export async function renderPreview(id: AircraftId) {
   renderer.setSize(WIDTH, HEIGHT);
   renderer.setClearColor(0x9bafb2, 0);
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.94;
+  renderer.toneMappingExposure = EXPOSURE;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
 
@@ -26,10 +32,9 @@ export async function renderPreview(id: AircraftId) {
     new URL("../src/simulation/sky/storm-sky.webp", import.meta.url).href,
   );
   scene.environment = bakeInletEnvironment(renderer, sky).texture;
-  scene.environmentIntensity = 0.8;
-  const fill = new T.HemisphereLight(0xc1d5e8, 0x42574c, 1.2);
-  fill.position.set(-0.62, 1, 0.25);
-  const sun = new T.DirectionalLight(0xffd39a, 3.7);
+  scene.environmentIntensity = SKY_STRENGTH;
+  const fill = createSkylight(1.2);
+  const sun = new T.DirectionalLight(DAY.sun, DAY.sunlight);
   sun.position.copy(inletSun).multiplyScalar(80);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, {

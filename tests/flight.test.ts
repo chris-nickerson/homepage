@@ -15,6 +15,7 @@ import { inletRoute } from "../src/simulation/inlet/routes";
 import { ValleyWind } from "../src/simulation/inlet/valley-wind";
 import { groves } from "../src/simulation/inlet/groves";
 import { landscapeMap } from "../src/simulation/land/landscape";
+import { gridPoint } from "../src/simulation/math";
 import { RainRun } from "../src/simulation/release/rain-run";
 
 const ids = Object.keys(fleet) as AircraftId[];
@@ -418,12 +419,10 @@ test("the autopilot stays clear of the terrain through a full storm", () => {
   const n = 65;
   flight.valley = new ValleyWind(
     42,
-    Float32Array.from({ length: n * n }, (_, i) =>
-      terrainHeight(
-        ((i % n) / (n - 1) - 0.5) * WORLD_SIZE,
-        (Math.floor(i / n) / (n - 1) - 0.5) * WORLD_SIZE,
-      ),
-    ),
+    Float32Array.from({ length: n * n }, (_, i) => {
+      const { x, z } = gridPoint(i, n, WORLD_SIZE);
+      return terrainHeight(x, z);
+    }),
     new Uint8Array(n * n * 4),
     n,
   );

@@ -134,7 +134,6 @@ void main(){
     );
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = -1;
-    this.mesh.layers.set(1);
     this.mesh.visible = false;
     // The optics take tens of milliseconds, so a worker computes and packs them off the main thread.
     // A page that cannot start a worker flies on without the bow.

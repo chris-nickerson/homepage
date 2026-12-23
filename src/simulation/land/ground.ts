@@ -101,7 +101,7 @@ export async function createGround(
   for (const tile of terrain.children as T.Mesh[])
     omitLakeBed(tile.geometry, WATER_SIZE);
   scene.add(terrain);
-  const coast = shoreline(geometry, detailCenter, detailRadius);
+  const coast = shoreline(geometry, detailCenter, detailRadius, time);
   scene.add(coast);
   await pause();
   // Far ranges continue beyond the simulation domain, making the inlet feel enclosed in a continent.
@@ -130,14 +130,11 @@ export async function createGround(
     canopy,
     detailCenter,
     detailRadius,
+    time,
     heightAt: gridHeight(geometry),
     farHeightAt: gridHeight(farGeo),
     farEdge: farGeo.parameters.width / 2,
-    /** `view` is how far the camera has moved to the map. */
-    update(view: number) {
-      survey.value = view;
-      coast.material.uniforms.uTime.value = time.value;
-    },
+    survey,
     /** Draws the soil as the watershed now has it. */
     showSoil() {
       moisture.needsUpdate = true;
