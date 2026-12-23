@@ -1,5 +1,5 @@
 import * as T from "three";
-import { landscapeGLSL } from "../land/landscape";
+import { landscapeGLSL } from "../inlet/landscape";
 import { GRAVITY, TICK } from "../math";
 
 /** Taps on each side of the centre of the dispersion kernel. */

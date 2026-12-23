@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { StormUniforms } from "./glsl";
+import { landscapeMap } from "./inlet/landscape";
 import {
   createSkylight,
   DAY,
@@ -16,7 +17,6 @@ import { createGround } from "./land/ground";
 import { createHeadwall } from "./land/headwall";
 import { gridHeight, omitLakeBed } from "./land/height-grid";
 import type { Watershed } from "./land/hydrology";
-import { landscapeMap } from "./land/landscape";
 import { createShoreDetail } from "./land/shore-detail";
 import { createInletSky } from "./sky/inlet-sky";
 import { createWaterSurface } from "./water/water-surface";

@@ -5,7 +5,7 @@ import { terrainHeight } from "../inlet/terrain";
 import { seededRandom } from "../math";
 import { canopyFootprints, createCanopy, createNearCanopy } from "./canopy";
 import type { Watershed } from "./hydrology";
-import { canPlantTree, landscapeGLSL } from "./landscape";
+import { canPlantTree, landscapeGLSL } from "../inlet/landscape";
 
 /** How many trees a low-end device plants, and the most that any device draws in low power. */
 const LOW_POWER_TREES = 22000;

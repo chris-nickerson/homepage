@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Flight } from "../src/simulation/flight/flight";
 import { inletSun } from "../src/simulation/inlet/light";
-import { landscapeMap } from "../src/simulation/land/landscape";
+import { landscapeMap } from "../src/simulation/inlet/landscape";
 
 test("the same terrain shelters the landing water and produces rising air on its windward slope", () => {
   const { wind } = landscapeMap(inletSun, 42);

@@ -14,7 +14,7 @@ import { inletSun } from "../src/simulation/inlet/light";
 import { inletRoute } from "../src/simulation/inlet/routes";
 import { ValleyWind } from "../src/simulation/inlet/valley-wind";
 import { groves } from "../src/simulation/inlet/groves";
-import { landscapeMap } from "../src/simulation/land/landscape";
+import { landscapeMap } from "../src/simulation/inlet/landscape";
 import { gridPoint } from "../src/simulation/math";
 import { RainRun } from "../src/simulation/release/rain-run";
 

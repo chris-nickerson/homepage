@@ -6,7 +6,7 @@ import { Flight } from "../src/simulation/flight/flight";
 import { inletSun } from "../src/simulation/inlet/light";
 import { inletRoute } from "../src/simulation/inlet/routes";
 import { terrainHeight } from "../src/simulation/inlet/terrain";
-import { landscapeMap } from "../src/simulation/land/landscape";
+import { landscapeMap } from "../src/simulation/inlet/landscape";
 import { Migration } from "../src/simulation/wildlife/migration";
 
 test("each family remains in the same world location at different render rates and quality levels", () => {
