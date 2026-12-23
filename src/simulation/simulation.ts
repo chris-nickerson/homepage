@@ -36,6 +36,9 @@ import { MapOverlay } from "./view/map-overlay";
 import { stormUniforms } from "./glsl";
 import { smoothstep, TICK } from "./math";
 
+/** Seconds of water moving over the land in one pass of the watershed. */
+const GROUND_STEP = 0.2;
+
 export type Quality = "auto" | "high" | "low";
 
 /** The flight's clock. The page reads and steers it through the public members, and the browser tests
@@ -498,12 +501,13 @@ export class Simulation {
     if (this.flight.onWater) this.rainRun.stop();
     this.release.step(dt, this.elapsed, !!this.arrival, this.night);
     this.hydroClock += dt;
-    if (this.hydroClock >= 0.2) {
+    if (this.hydroClock >= GROUND_STEP) {
       const groundDelta = this.hydroClock * (this.growing ? 12 : 1);
       const { rain } = this.storm.cycle;
       if (rain > 0.05) this.watershed.rain(rain * groundDelta * 0.12);
-      for (let t = 0; t < groundDelta; t += 0.2)
-        this.watershed.step(Math.min(0.2, groundDelta - t));
+      const passes = Math.round(groundDelta / GROUND_STEP);
+      for (let i = 0; i < passes; i++)
+        this.watershed.step(groundDelta / passes);
       this.groundTime += groundDelta;
       this.runoff.update(this.watershed);
       this.hydroClock = 0;

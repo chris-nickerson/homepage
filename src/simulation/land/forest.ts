@@ -225,6 +225,10 @@ async function plantSaplings(
       saplings.setMatrixAt(active++, dummy.matrix);
     });
     saplings.count = active;
+    if (!active) return;
+    // The buffer has room for thousands. Send the card only the ones that show.
+    saplings.instanceMatrix.clearUpdateRanges();
+    saplings.instanceMatrix.addUpdateRange(0, active * 16);
     saplings.instanceMatrix.needsUpdate = true;
   };
 }

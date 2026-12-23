@@ -63,6 +63,7 @@ export function createRivers(scene: T.Scene) {
       const tangent = next.clone().sub(prev).normalize();
       const side = new T.Vector3(-tangent.z, 0, tangent.x).normalize();
       const width = 3.5 + Math.sqrt(i) * 0.48;
+      distance += p.distanceTo(prev);
       for (let s = 0; s < 2; s++) {
         const v = p.clone().addScaledVector(side, (s - 0.5) * width * 2);
         v.y = Math.max(terrainHeight(v.x, v.z) + 1.5, p.y - 0.6);
@@ -72,7 +73,6 @@ export function createRivers(scene: T.Scene) {
       if (i > 0) {
         const a = i * 2;
         indices.push(a - 2, a, a - 1, a - 1, a, a + 1);
-        distance += p.distanceTo(prev);
       }
     }
     const geometry = new T.BufferGeometry();
