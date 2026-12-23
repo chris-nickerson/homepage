@@ -11,18 +11,23 @@ type ImpactPredictor = (
 ) => T.Vector3;
 
 const REQUIRED_WATER = 180;
+const BUSHES_PER_GROVE = 120;
 
+/** Three groves to water or plant in turn. */
 export class RainRun {
   active = false;
   index = 0;
-  delivered = [0, 0, 0];
+  delivered = groves.map(() => 0);
   missed = false;
   impact = new T.Vector3();
   get grove() {
     return groves[this.index];
   }
   get progress() {
-    return clamp(this.delivered[this.index] / REQUIRED_WATER, 0, 1);
+    return this.progressOf(this.index);
+  }
+  progressOf(index: number) {
+    return clamp(this.delivered[index] / REQUIRED_WATER, 0, 1);
   }
   get complete() {
     return this.progress >= 1;
@@ -86,7 +91,7 @@ export function createGroves(scene: T.Scene, run: RainRun) {
   const leaves = new T.InstancedMesh(
     geo,
     new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }),
-    360,
+    groves.length * BUSHES_PER_GROVE,
   );
   leaves.castShadow = true;
   const transforms: {
@@ -98,8 +103,9 @@ export function createGroves(scene: T.Scene, run: RainRun) {
   }[] = [];
   const d = new T.Object3D(),
     col = new T.Color();
-  for (let i = 0; i < 360; i++) {
-    const g = groves[Math.floor(i / 120)],
+  for (let i = 0; i < leaves.count; i++) {
+    const grove = Math.floor(i / BUSHES_PER_GROVE);
+    const g = groves[grove],
       angle = random() * Math.PI * 2,
       r = Math.sqrt(random()) * g.radius * 0.88;
     const x = g.x + Math.cos(angle) * r,
@@ -109,7 +115,7 @@ export function createGroves(scene: T.Scene, run: RainRun) {
       y: Math.max(0, terrainHeight(x, z)),
       z,
       r: 2 + random() * 3,
-      grove: Math.floor(i / 120),
+      grove,
     });
   }
   root.add(leaves);
@@ -133,10 +139,10 @@ export function createGroves(scene: T.Scene, run: RainRun) {
     root.add(line);
     return line;
   });
-  const growth = [0, 0, 0];
+  const growth = groves.map(() => 0);
   let lastTime = 0;
   return {
-    update(time: number, flowers = false) {
+    update(time: number, flowers: boolean) {
       const dt = time - lastTime;
       lastTime = time;
       root.visible = run.active;
@@ -148,10 +154,8 @@ export function createGroves(scene: T.Scene, run: RainRun) {
         r.material.color.set(run.complete ? 0xbad780 : 0xf5d094);
       });
       if (flowers) return;
-      for (let j = 0; j < 3; j++)
-        growth[j] +=
-          (clamp(run.delivered[j] / REQUIRED_WATER, 0, 1) - growth[j]) *
-          Math.min(1, dt * 0.8);
+      for (let j = 0; j < growth.length; j++)
+        growth[j] += (run.progressOf(j) - growth[j]) * Math.min(1, dt * 0.8);
       transforms.forEach((p, i) => {
         const g = growth[p.grove];
         d.position.set(p.x, p.y, p.z);
