@@ -1,5 +1,5 @@
 import { MathUtils } from "three";
-import { propellerRpm, type AircraftId } from "../../fleet";
+import { propellerRpm, type PropellerId } from "../../fleet";
 import { clamp, smoothstep } from "../math";
 
 const { damp } = MathUtils;
@@ -56,7 +56,7 @@ export class PropellerMotion {
   private initialized = false;
 
   constructor(
-    private readonly id: Exclude<AircraftId, "kestrel">,
+    private readonly id: PropellerId,
     private readonly side = 0,
   ) {}
 

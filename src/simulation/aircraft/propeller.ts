@@ -1,12 +1,12 @@
 import * as T from "three";
-import type { AircraftId } from "../../fleet";
+import type { PropellerId } from "../../fleet";
 import { smoothstep } from "../math";
 import { PropellerMotion, type AircraftState } from "./aircraft-motion";
 import type { Materials } from "./materials";
 import type { Shapes } from "./shapes";
 
 export interface PropellerPlan {
-  id: Exclude<AircraftId, "kestrel">;
+  id: PropellerId;
   x: number;
   y: number;
   z: number;

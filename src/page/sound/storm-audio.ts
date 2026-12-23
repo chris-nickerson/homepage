@@ -1,5 +1,5 @@
-/** Metres sound travels in a second, so thunder trails its flash by the real delay. */
-const SPEED_OF_SOUND = 343;
+/** Metres sound travels in a second. Thunder and the swans are heard late by the real delay. */
+export const SPEED_OF_SOUND = 343;
 
 function noise(ctx: AudioContext, seconds: number) {
   const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);

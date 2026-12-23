@@ -1,4 +1,4 @@
-import { fleet, isAircraftId, type AircraftId } from "../fleet";
+import { fleet, isAircraftId, isJet, type AircraftId } from "../fleet";
 import { $ } from "./dom";
 
 const storageKey = "chris-home.aircraft";
@@ -30,7 +30,7 @@ function aircraftCard(id: AircraftId) {
   const description = document.createElement("small");
   description.textContent = model.description;
   caption.append(name, description);
-  if (id === "kestrel") {
+  if (isJet(id)) {
     const flower = $("water")
       .querySelector("svg")!
       .cloneNode(true) as SVGSVGElement;
@@ -74,7 +74,7 @@ export function createHangar(pick: (id: AircraftId) => void) {
 
 /** Puts the page in the aircraft's terms: the Kestrel plants flowers, and the floatplanes release water. */
 export function showAircraft(id: AircraftId) {
-  const jet = id === "kestrel";
+  const jet = isJet(id);
   $("experience").classList.toggle("kestrel", jet);
   $("scene").setAttribute(
     "aria-label",

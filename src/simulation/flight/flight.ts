@@ -4,7 +4,7 @@ import { FLOAT_HEIGHT, FLOAT_OFFSET, buoyancy } from "./float-contact";
 import type { Place } from "../inlet/places";
 import { riverCenter, terrainHeight } from "../inlet/terrain";
 import { clamp, smoothstep, GRAVITY } from "../math";
-import type { AircraftId } from "../../fleet";
+import { isJet, type AircraftId } from "../../fleet";
 import {
   Controls,
   densityRatio,
@@ -105,7 +105,7 @@ export class Flight {
     this.trimLift();
   }
   get jet() {
-    return this.id === "kestrel";
+    return isJet(this.id);
   }
   private get type() {
     return performanceByType[this.id];

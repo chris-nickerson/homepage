@@ -1,4 +1,5 @@
-import { propellerRpm, type AircraftId } from "../../fleet";
+import { IDLE_RPM, isJet, propellerRpm, type AircraftId } from "../../fleet";
+import { SPEED_OF_SOUND } from "./storm-audio";
 
 export interface AircraftSound {
   aircraftId: AircraftId;
@@ -166,8 +167,9 @@ export function createAircraftAudio(ctx: BaseAudioContext, out: AudioNode) {
         time,
         throttle,
       } = flight;
-      const jet = id === "kestrel";
-      const doppler = 343 / (343 - 62 * Math.tanh(closingSpeed / 62));
+      const jet = isJet(id);
+      const doppler =
+        SPEED_OF_SOUND / (SPEED_OF_SOUND - 62 * Math.tanh(closingSpeed / 62));
       const near = Math.min(1.12, 225 / (90 + engineDistance));
       const pan = enginePan * 0.76;
       const load = water ? 0 : Math.min(1, Math.abs(loadFactor - 1) / 3);
@@ -177,8 +179,9 @@ export function createAircraftAudio(ctx: BaseAudioContext, out: AudioNode) {
       const power = Math.sqrt(Math.max(0, throttle));
       const spinning = water ? Math.min(1, throttle * 9) : 1;
       const motor = near * spinning * (0.28 + 0.58 * power + 0.08 * load);
-      const rpm = id === "kestrel" ? 0 : propellerRpm(id, throttle, water);
-      const rate = (doppler * Math.max(650, rpm)) / (60 * revolutionsPerSecond);
+      const rpm = jet ? 0 : propellerRpm(id, throttle, water);
+      const rate =
+        (doppler * Math.max(IDLE_RPM, rpm)) / (60 * revolutionsPerSecond);
       const cutoff = (360 + 1100 * throttle) * (0.42 + 0.58 * near);
       const twin = id === "marlin";
       wood(now, id === "survey" ? motor : 0, cutoff * 0.76, rate, pan);

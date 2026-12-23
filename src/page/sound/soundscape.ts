@@ -1,5 +1,6 @@
+import { isJet } from "../../fleet";
 import { createAircraftAudio, type AircraftSound } from "./aircraft-audio";
-import { createStormAudio } from "./storm-audio";
+import { createStormAudio, SPEED_OF_SOUND } from "./storm-audio";
 
 /** What the flight sounds like from the camera. */
 interface FlightSound extends AircraftSound {
@@ -102,7 +103,7 @@ export class Soundscape {
     const envelope = ctx.createGain(),
       stereo = ctx.createStereoPanner();
     const now = ctx.currentTime,
-      delay = distance / 345;
+      delay = distance / SPEED_OF_SOUND;
     const level = 0.21 / (1 + (distance / 160) ** 1.7);
     const base = 326 + 44 * Math.sin(time * 1.07);
     voice.type = "sawtooth";
@@ -142,7 +143,7 @@ export class Soundscape {
       output.aircraft.update(flight);
       output.storm.update(flight.rain);
       if (
-        flight.aircraftId === "kestrel" &&
+        isJet(flight.aircraftId) &&
         !flight.challenge &&
         flowers > previousCount
       ) {

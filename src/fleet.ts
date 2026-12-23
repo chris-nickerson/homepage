@@ -24,13 +24,24 @@ export const fleet = {
   },
 } as const;
 export type AircraftId = keyof typeof fleet;
+
+/** The Kestrel is the one jet: it has no propeller, and drops flowers where the others release water. */
+export type JetId = "kestrel";
+export type PropellerId = Exclude<AircraftId, JetId>;
+
+export function isJet(id: AircraftId): id is JetId {
+  return id === "kestrel";
+}
+
+export const IDLE_RPM = 650;
+
 export function propellerRpm(
-  id: Exclude<AircraftId, "kestrel">,
+  id: PropellerId,
   throttle: number,
   onWater: boolean,
 ) {
   if (onWater && throttle < 0.01) return 0;
-  return 650 + (fleet[id].maxRpm - 650) * Math.sqrt(throttle);
+  return IDLE_RPM + (fleet[id].maxRpm - IDLE_RPM) * Math.sqrt(throttle);
 }
 
 export function isAircraftId(value: unknown): value is AircraftId {
