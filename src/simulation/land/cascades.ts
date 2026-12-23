@@ -3,8 +3,9 @@ import { noiseGLSL } from "../glsl";
 import { terrainHeight } from "../inlet/terrain";
 import { clamp, hash, smoothstep } from "../math";
 
-const EXTENT = 11800;
-const CELLS = 236;
+/** The square of land the falls are traced over, in metres and in cells. */
+export const EXTENT = 11800;
+export const CELLS = 236;
 const STEP = EXTENT / (CELLS - 1);
 const MAX_STREAMS = 240;
 /** Falls kept apart by at least this many cells, so a cliff carries a few that read as water. */
@@ -111,13 +112,13 @@ export function traceStreams({ heights, receiver, area }: Drainage, n: number) {
     if (near[head]) continue;
     const cells = [head];
     for (let i = head; receiver[i] >= 0 && !used[i]; ) {
-      used[i] = 1;
       i = receiver[i];
       cells.push(i);
     }
     const drop = heights[head] - heights[cells[cells.length - 1]];
     if (cells.length <= 3 || drop / (cells.length * STEP) <= 0.3) continue;
     streams.push(cells);
+    for (const i of cells) used[i] = 1;
     for (const i of cells)
       for (let dz = -SPACING; dz <= SPACING; dz++)
         for (let dx = -SPACING; dx <= SPACING; dx++) {

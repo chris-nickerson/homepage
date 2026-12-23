@@ -1,14 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { terrainHeight } from "../src/simulation/inlet/terrain";
-import { drainage, traceStreams } from "../src/simulation/land/cascades";
+import {
+  CELLS,
+  drainage,
+  EXTENT,
+  traceStreams,
+} from "../src/simulation/land/cascades";
 
 test("every hillside drains to the water, and no water is lost on the way", () => {
-  const n = 64;
+  const n = CELLS;
   const heights = Float32Array.from({ length: n * n }, (_, i) =>
     terrainHeight(
-      ((i % n) / (n - 1) - 0.5) * 9000,
-      (Math.floor(i / n) / (n - 1) - 0.5) * 9000,
+      ((i % n) / (n - 1) - 0.5) * EXTENT,
+      (Math.floor(i / n) / (n - 1) - 0.5) * EXTENT,
     ),
   );
   const network = drainage(heights, n);
@@ -31,9 +36,17 @@ test("every hillside drains to the water, and no water is lost on the way", () =
   assert.equal(collected, n * n);
   const streams = traceStreams(network, n);
   assert.ok(streams.length > 5);
-  for (const cells of streams)
+  const drawn = new Set<number>();
+  for (const cells of streams) {
     for (let k = 1; k < cells.length; k++) {
       assert.equal(network.receiver[cells[k - 1]], cells[k]);
       assert.ok(network.area[cells[k]] > network.area[cells[k - 1]]);
     }
+    const end = cells.at(-1)!;
+    assert.ok(
+      network.receiver[end] === -1 || drawn.has(end),
+      "a stream reaches the water or joins one that is drawn",
+    );
+    for (const cell of cells) drawn.add(cell);
+  }
 });
