@@ -18,6 +18,10 @@ import { createShoreDetail } from "./land/shore-detail";
 import { createInletSky } from "./sky/inlet-sky";
 import { createWaterSurface } from "./water/water-surface";
 
+/** Colors and strengths of the light, by day and by night. */
+const DAY = { sun: 0xffd39a, sunlight: 3.7, skylight: 1.02, haze: 0x9ba8af };
+const NIGHT = { sun: 0xbad1ff, sunlight: 1.75, skylight: 0.57, haze: 0x495b77 };
+
 /** Builds the land, the water and the sky, and lights them by day and by night. */
 export async function createWorld(
   scene: T.Scene,
@@ -30,13 +34,13 @@ export async function createWorld(
   const headwall = createHeadwall(inletSun, low);
   omitLakeBed(headwall.geometry, WATER_SIZE);
   scene.add(headwall);
-  scene.fog = new T.FogExp2(0x9ba8af, HAZE_DENSITY);
+  scene.fog = new T.FogExp2(DAY.haze, HAZE_DENSITY);
   const { map: landscape, wind } = landscapeMap(inletSun, seed);
   await pause();
-  const hemi = new T.HemisphereLight(0xc1d5e8, 0x42574c, 1.02);
+  const hemi = new T.HemisphereLight(0xc1d5e8, 0x42574c, DAY.skylight);
   hemi.position.set(-0.62, 1, 0.25);
   scene.add(hemi);
-  const sunlight = new T.DirectionalLight(0xffd39a, 3.7);
+  const sunlight = new T.DirectionalLight(DAY.sun, DAY.sunlight);
   sunlight.position.copy(inletSun).multiplyScalar(3500);
   scene.add(sunlight);
   scene.add(sunlight.target);
@@ -55,7 +59,9 @@ export async function createWorld(
   sunlight.shadow.radius = 2;
   const sky = createInletSky(storm);
   const night = sky.material.uniforms.uNight;
+  // The headwall was built before the sky, whose switch it shares.
   headwall.material.uniforms.uNight = night;
+  let light = DAY;
   let keyLight = inletSun;
   scene.add(sky);
   const landTime = { value: 0 };
@@ -86,24 +92,27 @@ export async function createWorld(
     /** `view` is how far the camera has moved to the map. */
     update(time: number, view: number) {
       landTime.value = time;
-      if (hydrology.dirty) forest.grow();
+      if (hydrology.dirty) {
+        forest.grow();
+        ground.showSoil();
+        hydrology.dirty = false;
+      }
       ground.update(view);
-      hydrology.dirty = false;
       closeGround.update(time);
       sky.material.uniforms.uTime.value = time;
       water.update(time);
     },
     /** The deck takes the direct light first and leaves the sky's. */
     setStorm(cover: number) {
-      const dark = night.value > 0.5;
-      sunlight.intensity = (dark ? 1.75 : 3.7) * (1 - 0.82 * cover);
-      hemi.intensity = (dark ? 0.57 : 1.02) * (1 - 0.2 * cover);
+      sunlight.intensity = light.sunlight * (1 - 0.82 * cover);
+      hemi.intensity = light.skylight * (1 - 0.2 * cover);
     },
     setNight(isNight: boolean) {
       night.value = Number(isNight);
       keyLight = isNight ? inletMoon : inletSun;
-      sunlight.color.setHex(isNight ? 0xbad1ff : 0xffd39a);
-      (scene.fog as T.FogExp2).color.setHex(isNight ? 0x495b77 : 0x9ba8af);
+      light = isNight ? NIGHT : DAY;
+      sunlight.color.setHex(light.sun);
+      (scene.fog as T.FogExp2).color.setHex(light.haze);
       water.setNight(isNight);
     },
     /** Keeps the shadows centred on the aircraft. */

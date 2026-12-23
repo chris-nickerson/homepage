@@ -24,8 +24,7 @@ export class WatershedStore {
     let data: unknown;
     try {
       data = JSON.parse(stored);
-    } catch (error) {
-      if (!(error instanceof SyntaxError)) throw error;
+    } catch {
       return false;
     }
     if (
@@ -45,6 +44,7 @@ export class WatershedStore {
     return true;
   }
 
+  /** Takes up what another tab saved. Returns whether the watershed changed. */
   refresh(watershed: Watershed) {
     try {
       const stored = this.storage().getItem(SAVE_KEY);
@@ -55,6 +55,8 @@ export class WatershedStore {
     return false;
   }
 
+  /** Saves, unless another tab saved first: then it takes that up instead. Returns whether the
+   * watershed changed. */
   save(
     watershed: Watershed,
     reason: "periodic" | "blur" | "reset" = "periodic",

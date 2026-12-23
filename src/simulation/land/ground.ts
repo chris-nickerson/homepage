@@ -137,7 +137,10 @@ export async function createGround(
     update(view: number) {
       survey.value = view;
       coast.material.uniforms.uTime.value = time.value;
-      if (hydrology.dirty) moisture.needsUpdate = true;
+    },
+    /** Draws the soil as the watershed now has it. */
+    showSoil() {
+      moisture.needsUpdate = true;
     },
   };
 }

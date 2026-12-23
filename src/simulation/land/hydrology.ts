@@ -18,6 +18,7 @@ export class Watershed {
   delivered = 0;
   seaDischarge = 0;
   evaporated = 0;
+  /** Whether the soil has changed since the land last showed it. */
   dirty = true;
   constructor() {
     for (let z = 0; z < GRID; z++)
@@ -42,7 +43,6 @@ export class Watershed {
       return;
     }
     this.surface[index] += amount;
-    this.dirty = true;
   }
   /** Rain on ground the pilot has already watered. Dry hillsides shed a storm, so the map still shows
    * where the aircraft has been, and rain never counts as water it released. */
