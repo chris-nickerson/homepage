@@ -6,7 +6,7 @@ The inlet gives the portfolio a place to explore, but it must never stand betwee
 
 The renderer and three.js are most of the site's JavaScript and the inlet takes a moment to build, so the profile does not wait for them. `main.ts` fills in the profile and wires the dialogs, then imports `simulation.ts` after the first paint. An illustrated eclipse covers the scene while it loads and dissolves into the first live frame; the introduction, **Get to know me** and the skip link sit above it and work throughout.
 
-Every way the flight can fail ends on the same static page: a relief chart behind the profile, with the flight controls disabled and a note that flying needs WebGL 2. That page appears if WebGL 2 is missing or the GPU context is lost at any point. A slow download is different: if the renderer is still loading after eight seconds, the chart replaces the eclipse while the page keeps loading, and the flight takes over when it is ready. Without JavaScript, the page shows a short bio and profile links.
+Every way the flight can fail ends on the same static page: a relief chart behind the profile, with the flight controls disabled and a note that says so, which names WebGL 2 only when the browser lacks it. That page appears if WebGL 2 is missing or the GPU context is lost at any point. A slow download is different: if the renderer is still loading after eight seconds, the chart replaces the eclipse while the page keeps loading, and the flight takes over when it is ready. Without JavaScript, the page shows a short bio and profile links.
 
 Reduced motion keeps the eclipse still and opens the simulation paused. Sound starts only from a visitor's click.
 

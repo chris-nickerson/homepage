@@ -12,6 +12,11 @@ test("the static-view message leaves both homepage actions clear", async ({
   await page.goto("./?fallback");
   const note = page.locator("#fallback-note");
   await expect(note).toBeVisible();
+  // The longer of its two messages.
+  await note.evaluate((el) => {
+    el.textContent =
+      "Flying isn’t available right now. You can still read all three stories.";
+  });
   await page.evaluate(() => document.fonts.ready);
   for (const [width, height] of [
     [320, 568],

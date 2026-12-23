@@ -380,7 +380,9 @@ function setFlightAvailable(available: boolean) {
     >("[data-flight-control], [data-visit]")
     .forEach((control) => (control.disabled = !available));
 }
-function fallback() {
+/** Leaves the static page. Its note says the browser lacks WebGL 2, unless the flight was `interrupted` by
+ * something else. */
+function fallback(interrupted = false) {
   const focused = document.activeElement;
   if (sim) {
     sim.stop();
@@ -400,9 +402,12 @@ function fallback() {
   experience.classList.add("fallback-mode");
   cancelTravel();
   $("story-visit").hidden = true;
+  if (interrupted)
+    $("fallback-note").textContent =
+      "Flying isn’t available right now. You can still read all three stories.";
   $("fallback-note").hidden = false;
   $("world-status").textContent = "Static view";
-  $("performance").textContent = "Graphics unavailable";
+  $("performance").textContent = "Flight unavailable";
   $("scene").hidden = true;
   if (focused?.closest(":disabled, [hidden], dialog:not([open])")) {
     const sheet = currentSheet();
@@ -415,7 +420,7 @@ function fallback() {
   }
 }
 window.addEventListener("world-context-lost", () => {
-  fallback();
+  fallback(true);
   toast("The graphics context was interrupted. Static view is still here.");
 });
 reduced.addEventListener("change", (e) => {
@@ -460,7 +465,8 @@ requestAnimationFrame(() =>
       };
     } catch (error) {
       console.error("The world could not start:", error);
-      fallback();
+      const canvas = document.createElement("canvas");
+      fallback(!!canvas.getContext("webgl2"));
     } finally {
       document.documentElement.classList.remove("awaiting-flight");
     }
