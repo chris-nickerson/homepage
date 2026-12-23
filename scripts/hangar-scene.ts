@@ -10,8 +10,8 @@ import {
 import type { AircraftId } from "../src/fleet";
 import { bakeInletEnvironment } from "../src/simulation/sky/inlet-sky";
 
-export const WIDTH = 840;
-export const HEIGHT = 510;
+const WIDTH = 840;
+const HEIGHT = 510;
 
 /** One aircraft as the hangar shows it: lit like the inlet, three-quarters from the front, on a clear background. */
 export async function renderPreview(id: AircraftId) {
