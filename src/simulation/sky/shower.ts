@@ -161,7 +161,7 @@ void main(){
     survey: number,
     still: boolean,
     night: boolean,
-    weather = 1,
+    weather: number,
   ) {
     if (this.ready) this.shownAt = still ? -Infinity : (this.shownAt ?? time);
     const shown =
@@ -192,7 +192,7 @@ void main(){
     };
     return {
       ready: this.ready,
-      strength: this.presence,
+      presence: this.presence,
       probes: [-50, 50].map((clock) => ({
         red: probe(42.1, clock),
         violet: probe(40.7, clock),

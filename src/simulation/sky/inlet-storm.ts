@@ -25,6 +25,9 @@ type Inlet = {
   still: boolean;
 };
 
+/** How strongly the clear sky lights the inlet. */
+const SKY_STRENGTH = 0.8;
+
 /** The storm over the inlet. It runs the weather, chooses where lightning falls, and shows both in the
  * sky, on the land and on the cliffs. */
 export class InletStorm {
@@ -160,8 +163,11 @@ export class InletStorm {
     u.uAfterglow.value = cycle.afterglow * seen;
     u.uFlash.value = lightning.flash * seen;
     u.uFlashAt.value.copy(lightning.light);
-    scene.environmentIntensity = 0.8 * (1 - 0.45 * cycle.cover);
-    this.sky.update(time, camera.position, survey);
+    u.uBelow.value =
+      seen *
+      (1 - smoothstep(DECK_BASE - 50, DECK_BASE + 650, camera.position.y));
+    scene.environmentIntensity = SKY_STRENGTH * (1 - 0.45 * cycle.cover);
+    this.sky.update(time, survey);
     world.setStorm(u.uStorm.value * u.uBelow.value);
     // From above the deck, or over the map, only the glow inside the cloud shows.
     lightning.mesh.visible = lightning.lit && u.uBelow.value >= 0.5;

@@ -1,6 +1,7 @@
 import * as T from "three";
 import { inletMoon, inletSun } from "../inlet/light";
 import { stormUniforms, noiseGLSL } from "../glsl";
+import { deckCoverGLSL } from "./storm-sky";
 
 const nightSky = `
 float starHash(vec2 cell) {
@@ -77,12 +78,12 @@ vec3 nightRadiance(vec3 d, float time, vec3 cloud, float ready) {
 
 /** The storm deck seen from below as a flat sheet, for the sky dome and its reflection. */
 const stormCeiling = `
+${deckCoverGLSL}
 uniform float uStorm,uBelow,uFlash;
 uniform vec3 uFlashAt;
 vec3 stormCeiling(vec3 sky,vec3 d,vec3 eye,float time){
-  // The deck opens toward the sun first and closes there last.
   float sunward=smoothstep(-.2,1.,dot(normalize(d.xz+1e-5),normalize(uSun.xz)));
-  float shade=clamp(uStorm*1.75-.75*sunward,0.,1.)*uBelow;
+  float shade=deckCover(uStorm,sunward)*uBelow;
   float el=max(d.y,0.);
   // Light still enters under the far edge of the deck.
   float slit=exp(-el*10.);

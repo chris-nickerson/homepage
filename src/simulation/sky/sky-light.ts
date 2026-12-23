@@ -46,7 +46,6 @@ export class SkyLight {
     this.sky = sky;
     if (this.panorama) setInletSkyPanorama(sky, this.panorama);
     this.shine();
-    this.scene.environmentIntensity = 0.8;
   }
   setNight(night: boolean) {
     this.night = night;

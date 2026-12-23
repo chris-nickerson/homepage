@@ -22,7 +22,7 @@ export function createClouds(
   noise.unpackAlignment = 1;
   noise.needsUpdate = true;
   const vertex = `varying vec3 vLocal;void main(){vLocal=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-  const fragment = `precision highp sampler3D;uniform mat4 projectionMatrix;uniform mat4 modelMatrix;uniform sampler2D uDepth;uniform vec2 uResolution;uniform mat4 uProjectionInverse;uniform mat4 uCameraWorld;uniform sampler3D uNoise;uniform mat4 uInverse;uniform float uTime;uniform vec3 uLightRay;uniform float uStorm,uFlash;varying vec3 vLocal;
+  const fragment = `precision highp sampler3D;uniform sampler2D uDepth;uniform vec2 uResolution;uniform mat4 uProjectionInverse;uniform mat4 uCameraWorld;uniform sampler3D uNoise;uniform mat4 uInverse;uniform float uTime;uniform vec3 uLightRay;uniform float uStorm,uFlash;varying vec3 vLocal;
  float density(vec3 p){
   vec3 q=p*vec3(2.5,2.,2.5)+vec3(uTime*.004,0.,uTime*.001);
   float f=texture(uNoise,q*.12).r*.57+texture(uNoise,q*.29+4.).r*.28+texture(uNoise,q*.67+8.).r*.15;

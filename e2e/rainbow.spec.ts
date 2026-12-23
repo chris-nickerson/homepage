@@ -53,11 +53,11 @@ test("the primary bow and its reflection show in spectral order", async ({
   await page.mouse.down();
   await page.mouse.move(1400, 450, { steps: 40 });
   await page.mouse.up();
-  expect((await stats(page)).rainbow.strength).toBe(0);
+  expect((await stats(page)).rainbow.presence).toBe(0);
   const before = await page.screenshot();
   optics.resolve();
   await page.waitForFunction(
-    () => window.__AFTER_RAIN__!.stats().rainbow.strength === 1,
+    () => window.__AFTER_RAIN__!.stats().rainbow.presence === 1,
   );
   const { rainbow } = await stats(page);
   const probe = rainbow.probes.find((p) =>
@@ -116,7 +116,7 @@ test("the primary bow and its reflection show in spectral order", async ({
   await page.locator("#night-flight").click();
   await page.waitForFunction(() => window.__AFTER_RAIN__!.stats().night);
   expect(
-    (await stats(page)).rainbow.strength,
+    (await stats(page)).rainbow.presence,
     "the bow goes out under the moon",
   ).toBe(0);
   expect(errors).toEqual([]);

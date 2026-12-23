@@ -1,5 +1,6 @@
 import * as T from "three";
 import { FLASH_INTERVAL, flashLight } from "./storm-cycle";
+import { DECK_BASE } from "./storm-sky";
 import { clamp, seededRandom } from "../math";
 
 const MAX_NODES = 2200;
@@ -170,6 +171,8 @@ export class Leader {
 /** Finer bends drawn within each step. */
 const PIECES = 2;
 const MAX_SEGMENTS = MAX_NODES * PIECES;
+/** How long the channel glows after its stroke. */
+const GLOW_SECONDS = 1.6;
 /** The leader's descent, slowed from its real twenty milliseconds until it can be seen. */
 const LEADER_SECONDS = 0.36;
 
@@ -192,7 +195,8 @@ export class Lightning {
   });
   readonly scene = new T.Scene();
   readonly reflected: T.Mesh;
-  /** Dims the channel, its glare and the light it throws, for visitors who prefer less motion. */
+  /** Dims the stroke, its glare and the light it throws, for visitors who prefer less motion. The
+   * leader before it is already faint. */
   brightness = 1;
   /** Light on the rest of the scene. */
   flash = 0;
@@ -276,7 +280,7 @@ void main(){
   // The dying channel breaks up into beads.
   stroke*=mix(1.,.25+1.5*hash(floor(a.y*.045)),smoothstep(.12,.6,uAge));
   vLight=uGrown<1.?(.10+2.2*tip)*(.3+current):34.*mix(.012,1.,pow(current,1.6))*stroke;
-  vLight*=min(1.,.35+wanted/core)*(1.-smoothstep(1090.,1330.,mix(a.y,b.y,position.x)));
+  vLight*=min(1.,.35+wanted/core)*(1.-smoothstep(${DECK_BASE - 190}.,${DECK_BASE + 50}.,mix(a.y,b.y,position.x)));
   gl_Position=hidden||vLight<.002?vec4(2.,2.,2.,1.):c;
 }`,
         fragmentShader: `
@@ -362,12 +366,12 @@ void main(){
   }
   /** Whether a channel is growing or still glowing. */
   get lit() {
-    return this.written && (this.strokeAge < 1.6 || !!this.leader);
+    return this.written && (this.strokeAge < GLOW_SECONDS || !!this.leader);
   }
   step(dt: number) {
     this.strokeAge += dt;
     this.flash = flashLight(this.strokeAge) * this.strength * this.brightness;
-    if (this.strokeAge > 2.4) this.flash = 0;
+    if (this.strokeAge > FLASH_INTERVAL) this.flash = 0;
     const { leader } = this;
     if (!leader) return;
     if (!this.written) {
@@ -391,7 +395,7 @@ void main(){
   /** The channel only ever dims after its stroke, because its glare covers much of the view. */
   draw(renderer: T.WebGLRenderer, camera: T.Camera) {
     const age = this.strokeAge;
-    const light = age > 1.6 ? 0 : this.brightness;
+    const light = age > GLOW_SECONDS ? 0 : this.brightness;
     this.uniforms.uAge.value = Math.min(age, 9);
     this.uniforms.uStroke.value.set(
       light * Math.exp(-age / 0.34),

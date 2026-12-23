@@ -51,11 +51,11 @@ export function waterIndex(nm: number) {
   );
 }
 
-/** CIE 1931 2° observer, multi-lobe fit by Wyman, Sloan and Shirley (2013). */
 function lobe(nm: number, mu: number, below: number, above: number) {
   const t = (nm - mu) / (nm < mu ? below : above);
   return Math.exp(-0.5 * t * t);
 }
+/** CIE 1931 2° observer, multi-lobe fit by Wyman, Sloan and Shirley (2013). */
 function cie(nm: number): [number, number, number] {
   return [
     1.056 * lobe(nm, 599.8, 37.9, 31.0) +

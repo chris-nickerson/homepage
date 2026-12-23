@@ -7,10 +7,15 @@ import {
   noiseGLSL,
   type StormUniforms,
 } from "../glsl";
-import { seededRandom, smoothstep } from "../math";
+import { seededRandom } from "../math";
 
+/** The heights between which the storm's cloud lies, in metres. */
 export const DECK_BASE = 1280;
 const DECK_TOP = 2250;
+
+/** How much of the deck has closed overhead. It opens toward the sun first and closes there last. */
+export const deckCoverGLSL = `
+float deckCover(float storm,float sunward){return clamp(storm*1.75-.75*sunward,0.,1.);}`;
 
 /** Tiling billows: inverted cellular noise at two scales, eroded by smooth value noise. */
 async function billows(pause: () => Promise<void>) {
@@ -111,10 +116,10 @@ uniform float uTime,uStorm,uRain,uFlash,uSurvey;
 varying vec2 vUv;varying vec3 vRay;
 ${viewDepthGLSL}
 const float BASE=${DECK_BASE}.,TOP=${DECK_TOP}.;
-// How much of the storm is over this point. It opens toward the sun first and closes there last.
+${deckCoverGLSL}
 float cover(vec2 p){
   float sunward=smoothstep(-2500.,9500.,dot(p-uCamera.xz,normalize(uSun.xz)));
-  return clamp(uStorm*1.75-.75*sunward,0.,1.);
+  return deckCover(uStorm,sunward);
 }
 // How thin the cloud is here, from the last density sample. Thin cloud lets more of the sky through.
 float thin;
@@ -156,12 +161,11 @@ float hang(vec2 p,float range){
   float wisp=tile(q,.0150,range).r;
   return 420.*(wide-.5)+330.*(swell-.5)+125.*(belly-.5)+44.*(lump-.5)+15.*(rag-.5)+5.*(wisp-.5);
 }
-// The deck from underneath, as a surface: rgb is premultiplied, and the return value is its distance.
-float underside(vec3 ro,vec3 rd,float surface,out vec4 seen){
-  seen=vec4(0.);
-  if(rd.y<.012)return 1.e6;
+// The deck from underneath, as a surface. The color is premultiplied.
+vec4 underside(vec3 ro,vec3 rd,float surface){
+  if(rd.y<.012)return vec4(0.);
   float t=max(0.,(BASE-420.-ro.y)/rd.y),end=min((BASE+300.-ro.y)/rd.y,24000.);
-  if(t>=end)return 1.e6;
+  if(t>=end)return vec4(0.);
   float stride=(end-t)/float(FOLDS),before=t,gap=1.;
   for(int i=0;i<FOLDS;i++){
     vec3 p=ro+rd*t;
@@ -183,7 +187,7 @@ float underside(vec3 ro,vec3 rd,float surface,out vec4 seen){
   float thick=clamp((body*.55+full*1.5-.78)/.50,0.,1.);
   // Summits sink into it gradually.
   float a=smoothstep(0.,.30,thick)*step(.001,full)*smoothstep(-160.,260.,surface-t);
-  if(a<.004)return 1.e6;
+  if(a<.004)return vec4(0.);
   vec3 west=normalize(vec3(uSun.x,0.,uSun.z));
   float toward=max(0.,dot(normalize(rd.xz),west.xz));
   float far=1.-exp(-t*.00016);
@@ -205,8 +209,7 @@ float underside(vec3 ro,vec3 rd,float surface,out vec4 seen){
   float veil=1.-exp(-t*(.000016+.000034*uRain));
   c=mix(c,mix(vec3(.05,.078,.112),vec3(.80,.36,.12),pow(toward,5.)),veil);
   a*=1.-smoothstep(15000.,24000.,t);
-  seen=vec4(c*a,a);
-  return t;
+  return vec4(c*a,a);
 }
 ${noiseGLSL}
 void main(){
@@ -239,17 +242,14 @@ void main(){
   // Well below the deck its underside is a surface. Close to it, inside and above, it is a volume.
   vec4 deck=vec4(0.);
   float inside=smoothstep(BASE-330.,BASE-170.,ro.y);
-  if(inside<1.){
-    vec4 seen;
-    underside(ro,rd,surface,seen);
-    deck=seen*(1.-inside);
-  }
+  if(inside<1.)deck=underside(ro,rd,surface)*(1.-inside);
   float enter=0.,leave=0.;
-  if(inside<=0.){
-  }else if(abs(rd.y)>1e-4){
-    vec2 t=(vec2(BASE-190.,TOP)-ro.y)/rd.y;
-    enter=max(0.,min(t.x,t.y));leave=max(t.x,t.y);
-  }else if(ro.y>BASE-190.&&ro.y<TOP)leave=16000.;
+  if(inside>0.){
+    if(abs(rd.y)>1e-4){
+      vec2 t=(vec2(BASE-190.,TOP)-ro.y)/rd.y;
+      enter=max(0.,min(t.x,t.y));leave=max(t.x,t.y);
+    }else if(ro.y>BASE-190.&&ro.y<TOP)leave=16000.;
+  }
   leave=min(leave,min(surface,enter+9000.));
   if(leave>enter&&enter<17000.){
     float span=leave-enter,through=1.;
@@ -314,12 +314,9 @@ void main(){
   mesh.visible = false;
   scene.add(mesh);
   return {
-    update(time: number, camera: T.Vector3, survey: number) {
+    update(time: number, survey: number) {
       uniforms.uTime.value = time;
       uniforms.uSurvey.value = survey;
-      storm.uBelow.value =
-        (1 - smoothstep(DECK_BASE - 50, DECK_BASE + 650, camera.y)) *
-        (1 - survey);
       mesh.visible = storm.uStorm.value > 0.01 && survey < 0.98;
     },
   };
