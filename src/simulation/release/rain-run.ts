@@ -42,12 +42,10 @@ export class RainRun {
     this.index = index;
     this.missed = false;
     const g = this.grove;
-    f.reset();
-    f.assisted = false;
     let high = terrainHeight(g.x, g.z);
     for (let z = g.z; z < g.z + 900; z += 50)
       high = Math.max(high, terrainHeight(g.x, z));
-    f.position.set(g.x, high + 125, g.z + 900);
+    f.enterRun(g.x, high + 125, g.z + 900);
   }
   deposit(x: number, z: number, amount: number) {
     if (!this.active) return;

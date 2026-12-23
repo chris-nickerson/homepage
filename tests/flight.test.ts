@@ -11,9 +11,12 @@ import {
   terrainMeshHeight,
   WORLD_SIZE,
 } from "../src/simulation/inlet/terrain";
+import { inletSun } from "../src/simulation/inlet/light";
 import { inletRoute } from "../src/simulation/inlet/routes";
 import { ValleyWind } from "../src/simulation/inlet/valley-wind";
+import { groves } from "../src/simulation/inlet/groves";
 import { landscapeMap } from "../src/simulation/land/landscape";
+import { RainRun } from "../src/simulation/release/rain-run";
 
 const ids = Object.keys(fleet) as AircraftId[];
 const dt = 1 / 60;
@@ -136,17 +139,6 @@ test("a high pass clears the summit and the low-detail mesh, then descends smoot
   }
   assert.ok(peak > 3300);
   assert.ok(f.position.y < peak - 100);
-});
-
-test("water taxi across the inlet boundary cuts back to assisted flight", () => {
-  const f = manual("survey");
-  f.position.set(riverCenter(-6800), 6.6, -6799.9);
-  f.velocity.set(0, 0, -12);
-  f.onWater = true;
-  assert.equal(f.step(dt, neutral), "boundary-reset");
-  assert.ok(f.assisted);
-  assert.equal(f.onWater, false);
-  assert.equal(f.step(dt, neutral), undefined);
 });
 
 test("a slow pull can stall, then releasing the stick and adding power restores control", () => {
@@ -384,14 +376,43 @@ test("automatic flight remains finite and above the shared terrain for ten simul
   }
 });
 
-test("crossing the world boundary reports a cut and restores assisted flight", () => {
-  const flight = new Flight();
-  flight.assisted = false;
-  flight.position.x = 6801;
-  const input = { roll: 0, pitch: 0, throttle: 0 };
-  assert.equal(flight.step(1 / 60, input), "boundary-reset");
-  assert.equal(flight.assisted, true);
-  assert.equal(flight.step(1 / 60, input), undefined);
+test("crossing the world boundary, by air or water, cuts back to assisted flight", () => {
+  const flying = manual("survey");
+  flying.position.x = 6801;
+  const taxiing = manual("survey");
+  taxiing.position.set(riverCenter(-6800), FLOAT_HEIGHT, -6799.9);
+  taxiing.velocity.set(0, 0, -12);
+  taxiing.onWater = true;
+  for (const f of [flying, taxiing]) {
+    assert.equal(f.step(dt, neutral), "boundary-reset");
+    assert.ok(f.assisted);
+    assert.equal(f.onWater, false);
+    assert.equal(f.step(dt, neutral), undefined);
+  }
+});
+
+test("a run or a boundary cut starts in trim, so the first tick does not jolt the aircraft", () => {
+  const { wind } = landscapeMap(inletSun, 42);
+  for (const id of ids) {
+    const entries = groves.map((_, i) => {
+      const f = manual(id);
+      f.valley = wind;
+      new RainRun().start(f, i);
+      return f;
+    });
+    const returned = manual(id);
+    returned.valley = wind;
+    returned.position.x = 6801;
+    returned.step(dt, neutral);
+    for (const f of [...entries, returned]) {
+      const [first, second] = [0, 1].map(() => {
+        const shown = f.quaternion.clone();
+        f.step(dt, neutral);
+        return shown.angleTo(f.quaternion);
+      });
+      assert.ok(first < second * 1.5 + 0.001, `${id}: ${first}, ${second}`);
+    }
+  }
 });
 
 test("the autopilot stays clear of the terrain through a full storm", () => {

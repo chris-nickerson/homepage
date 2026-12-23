@@ -153,10 +153,22 @@ export class Flight {
       berth.z + 710,
     );
     this.velocity.set(0, -3, -40);
+    this.power = this.throttle;
+    this.meetAir();
+  }
+  /** Hands over an aircraft cruising up the inlet from a point. */
+  enterRun(x: number, y: number, z: number) {
+    this.reset();
+    this.assisted = false;
+    this.position.set(x, y, z);
+    this.meetAir();
+  }
+  /** Trims for the wind where the aircraft is and points it into the air it meets. Without this the
+   * first tick would turn it all at once. */
+  private meetAir() {
     this.sampleWind();
     this.speed = this.velocity.length();
     this.airspeed = this.air.copy(this.velocity).sub(this.wind).length();
-    this.power = this.throttle;
     this.trimLift();
     this.alignWithAir(0);
   }
@@ -220,6 +232,7 @@ export class Flight {
       Math.abs(this.position.x) > 6800 || Math.abs(this.position.z) > 6800;
     if (outside) {
       this.reset();
+      this.meetAir();
       return "boundary-reset";
     }
     this.speed = this.velocity.length();
