@@ -352,7 +352,6 @@ void main(){
   mesh.visible = false;
   scene.add(mesh);
   return {
-    streams: streams.length,
     update(time: number, discharge: number, survey: number) {
       material.uniforms.uSurvey.value = survey;
       puffs.visible = survey < 0.3;

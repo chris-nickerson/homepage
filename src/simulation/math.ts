@@ -3,6 +3,9 @@
 /** Metres per second squared. */
 export const GRAVITY = 9.81;
 
+/** Seconds in one step of the simulation. The water's shader is built for it too. */
+export const TICK = 1 / 60;
+
 export function clamp(x: number, a: number, b: number) {
   return Math.max(a, Math.min(b, x));
 }

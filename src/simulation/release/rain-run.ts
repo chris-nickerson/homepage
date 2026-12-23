@@ -65,14 +65,12 @@ export class RainRun {
   stats() {
     return this.active
       ? {
-          grove: this.grove.name,
           index: this.index,
           progress: this.progress,
           complete: this.complete,
           finished: this.finished,
           aimed: this.aimed,
           missed: this.missed,
-          impact: this.impact.toArray(),
         }
       : null;
   }

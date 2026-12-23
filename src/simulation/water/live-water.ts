@@ -1,11 +1,10 @@
 import * as T from "three";
 import { landscapeGLSL } from "../land/landscape";
-import { GRAVITY } from "../math";
+import { GRAVITY, TICK } from "../math";
 
 /** Taps on each side of the centre of the dispersion kernel. */
 const REACH = 4;
 const SOURCES = 16;
-const STEP = 1 / 60;
 /** Waves left alone fade below notice in about this long, after which the solver rests. */
 const SETTLE_SECONDS = 24;
 
@@ -128,23 +127,23 @@ void main(){
   float k=0.;
   ${convolution(dispersionKernel())}
   float h=s.r,v=s.g,foam=s.b;
-  v-=${((GRAVITY / this.cell) * STEP).toFixed(6)}*k;
+  v-=${((GRAVITY / this.cell) * TICK).toFixed(6)}*k;
   // Waves longer than the kernel can see still have to settle.
-  v-=h*${(0.5 * STEP).toFixed(6)};
+  v-=h*${(0.5 * TICK).toFixed(6)};
   vec2 here=(cell+.5)*${this.cell.toFixed(2)};
   for(int i=0;i<uCount;i++){
     vec2 d=here-uSources[i].xy;
     float r=dot(d,d)/(uSources[i].z*uSources[i].z),w=exp(-r);
     // Water pushed down here rises around it. The ring keeps the volume the same.
-    v+=uSources[i].w*(1.-r)*w*${STEP.toFixed(6)};
-    foam+=uFoam[i]*w*${STEP.toFixed(6)};
+    v+=uSources[i].w*(1.-r)*w*${TICK.toFixed(6)};
+    foam+=uFoam[i]*w*${TICK.toFixed(6)};
   }
-  v*=${Math.exp(-STEP / 7).toFixed(6)};
-  h=(h+v*${STEP.toFixed(6)})*${Math.exp(-STEP / 9).toFixed(6)};
+  v*=${Math.exp(-TICK / 7).toFixed(6)};
+  h=(h+v*${TICK.toFixed(6)})*${Math.exp(-TICK / 9).toFixed(6)};
   // Steep crests break.
   float slope=length(vec2(H(1,0)-H(-1,0),H(0,1)-H(0,-1)))/${(2 * this.cell).toFixed(2)};
-  foam+=smoothstep(.34,.80,slope)*${(STEP * 2.2).toFixed(6)};
-  foam=min(1.4,foam*${Math.exp(-STEP / 3.4).toFixed(6)});
+  foam+=smoothstep(.34,.80,slope)*${(TICK * 2.2).toFixed(6)};
+  foam=min(1.4,foam*${Math.exp(-TICK / 3.4).toFixed(6)});
   // Waves run out before the border and stand against the shore.
   vec2 edge=min(cell,float(N)-1.-cell)/float(N);
   float open=smoothstep(0.,.10,min(edge.x,edge.y));
@@ -179,7 +178,7 @@ void main(){
   /** Called once per physics tick, for the solver to catch up with in the next frame. */
   tick() {
     this.steps++;
-    this.calm += STEP;
+    this.calm += TICK;
   }
   clear() {
     this.corner.set(NaN, NaN);

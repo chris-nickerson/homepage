@@ -129,8 +129,8 @@ test.describe("night lighting", () => {
         return found;
       }
 
-      sim.camera.position.set(0, 2200, 0);
-      sim.camera.lookAt(0, 2800, -1800);
+      sim["camera"].position.set(0, 2200, 0);
+      sim["camera"].lookAt(0, 2800, -1800);
       const sky = pixels(0, 100, 960, 420);
       const aurora = count(sky, (i) => {
         const [r, g, b] = [sky[i], sky[i + 1], sky[i + 2]];
@@ -148,21 +148,21 @@ test.describe("night lighting", () => {
       const unlitWater = water();
       const landing = count(litWater, (i) => litWater[i] - unlitWater[i] > 12);
 
-      const dock = sim.landmarks.roots.dock.position;
-      sim.camera.position.set(dock.x - 22, dock.y + 46, dock.z + 180);
-      sim.camera.lookAt(dock.x - 22, dock.y + 46, dock.z - 27);
+      const dock = sim["landmarks"].roots.dock.position;
+      sim["camera"].position.set(dock.x - 22, dock.y + 46, dock.z + 180);
+      sim["camera"].lookAt(dock.x - 22, dock.y + 46, dock.z - 27);
       const seaward = () => pixels(96, 260, 280, 80);
       const beam = seaward();
-      const update = sim.landmarks.update;
-      sim.landmarks.update = (time, aircraft) => update(time + 14, aircraft);
+      const update = sim["landmarks"].update;
+      sim["landmarks"].update = (time, aircraft) => update(time + 14, aircraft);
       const turned = seaward();
       const lighthouse = count(beam, (i) => beam[i] - turned[i] > 12);
 
-      sim.camera.position.set(dock.x - 95, 20, dock.z + 85);
-      sim.camera.lookAt(dock.x - 70, 1.6, dock.z + 42);
+      sim["camera"].position.set(dock.x - 95, 20, dock.z + 85);
+      sim["camera"].lookAt(dock.x - 70, 1.6, dock.z + 42);
       const berth = () => pixels(458, 278, 44, 44);
       const marker = berth();
-      sim.landmarks.setNight(false);
+      sim["landmarks"].setNight(false);
       const dark = berth();
       const dockLamp = count(
         marker,

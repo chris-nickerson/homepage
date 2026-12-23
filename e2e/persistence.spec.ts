@@ -10,7 +10,8 @@ test("a paused map redraws runoff after a storage change and a reset", async ({
   const probe = await startProbe(page);
   const result = await probe.evaluate((sim, key) => {
     sim.setMap(true);
-    const { watershed, runoff } = sim;
+    const { watershed } = sim;
+    const runoff = sim["runoff"];
     const channels = () =>
       runoff.mesh.visible ? runoff.mesh.geometry.drawRange.count : 0;
     const saved = watershed.snapshot();
@@ -20,7 +21,7 @@ test("a paused map redraws runoff after a storage change and a reset", async ({
     window.dispatchEvent(new StorageEvent("storage", { key }));
     const restored = channels();
     sim.clear();
-    return { restored, cleared: channels(), elapsed: sim.elapsed };
+    return { restored, cleared: channels(), elapsed: sim["elapsed"] };
   }, SAVE_KEY);
   expect(result.restored).toBeGreaterThan(0);
   expect(result.cleared).toBe(0);

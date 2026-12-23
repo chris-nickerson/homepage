@@ -30,8 +30,6 @@ type Inlet = {
 export class InletStorm {
   readonly cycle: StormCycle;
   readonly lightning: Lightning;
-  /** How many streams run down the cliffs. */
-  readonly streams: number;
   /** Discharges since the storm was called, or since the page opened. */
   strikes = 0;
   /** Reports each discharge, so the sound of it can follow. */
@@ -61,7 +59,6 @@ export class InletStorm {
     private readonly cascades: Awaited<ReturnType<typeof createCascades>>,
   ) {
     const { scene, pipeline, uniforms, seed, low, still } = inlet;
-    this.streams = cascades.streams;
     this.random = seededRandom(seed ^ 0x2b7e);
     this.lightning = new Lightning(
       scene,

@@ -33,78 +33,77 @@ import { InletStorm } from "./sky/inlet-storm";
 import { Listener } from "./view/listener";
 import { MapOverlay } from "./view/map-overlay";
 import { stormUniforms } from "./glsl";
-import { smoothstep } from "./math";
+import { smoothstep, TICK } from "./math";
 
 export type Quality = "auto" | "high" | "low";
 
+/** The flight's clock. The page reads and steers it through the public members, and the browser tests
+ * in e2e/ also reach the private ones. */
 export class Simulation {
-  readonly seed = flightSeed(location.search, Math.random);
-  migration!: Migration;
-  private whale!: Whale;
   readonly flight = new Flight();
+  readonly input: FlightInput = { roll: 0, pitch: 0, throttle: 0 };
   readonly presentation = new FlightPresentation();
   readonly watershed = new Watershed();
-  readonly renderer: T.WebGLRenderer;
-  renderMetrics!: RenderMetrics;
-  readonly scene = new T.Scene();
-  // Eight units preserves distant coast depth precision, well inside the chase-camera standoff.
-  readonly camera = new T.PerspectiveCamera(49, 1, 8, 35000);
-  readonly input: FlightInput = { roll: 0, pitch: 0, throttle: 0 };
+  readonly rainRun = new RainRun();
   arrival?: Arrival;
   manualApproach?: PlaceId;
-  surfaceSpray!: SurfaceSpray;
   release!: Release;
-  private vapor?: WingVapor;
-  landmarks!: ReturnType<typeof createBuildings>;
-  rivers!: ReturnType<typeof createRivers>;
-  clouds!: ReturnType<typeof createClouds>;
-  runoff!: Runoff;
-  world!: Awaited<ReturnType<typeof createWorld>>;
-  shower!: Shower;
   storm!: InletStorm;
-  aircraft!: ReturnType<typeof createAircraft>;
-  private readonly hangar = new Map<
-    AircraftId,
-    ReturnType<typeof createAircraft>
-  >();
-  readonly rainRun = new RainRun();
-  groves!: ReturnType<typeof createGroves>;
+  world!: Awaited<ReturnType<typeof createWorld>>;
+  readonly renderer: T.WebGLRenderer;
   paused = false;
   night = false;
   map = false;
-  low = false;
   growing = false;
-  groundTime = 0;
-  ready = false;
+  fps = 60;
+  onUpdate?: (s: Simulation) => void;
+  onInstruments?: (s: Simulation) => void;
+  private readonly seed = flightSeed(location.search, Math.random);
   private readonly storage = new WatershedStore(
     () => localStorage,
     () => document.hasFocus(),
   );
-  get storageAvailable() {
-    return this.storage.available;
-  }
-  quality: Quality = "auto";
-  fps = 60;
-  frames = 0;
-  elapsed = 0;
-  onUpdate?: (s: Simulation) => void;
-  onInstruments?: (s: Simulation) => void;
-  private instrumentTick = -1;
-  private lifetime = new AbortController();
+  private readonly scene = new T.Scene();
+  // Eight units preserves distant coast depth precision, well inside the chase-camera standoff.
+  private readonly camera = new T.PerspectiveCamera(49, 1, 8, 35000);
+  readonly view = new FlightCamera(this.camera, this.scene);
+  private readonly listener = new Listener(this.camera);
+  private aircraft!: ReturnType<typeof createAircraft>;
+  private readonly hangar = new Map<
+    AircraftId,
+    ReturnType<typeof createAircraft>
+  >();
+  private vapor?: WingVapor;
+  private surfaceSpray!: SurfaceSpray;
+  private readonly landingLight = new T.SpotLight(0xffdba2, 0, 360, 0.22, 0.78);
+  private migration!: Migration;
+  private whale!: Whale;
+  private landmarks!: ReturnType<typeof createBuildings>;
+  private groves!: ReturnType<typeof createGroves>;
+  private rivers!: ReturnType<typeof createRivers>;
+  private runoff!: Runoff;
+  private skyLight!: SkyLight;
+  private clouds!: ReturnType<typeof createClouds>;
+  private shower!: Shower;
+  private mapOverlay!: MapOverlay;
+  private pipeline!: RenderPipeline;
+  private renderMetrics!: RenderMetrics;
+  private readonly adaptiveQuality = new AdaptiveQuality();
+  private readonly low: boolean;
+  private quality: Quality = "auto";
+  private basePixelRatio = 1;
+  private readonly lifetime = new AbortController();
+  private ready = false;
   private frame = 0;
+  private frames = 0;
   private last = 0;
   private accumulator = 0;
+  private elapsed = 0;
+  private groundTime = 0;
   private hydroClock = 0;
   private saveClock = 0;
   private uiClock = 0;
-  readonly view = new FlightCamera(this.camera, this.scene);
-  private readonly listener = new Listener(this.camera);
-  private readonly adaptiveQuality = new AdaptiveQuality();
-  private mapOverlay!: MapOverlay;
-  private basePixelRatio = 1;
-  private readonly landingLight = new T.SpotLight(0xffdba2, 0, 360, 0.22, 0.78);
-  private skyLight!: SkyLight;
-  private pipeline!: RenderPipeline;
+  private instrumentTick = -1;
   // Three's setSize leaves a depth texture at its old size. If the water samples the reflection's
   // depth before the reflection is drawn again, three uploads it at that size, and the reflection's
   // framebuffer is then incomplete. Drawing the reflection first sizes it from the target.
@@ -121,8 +120,9 @@ export class Simulation {
   private constructor(
     private host: HTMLElement,
     reduced: boolean,
-    public aircraftId: AircraftId,
+    aircraftId: AircraftId,
   ) {
+    this.flight.aircraftId = aircraftId;
     this.low =
       matchMedia("(max-width: 700px)").matches ||
       (navigator.hardwareConcurrency || 8) <= 4;
@@ -135,8 +135,14 @@ export class Simulation {
       powerPreference: "high-performance",
     });
   }
+  get aircraftId() {
+    return this.flight.aircraftId;
+  }
+  get storageAvailable() {
+    return this.storage.available;
+  }
   private async start() {
-    const { signal } = this.lifetime;
+    const pause = (delay?: number) => this.yieldUnlessStopped(delay);
     this.stopOnContextLoss();
     try {
       const gl = this.renderer.getContext() as WebGL2RenderingContext;
@@ -159,21 +165,21 @@ export class Simulation {
       this.renderer.setPixelRatio(this.basePixelRatio);
       this.renderer.domElement.setAttribute("aria-hidden", "true");
       this.storage.refresh(this.watershed);
-      await this.yieldUnlessStopped();
+      await pause();
       this.aircraft = createAircraft(this.aircraftId);
       this.landingLight.position.set(-2.8, -0.6, -7.5);
       this.landingLight.target.position.set(0, -0.23, -1);
       this.landingLight.add(this.landingLight.target);
       this.aircraft.root.add(this.landingLight);
       this.hangar.set(this.aircraftId, this.aircraft);
-      await this.yieldUnlessStopped();
+      await pause();
       this.world = await createWorld(
         this.scene,
         this.low,
         this.watershed,
         this.seed,
         storm,
-        () => this.yieldUnlessStopped(),
+        pause,
       );
       this.shower = new Shower(
         inletSun,
@@ -192,10 +198,10 @@ export class Simulation {
       this.scene.add(this.whale.root);
       this.scene.add(this.migration.birds.mesh);
       if (this.migration.wakes) this.scene.add(this.migration.wakes.mesh);
-      await this.yieldUnlessStopped();
+      await pause();
       this.skyLight.shineFrom(this.world.sky);
       this.scene.add(this.aircraft.root);
-      await this.yieldUnlessStopped();
+      await pause();
       this.landmarks = createBuildings(this.scene);
       this.rivers = createRivers(this.scene);
       this.clouds = createClouds(
@@ -204,7 +210,6 @@ export class Simulation {
         this.pipeline.view,
         storm,
       );
-      const pause = (delay?: number) => this.yieldUnlessStopped(delay);
       this.storm = await InletStorm.create(
         {
           scene: this.scene,
@@ -238,6 +243,7 @@ export class Simulation {
         this.world.water.liveWater.program,
         pause,
       );
+      // The window may have changed size while the programs compiled.
       this.resize();
       this.updateCamera(1, true);
       this.storage.refresh(this.watershed);
@@ -246,44 +252,7 @@ export class Simulation {
       // first frame below 45 m.
       this.render(true);
       this.host.append(this.renderer.domElement);
-      const options = { signal };
-      this.view.look.listen(
-        this.host,
-        signal,
-        () => this.paused,
-        () => {
-          this.updateCamera(0, true);
-          this.render();
-        },
-      );
-      this.host.addEventListener("dblclick", () => this.resetView(), options);
-      window.addEventListener("resize", this.resize, options);
-      document.addEventListener(
-        "visibilitychange",
-        () => {
-          // A tab hidden during startup comes back with its first frame still queued.
-          cancelAnimationFrame(this.frame);
-          if (document.hidden) this.save();
-          else {
-            this.last = 0;
-            this.frame = requestAnimationFrame(this.animate);
-          }
-        },
-        options,
-      );
-      window.addEventListener(
-        "storage",
-        (event) => {
-          if (
-            (event.key === SAVE_KEY || event.key === null) &&
-            this.storage.refresh(this.watershed)
-          )
-            this.refreshRunoff();
-        },
-        options,
-      );
-      window.addEventListener("blur", () => this.save("blur"), options);
-      window.addEventListener("pagehide", () => this.save(), options);
+      this.listen();
       this.ready = true;
       this.frame = requestAnimationFrame(this.animate);
     } catch (error) {
@@ -291,6 +260,48 @@ export class Simulation {
       this.renderer.forceContextLoss();
       throw error;
     }
+  }
+  /** Follows the visitor's hand, window, tab and storage until the flight stops. */
+  private listen() {
+    const { signal } = this.lifetime;
+    const options = { signal };
+    this.view.look.listen(
+      this.host,
+      signal,
+      () => this.paused,
+      () => {
+        this.updateCamera(0, true);
+        this.render();
+      },
+    );
+    this.host.addEventListener("dblclick", () => this.resetView(), options);
+    window.addEventListener("resize", this.resize, options);
+    document.addEventListener(
+      "visibilitychange",
+      () => {
+        // A tab hidden during startup comes back with its first frame still queued.
+        cancelAnimationFrame(this.frame);
+        if (document.hidden) this.save();
+        else {
+          this.last = 0;
+          this.frame = requestAnimationFrame(this.animate);
+        }
+      },
+      options,
+    );
+    window.addEventListener(
+      "storage",
+      (event) => {
+        if (
+          (event.key === SAVE_KEY || event.key === null) &&
+          this.storage.refresh(this.watershed)
+        )
+          this.refreshRunoff();
+      },
+      options,
+    );
+    window.addEventListener("blur", () => this.save("blur"), options);
+    window.addEventListener("pagehide", () => this.save(), options);
   }
   private stopOnContextLoss() {
     this.renderer.domElement.addEventListener(
@@ -321,14 +332,13 @@ export class Simulation {
     next.root.add(this.landingLight);
     this.scene.add(next.root);
     this.aircraft = next;
-    this.aircraftId = id;
+    this.flight.aircraftId = id;
     this.configureAircraft();
     this.updateAircraft(0);
     this.updateCamera(0, true);
     this.render();
   }
   private configureAircraft() {
-    this.flight.aircraftId = this.aircraftId;
     this.view.leaveFlowers();
     if (this.flight.jet) this.vapor ??= new WingVapor(this.scene);
     this.release.load();
@@ -400,7 +410,6 @@ export class Simulation {
     this.endLeg();
     this.manualApproach = id;
     this.flight.enterManualApproach(p);
-    this.input.roll = this.input.pitch = this.input.throttle = 0;
     this.cutTo(p);
   }
   /** The pilot is on the water under their own control. A guided arrival is afloat without being landed. */
@@ -600,7 +609,7 @@ export class Simulation {
     // Above 45 m the shadow map is left as it was and has no strength. `shadowMap.enabled` stays on
     // because turning it off would give materials a second program to compile in flight.
     this.renderer.shadowMap.needsUpdate = shadowStrength > 0;
-    const visualTime = Math.max(0, this.elapsed - 1 / 60 + this.accumulator);
+    const visualTime = Math.max(0, this.elapsed - TICK + this.accumulator);
     if (this.flight.jet && this.vapor) {
       if (this.flight.onWater || this.arrival) this.vapor.clear();
       else
@@ -666,16 +675,16 @@ export class Simulation {
     if (this.lifetime.signal.aborted) return;
     this.frame = requestAnimationFrame(this.animate);
     if (document.hidden) return;
-    const rawDelta = this.last ? (now - this.last) / 1000 : 1 / 60,
+    const rawDelta = this.last ? (now - this.last) / 1000 : TICK,
       delta = Math.min(rawDelta, 0.1);
     this.last = now;
     if (!this.paused) {
       this.accumulator += delta;
       let steps = 0;
-      while (this.accumulator >= 1 / 60 && steps < 6) {
+      while (this.accumulator >= TICK && steps < 6) {
         this.presentation.beforeStep(this.flight);
-        this.accumulator -= 1 / 60;
-        this.step(1 / 60);
+        this.accumulator -= TICK;
+        this.step(TICK);
         steps++;
       }
       this.presentation.sample(this.flight, this.accumulator * 60);
@@ -779,9 +788,7 @@ export class Simulation {
         phase: this.storm.cycle.phase,
         cover: this.storm.cycle.cover,
         rain: this.storm.cycle.rain,
-        discharge: this.storm.cycle.discharge,
         strikes: this.storm.strikes,
-        streams: this.storm.streams,
       },
       paused: this.paused,
       aircraftId: this.aircraftId,
@@ -799,12 +806,6 @@ export class Simulation {
       heading: this.flight.heading,
       flyby: this.flyby,
       bank: this.flight.bank,
-      pitch: this.flight.pitch,
-      airspeed: this.flight.airspeed,
-      groundSpeed: this.flight.speed,
-      power: this.flight.power,
-      stall: this.flight.stall,
-      loadFactor: this.flight.loadFactor,
       throttle: this.flight.throttle,
       look: {
         yaw: this.view.look.yaw,
