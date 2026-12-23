@@ -156,6 +156,8 @@ export class CameraFraming {
     this.apply(ease);
   }
 
+  /** Chases the aircraft. The view is composed in the aircraft's own frame, in metres to its right,
+   * above it and behind it, then turned to its heading and moved to where it is. */
   follow(
     position: Vector3,
     {
@@ -174,7 +176,7 @@ export class CameraFraming {
       ease,
     }: {
       heading: number;
-      assisted?: boolean;
+      assisted: boolean;
       inletTime?: number;
       tilt: number;
       surfaceMix: number;
@@ -191,49 +193,18 @@ export class CameraFraming {
     const { eye, aim, offset } = this;
     const portrait = this.camera.aspect < 0.8;
     const scenic = !portrait && height >= 700 && assisted && !rainRunActive;
-    if (rainRunActive && height <= 500 && !portrait) {
-      eye.set(-106, 156 + tilt * 120, 230);
-      aim.set(0, -161, -180);
-    } else if (jet && !rainRunActive) {
-      if (portrait) {
-        eye.set(-9, 31 + tilt * 110, 158);
-        aim.set(7, height < 700 ? -100 : assisted ? -72 : -45, -160);
-      } else if (assisted) {
-        eye.set(-35, 15 + tilt * 110, 94);
-        aim.set(22, 24, -174);
-      } else {
-        eye.set(-21, 18 + tilt * 110, 90);
-        aim.set(36, -9, -150);
-      }
-    } else if (scenic) {
-      eye.set(-46, 15 + tilt * 120, 110);
-      aim.set(15, 28, -180);
-    } else {
-      eye.set(
-        portrait ? -12 : -66,
-        (rainRunActive ? 100 : 34) + tilt * 120,
-        portrait ? (rainRunActive ? 220 : 180) : rainRunActive ? 150 : 120,
-      );
-      aim.set(
-        portrait && !rainRunActive ? -12 * (1 - surfaceMix) : 0,
-        rainRunActive ? -80 : portrait ? (height < 700 ? -110 : -45) : 10,
-        -180,
-      );
-    }
-    if (assisted && !rainRunActive && inletTime < 15) {
-      const close = 1 - smoothstep(0, 15, inletTime);
-      if (portrait) {
-        const halfWidth = 1 / this.camera.projectionMatrix.elements[0];
-        const room = smoothstep(0.2, 0.267, halfWidth);
-        const rise = smoothstep(575, 780, height);
-        eye.lerp(offset.set(22, 24 + tilt * 110, 132), room * close);
-        aim.lerp(offset.set(-44, -97 + rise * 47, -180), room * close);
-      } else if (scenic) {
-        const room = smoothstep(1.18, 1.55, this.camera.aspect);
-        eye.lerp(offset.set(-40, 12 + tilt * 110, 79), room * close);
-        aim.lerp(offset.set(22, 21, -180), room * close);
-      }
-    }
+    this.composeChase({
+      portrait,
+      scenic,
+      assisted,
+      run: rainRunActive,
+      jet,
+      tilt,
+      surfaceMix,
+      height,
+    });
+    if (assisted && !rainRunActive && inletTime < 15)
+      this.openingGlide(inletTime, portrait, scenic, tilt, height);
     if (!assisted && !rainRunActive) {
       const lift = clamp(climb * 0.65, -21, 22);
       eye.y -= lift * 0.51;
@@ -243,7 +214,7 @@ export class CameraFraming {
       this.frameFlowers(
         position,
         portrait,
-        !!assisted,
+        assisted,
         rainRunActive,
         tilt,
         flowerView,
@@ -273,6 +244,81 @@ export class CameraFraming {
     else this.mapTurn = 0;
     this.clearTerrain(position, ease);
     this.apply(1);
+  }
+
+  /** Where the chase stands and looks for this window, aircraft and task. */
+  private composeChase({
+    portrait,
+    scenic,
+    assisted,
+    run,
+    jet,
+    tilt,
+    surfaceMix,
+    height,
+  }: {
+    portrait: boolean;
+    scenic: boolean;
+    assisted: boolean;
+    run: boolean;
+    jet: boolean;
+    tilt: number;
+    surfaceMix: number;
+    height: number;
+  }) {
+    const { eye, aim } = this;
+    if (run && height <= 500 && !portrait) {
+      eye.set(-106, 156 + tilt * 120, 230);
+      aim.set(0, -161, -180);
+    } else if (jet && !run) {
+      if (portrait) {
+        eye.set(-9, 31 + tilt * 110, 158);
+        aim.set(7, height < 700 ? -100 : assisted ? -72 : -45, -160);
+      } else if (assisted) {
+        eye.set(-35, 15 + tilt * 110, 94);
+        aim.set(22, 24, -174);
+      } else {
+        eye.set(-21, 18 + tilt * 110, 90);
+        aim.set(36, -9, -150);
+      }
+    } else if (scenic) {
+      eye.set(-46, 15 + tilt * 120, 110);
+      aim.set(15, 28, -180);
+    } else {
+      eye.set(
+        portrait ? -12 : -66,
+        (run ? 100 : 34) + tilt * 120,
+        portrait ? (run ? 220 : 180) : run ? 150 : 120,
+      );
+      aim.set(
+        portrait && !run ? -12 * (1 - surfaceMix) : 0,
+        run ? -80 : portrait ? (height < 700 ? -110 : -45) : 10,
+        -180,
+      );
+    }
+  }
+
+  /** The flight opens close to the aircraft and falls back to the chase over fifteen seconds. */
+  private openingGlide(
+    inletTime: number,
+    portrait: boolean,
+    scenic: boolean,
+    tilt: number,
+    height: number,
+  ) {
+    const { eye, aim, offset } = this;
+    const close = 1 - smoothstep(0, 15, inletTime);
+    if (portrait) {
+      const halfWidth = 1 / this.camera.projectionMatrix.elements[0];
+      const room = smoothstep(0.2, 0.267, halfWidth);
+      const rise = smoothstep(575, 780, height);
+      eye.lerp(offset.set(22, 24 + tilt * 110, 132), room * close);
+      aim.lerp(offset.set(-44, -97 + rise * 47, -180), room * close);
+    } else if (scenic) {
+      const room = smoothstep(1.18, 1.55, this.camera.aspect);
+      eye.lerp(offset.set(-40, 12 + tilt * 110, 79), room * close);
+      aim.lerp(offset.set(22, 21, -180), room * close);
+    }
   }
 
   private frameMap(position: Vector3, width: number, height: number) {

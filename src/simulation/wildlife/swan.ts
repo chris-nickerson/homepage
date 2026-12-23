@@ -209,6 +209,22 @@ function swanGeometry() {
   return geometry;
 }
 
+interface SwanPose {
+  position: T.Vector3;
+  heading: number;
+  bank: number;
+  pitch: number;
+  /** Where the wings are in their beat, in radians. */
+  phase: number;
+  /** How far the wings swing, from 0 in a glide to 1. */
+  amplitude: number;
+  /** How far the wings are folded, from 0 to 1. */
+  folded: number;
+  size: number;
+  /** How grey the feathers are, from 0 to 1 in a young bird. */
+  grey: number;
+}
+
 export class SwanFlock {
   readonly mesh: T.InstancedMesh;
   private readonly motion: T.InstancedBufferAttribute;
@@ -280,15 +296,17 @@ export class SwanFlock {
   }
   setBird(
     index: number,
-    position: T.Vector3,
-    heading: number,
-    bank: number,
-    pitch: number,
-    phase: number,
-    amplitude: number,
-    folded: number,
-    size: number,
-    juvenile: number,
+    {
+      position,
+      heading,
+      bank,
+      pitch,
+      phase,
+      amplitude,
+      folded,
+      size,
+      grey,
+    }: SwanPose,
   ) {
     this.transform.position.copy(position);
     this.transform.rotation.set(pitch, -heading, bank, "YXZ");
@@ -296,11 +314,7 @@ export class SwanFlock {
     this.transform.updateMatrix();
     this.mesh.setMatrixAt(index, this.transform.matrix);
     this.motion.setXYZ(index, phase, amplitude, folded);
-    this.color.setRGB(
-      1 - 0.52 * juvenile,
-      1 - 0.54 * juvenile,
-      1 - 0.54 * juvenile,
-    );
+    this.color.setRGB(1 - 0.52 * grey, 1 - 0.54 * grey, 1 - 0.54 * grey);
     this.mesh.setColorAt(index, this.color);
   }
   commit() {

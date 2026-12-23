@@ -3,10 +3,16 @@ import { SwanWakes } from "./swan-wakes";
 import { SwanFlock } from "./swan";
 import { inletRoute } from "../inlet/routes";
 import { terrainHeight } from "../inlet/terrain";
-import { seededRandom, smoothstep } from "../math";
+import { clamp, seededRandom, smoothstep } from "../math";
 import type { ValleyWind } from "../inlet/valley-wind";
 
 const speed = 24;
+/** Two loose families travel at different times. */
+const FAMILY_SIZE = 8;
+/** Swans bound for the cove ease out over this distance, in metres. */
+const BRAKING = 90;
+
+/** Swans on their way through the inlet, or down to rest in its cove. */
 export class Migration {
   readonly birds: SwanFlock;
   readonly wakes?: SwanWakes;
@@ -15,6 +21,7 @@ export class Migration {
   private readonly members;
   private readonly spine: Vector3[] = [];
   private readonly spacing: number;
+  /** The bird that leads the second family, which the sound of the flock follows. */
   readonly caller = new Vector3();
   private readonly pos = new Vector3();
   private readonly front = new Vector3();
@@ -66,10 +73,10 @@ export class Migration {
         );
     }
     this.members = Array.from({ length: low ? 13 : 16 }, (_, i) => {
-      // Two loose families travel at different times. Young grey birds stay in pairs.
-      const family = i < 8 ? 0 : 1;
-      const rank = i % 8;
+      const family = Math.floor(i / FAMILY_SIZE);
+      const rank = i % FAMILY_SIZE;
       return {
+        family,
         delay: family * 7 + Math.floor((rank + 1) / 2) * 0.57 + random() * 0.3,
         side:
           (rank % 2 ? 1 : -1) *
@@ -78,6 +85,7 @@ export class Migration {
         phase: random() * Math.PI * 2,
         rate: 1.66 + random() * 0.25,
         size: 0.94 + random() * 0.16,
+        // Young grey birds stay in pairs.
         grey: rank === 4 || rank === 5 ? 0.7 + random() * 0.3 : random() * 0.1,
       };
     });
@@ -96,11 +104,11 @@ export class Migration {
     for (const [i, m] of this.members.entries()) {
       const age = time + 4 - m.delay;
       const distance = age * speed;
-      // Ease out over the last 90 units, then paddle slowly in the cove.
-      const braking = length - 90;
+      // Ease out, then paddle slowly in the cove.
+      const braking = length - BRAKING;
       const run =
         settling && distance > braking
-          ? braking + 90 * (1 - Math.exp(-(distance - braking) / 90))
+          ? braking + BRAKING * (1 - Math.exp(-(distance - braking) / BRAKING))
           : distance;
       const sample = Math.max(0, Math.min(last, run / this.spacing));
       const index = Math.min(last - 1, Math.floor(sample));
@@ -133,7 +141,7 @@ export class Migration {
         course +
         folded * Math.atan2(Math.sin(turnAfloat), Math.cos(turnAfloat));
       const split = settling
-        ? smoothstep(420, 980, run) * (i < 8 ? -10 : 67)
+        ? smoothstep(420, 980, run) * (m.family ? 67 : -10)
         : 0;
       const spacing =
         m.side + split + (1 - folded) * 2 * Math.sin(age * 0.28 + m.phase);
@@ -142,7 +150,7 @@ export class Migration {
       this.pos.z +=
         Math.sin(course) * spacing +
         (settling
-          ? smoothstep(530, 1100, run) * (i < 8 ? 155 : 0) +
+          ? smoothstep(530, 1100, run) * (m.family ? 0 : 155) +
             smoothstep(800, length - 60, run) * m.delay * 3.3
           : 0) +
         folded * 2.5 * Math.cos(swimPhase);
@@ -160,18 +168,17 @@ export class Migration {
         this.tangent.z * this.front.x - this.tangent.x * this.front.z,
         this.tangent.dot(this.front),
       );
-      this.birds.setBird(
-        i,
-        this.pos,
+      this.birds.setBird(i, {
+        position: this.pos,
         heading,
-        Math.max(-0.48, Math.min(0.48, turn * 3)),
-        Math.asin(this.tangent.y) * (1 - folded),
-        beat,
-        1 - glide,
+        bank: clamp(turn * 3, -0.48, 0.48),
+        pitch: Math.asin(this.tangent.y) * (1 - folded),
+        phase: beat,
+        amplitude: 1 - glide,
         folded,
-        m.size,
-        m.grey,
-      );
+        size: m.size,
+        grey: m.grey,
+      });
       if (this.wakes) {
         const contact = 1 - smoothstep(0.95, 2.1, this.pos.y);
         const skim = Math.min(1, (length - run) / 30);
@@ -180,7 +187,7 @@ export class Migration {
       }
       if (!i) bounds.center.copy(this.pos);
       radiusSq = Math.max(radiusSq, bounds.center.distanceToSquared(this.pos));
-      if (i === 8) this.caller.copy(this.pos);
+      if (i === FAMILY_SIZE) this.caller.copy(this.pos);
     }
     bounds.radius = Math.sqrt(radiusSq) + 9;
     this.birds.commit();

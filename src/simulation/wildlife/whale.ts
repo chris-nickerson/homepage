@@ -1,12 +1,18 @@
 import * as T from "three";
 import { inletRoute } from "../inlet/routes";
-import { seededRandom, smoothstep } from "../math";
+import { GRAVITY, seededRandom, smoothstep } from "../math";
 import type { ValleyWind } from "../inlet/valley-wind";
 import type { LiveWater } from "../water/live-water";
 
 type Section = [number, number, number, number];
 /** Seconds from one breach to the next. */
 const INTERVAL = 47;
+/** Seconds into each interval when the whale is at the top of its leap. */
+const PEAK = 4.8;
+/** A falling body drops this times the square of the time. */
+const HALF_GRAVITY = GRAVITY / 2;
+/** Seconds from the top of the nearest leap, negative while the whale still rises. */
+const sinceLeap = (time: number) => (time % INTERVAL) - PEAK;
 const skin = 0x182933;
 const ivory = 0xe5e4d9;
 
@@ -162,7 +168,7 @@ function splash(wind: ValleyWind, low: boolean) {
       const mist = i % 4 === 1 && !foam;
       particles.push(
         start + random() * 0.44,
-        foam ? 5.8 : vertical / 4.905,
+        foam ? 5.8 : vertical / HALF_GRAVITY,
         foam
           ? 0.8 + random() * 1.8
           : mist
@@ -199,7 +205,7 @@ function splash(wind: ValleyWind, low: boolean) {
         float life = clamp(age / particle.y, 0., 1.);
         vec3 p = position + velocity * age;
         bool foam = velocity.y == 0.;
-        if (!foam) p.y -= 4.905 * age * age;
+        if (!foam) p.y -= ${HALF_GRAVITY} * age * age;
         opacity = particle.w * smoothstep(0., .1, age) * (1. - smoothstep(.28, 1., life));
         light = foam ? .62 : .6 + velocity.y * .07;
         vec4 eye = modelViewMatrix * vec4(p, 1.);
@@ -235,14 +241,14 @@ export class Whale {
   /** Pushes the water aside as the whale leaves it and again as it falls back. */
   press(time: number, water: LiveWater) {
     if (!this.root.visible) return;
-    const t = (time % INTERVAL) - 4.8;
+    const t = sinceLeap(time);
     const { x, z } = this.root.position;
     if (t > -1.7 && t < -1) water.press(x + 12, z, 5, 22, 2.5);
     if (t > 1.1 && t < 1.8) water.press(x - 13, z, 9, -30, 4);
   }
 
   update(time: number, aircraft: T.Vector3) {
-    const t = (time % INTERVAL) - 4.8;
+    const t = sinceLeap(time);
     this.root.visible = t >= -2.5 && t <= 7.5;
     if (!this.root.visible) return;
     const angle = Math.floor(time / INTERVAL) * 2.4;
@@ -257,7 +263,7 @@ export class Whale {
     }
     this.spray.material.uniforms.time.value = t;
     this.body.visible = t < 2.4;
-    this.body.position.set(-9 * t, 10 - 4.905 * t * t, -2 * t);
+    this.body.position.set(-9 * t, 10 - HALF_GRAVITY * t * t, -2 * t);
     const arc = smoothstep(-1.8, 2.4, t);
     this.body.rotation.set(
       0.22 + 2.47 * arc,
