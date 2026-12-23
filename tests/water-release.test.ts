@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BufferAttribute, Scene, Vector3 } from "three";
+import { Scene, Vector3 } from "three";
 import { Flight } from "../src/simulation/flight/flight";
 import { groves } from "../src/simulation/inlet/groves";
 import { terrainHeight } from "../src/simulation/inlet/terrain";
@@ -10,18 +10,9 @@ import {
   predictWaterImpact,
   WaterRelease,
 } from "../src/simulation/release/water-release";
+import { expectIdle } from "./support";
 
 const dt = 1 / 60;
-
-function expectIdle(effect: WaterRelease, tick: () => void) {
-  const { geometry } = effect.mesh;
-  const buffer = geometry.getAttribute("position") as BufferAttribute;
-  const { version } = buffer;
-  for (let i = 0; i < 120; i++) tick();
-  assert.equal(buffer.version, version);
-  assert.equal(effect.mesh.visible, false);
-  assert.equal(geometry.drawRange.count, 0);
-}
 
 test("water clears mid-drop and reuses the same buffer for the next pass", () => {
   const f = new Flight();
@@ -31,12 +22,12 @@ test("water clears mid-drop and reuses the same buffer for the next pass", () =>
   const tick = () => water.update(dt, f.wind);
   const { geometry } = water.mesh;
   const buffer = geometry.getAttribute("position");
-  expectIdle(water, tick);
+  expectIdle(water.mesh, tick);
   water.emit(1, f);
   tick();
   assert.equal(geometry.drawRange.count, DROPS_PER_SECOND);
   water.clear();
-  expectIdle(water, tick);
+  expectIdle(water.mesh, tick);
   for (const count of [4, 18]) {
     water.emit(count / DROPS_PER_SECOND, f);
     tick();
@@ -44,7 +35,7 @@ test("water clears mid-drop and reuses the same buffer for the next pass", () =>
     assert.equal(geometry.drawRange.count, count);
     assert.equal(geometry.getAttribute("position"), buffer);
     for (let i = 0; i < 240; i++) tick();
-    expectIdle(water, tick);
+    expectIdle(water.mesh, tick);
   }
   assert.equal(impacts, 22);
 });
@@ -63,7 +54,7 @@ test("a continuous low pass only draws drops still in the air", () => {
   assert.equal(water.mesh.geometry.drawRange.count, 2 * capacity - impacts);
   for (let i = 0; i < 240; i++) tick();
   assert.equal(impacts, 2 * capacity);
-  expectIdle(water, tick);
+  expectIdle(water.mesh, tick);
 });
 
 test("a sustained release at the flight ceiling reaches the inlet in full", () => {
@@ -85,7 +76,7 @@ test("a sustained release at the flight ceiling reaches the inlet in full", () =
   assert.equal(water.mesh.geometry.drawRange.count, seconds * DROPS_PER_SECOND);
   for (let i = 0; i < 25 * 60; i++) tick();
   assert.equal(impacts, seconds * DROPS_PER_SECOND);
-  expectIdle(water, tick);
+  expectIdle(water.mesh, tick);
 });
 
 test("ballistic aiming reaches terrain and changes with wind and height", () => {

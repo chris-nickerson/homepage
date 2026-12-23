@@ -9,11 +9,9 @@ import { terrainHeight } from "../src/simulation/inlet/terrain";
 import { landscapeMap } from "../src/simulation/land/landscape";
 import { Migration } from "../src/simulation/wildlife/migration";
 
-const sun = new Vector3(-0.78, 0.38, -0.36).normalize();
-
 test("each family remains in the same world location at different render rates and quality levels", () => {
   for (const seed of [42, 43, 44]) {
-    const { wind } = landscapeMap(sun, seed);
+    const { wind } = landscapeMap(inletSun, seed);
     const full = new Migration(wind, false),
       small = new Migration(wind, true);
     const { start } = inletRoute(seed);
@@ -73,7 +71,7 @@ test("each guided departure turns clear of both flocks and levels out", () => {
 });
 
 test("settled swans rest on navigable water and paddle clear of their neighbours", () => {
-  const m = new Migration(landscapeMap(sun, 42).wind, false);
+  const m = new Migration(landscapeMap(inletSun, 42).wind, false);
   for (let t = 85; t < 240; t += 2) {
     m.update(t);
     const poses = m.birds.mesh.instanceMatrix.array;

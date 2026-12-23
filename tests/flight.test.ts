@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Vector3 } from "three";
 import { type AircraftId, fleet } from "../src/fleet";
 import { Flight, type FlightInput } from "../src/simulation/flight/flight";
 import { FLOAT_HEIGHT } from "../src/simulation/flight/float-contact";
@@ -159,10 +158,7 @@ test("a slow pull can stall, then releasing the stick and adding power restores 
 });
 
 test("every aircraft can flare, taxi to a story, and lift off in valley wind", () => {
-  const { wind } = landscapeMap(
-    new Vector3(-0.78, 0.38, -0.36).normalize(),
-    42,
-  );
+  const { wind } = landscapeMap(inletSun, 42);
   for (const id of ids)
     for (const place of Object.values(places)) {
       const f = manual(id);
@@ -255,7 +251,7 @@ test("manual approaches touch the floats from any heading and settle without the
     const f = approach(heading);
     let touched = false;
     for (let i = 0; i < 60 * 40; i++) {
-      f.step(1 / 60, neutral);
+      f.step(dt, neutral);
       if (f.onWater) touched = true;
       if (touched) {
         assert.equal(f.onWater, true);
@@ -276,7 +272,7 @@ test("a steep descent is caught without tunnelling or a launch back into the air
   const f = approach(0, -25);
   f.position.y = 8;
   for (let i = 0; i < 240; i++) {
-    f.step(1 / 60, { ...neutral, pitch: -1 });
+    f.step(dt, { ...neutral, pitch: -1 });
     assert.ok(f.position.y > 5.4);
   }
   assert.equal(f.onWater, true);
@@ -287,13 +283,13 @@ test("a steep descent is caught without tunnelling or a launch back into the air
 
 test("a takeoff accelerates on water, rotates, and climbs continuously without repositioning", () => {
   const f = approach();
-  for (let i = 0; i < 1200; i++) f.step(1 / 60, neutral);
+  for (let i = 0; i < 1200; i++) f.step(dt, neutral);
   assert.equal(f.onWater, true);
   f.requestTakeoff();
   let prior = f.position.clone(),
     airborne = false;
   for (let i = 0; i < 1200; i++) {
-    f.step(1 / 60, neutral);
+    f.step(dt, neutral);
     assert.ok(f.position.distanceTo(prior) < 2);
     prior.copy(f.position);
     if (!f.onWater) airborne = true;
@@ -315,7 +311,7 @@ test("water taxi responds to steering and keeps the floats out of a bank", () =>
   f.position.y = 6.6;
   f.throttle = 0.3;
   f.velocity.set(0, 0, -4);
-  for (let i = 0; i < 180; i++) f.step(1 / 60, { ...neutral, roll: 1 });
+  for (let i = 0; i < 180; i++) f.step(dt, { ...neutral, roll: 1 });
   assert.ok(f.heading > 0.4);
   assert.ok(f.velocity.x > 0);
   let edge = 0;
@@ -329,7 +325,7 @@ test("water taxi responds to steering and keeps the floats out of a bank", () =>
   f.heading = Math.PI / 2;
   f.velocity.set(8, 0, 0);
   f.throttle = 0.5;
-  for (let i = 0; i < 300; i++) f.step(1 / 60, neutral);
+  for (let i = 0; i < 300; i++) f.step(dt, neutral);
   assert.equal(f.shoreBlocked, true);
   assert.ok(terrainHeight(f.position.x, f.position.z) < 0);
   assert.ok(f.position.y < 7);
@@ -358,7 +354,7 @@ test("automatic flight remains finite and above the shared terrain for ten simul
   f.position.x = -270;
   let previous = f.position.clone();
   for (let i = 0; i < 60 * 600; i++) {
-    f.step(1 / 60, { roll: 0, pitch: 0, throttle: 0 });
+    f.step(dt, neutral);
     assert.ok(
       f.position.distanceTo(previous) < 10,
       "autopilot must not teleport at the end of the valley",
@@ -432,11 +428,8 @@ test("the autopilot stays clear of the terrain through a full storm", () => {
     n,
   );
   let shaken = 0;
-  const input = { roll: 0, pitch: 0, throttle: 0 } as Parameters<
-    Flight["step"]
-  >[1];
   for (let i = 0; i < 60 * 180; i++) {
-    flight.step(dt, input);
+    flight.step(dt, neutral);
     const { x, y, z } = flight.position;
     assert.ok(Number.isFinite(x + y + z));
     assert.ok(

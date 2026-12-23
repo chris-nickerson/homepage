@@ -17,6 +17,10 @@ const chase = {
   rainRunActive: false,
 };
 
+/** The page's own lens for a window of this size. */
+const lens = (width: number, height: number) =>
+  new PerspectiveCamera(width < 600 ? 62 : 49, width / height, 8, 35000);
+
 test("the opening glide keeps both Survey wingtips in view and settles into cruise", () => {
   const position = new Vector3(30, 108, 2750);
   const tips = [-22, 22].map((x) => new Vector3(x, 4.55, -1.9).add(position));
@@ -26,12 +30,7 @@ test("the opening glide keeps both Survey wingtips in view and settles into crui
     [600, 1300],
     [1440, 900],
   ]) {
-    const camera = new PerspectiveCamera(
-      width < 600 ? 62 : 49,
-      width / height,
-      8,
-      35000,
-    );
+    const camera = lens(width, height);
     const framing = new CameraFraming(camera);
     const options = {
       ...chase,
@@ -80,12 +79,7 @@ test("the landing pan keeps both wingtips clear of the story text on either shor
     [1024, 768, 340, 435],
     [1440, 900, 380, 525],
   ]) {
-    const camera = new PerspectiveCamera(
-      width < 600 ? 62 : 49,
-      width / height,
-      8,
-      35000,
-    );
+    const camera = lens(width, height);
     for (const id of ["memory", "workshop", "dock"] as const) {
       const framing = new CameraFraming(camera);
       const flight = new Flight();
@@ -142,12 +136,7 @@ test("the map keeps a high aircraft and its ground ring clear of the watershed p
     [1025, 1025, 445, 1025],
     [1440, 900, 445, 900],
   ]) {
-    const camera = new PerspectiveCamera(
-      width < 600 ? 62 : 49,
-      width / height,
-      8,
-      35000,
-    );
+    const camera = lens(width, height);
     const framing = new CameraFraming(camera);
     const summit = terrainHeight(2876, -3946);
     for (const position of [
@@ -183,7 +172,7 @@ test("opening and closing the map keeps a turning southbound jet in view", () =>
   const width = 768,
     height = 1024;
   const dt = 1 / 60;
-  const camera = new PerspectiveCamera(49, width / height, 8, 35000);
+  const camera = lens(width, height);
   const framing = new CameraFraming(camera);
   const position = new Vector3(30, 108, 2750);
   let mapMix = 0;
@@ -210,7 +199,7 @@ test("resetting from a head-on view swings around a fast jet without cutting acr
   const width = 390,
     height = 844;
   const dt = 1 / 60;
-  const camera = new PerspectiveCamera(62, width / height, 8, 20000);
+  const camera = lens(width, height);
   const framing = new CameraFraming(camera);
   const look = new LookAround();
   const position = new Vector3(0, 800, 1000);
@@ -243,7 +232,7 @@ test("resetting from a head-on view swings around a fast jet without cutting acr
 test("the chase camera clears a steep ridge while keeping the aircraft in frame", () => {
   const width = 1440,
     height = 900;
-  const camera = new PerspectiveCamera(49, width / height, 8, 20000);
+  const camera = lens(width, height);
   const framing = new CameraFraming(camera);
   const position = new Vector3(3400, terrainHeight(3400, -4700) + 44, -4700);
   framing.follow(position, { ...chase, width, height, heading: 0.7, ease: 1 });
