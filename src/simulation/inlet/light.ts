@@ -28,7 +28,9 @@ export function sunlightVisibility(
   return smoothstep(-radius, radius, clearance);
 }
 
-export const stormOpening = `
+/** How much sun comes through the clouds to a point. The gap drifts, and lights ground, trees, water and
+ * air alike. */
+export const sunlightGLSL = `
 float sunlightAt(vec3 point, vec3 sun, float time) {
   vec2 ground = point.xz - point.y * sun.xz / sun.y;
   float edge = ground.x - .27 * ground.y - 630.

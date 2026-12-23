@@ -1,5 +1,7 @@
 import * as T from "three";
-import { stormOpening } from "../inlet/light";
+import { sunlightGLSL } from "../inlet/light";
+import { landscapeGLSL } from "./landscape";
+import { detailRegionGLSL } from "./shore";
 import { noiseGLSL, slopeNormalGLSL } from "../glsl";
 import { seededRandom, clamp, smoothstep } from "../math";
 
@@ -115,9 +117,10 @@ const worldVaryings = "varying vec3 vWorldPos, vWorldNormal;\n";
 const declarations = `
 uniform sampler2D uLandscape, uShelter, uGranite, uCanopy, uMoisture;
 uniform vec3 uSun;
-uniform vec2 uDetailCenter;
-uniform float uLandTime, uDetailRadius, uIsDetail, uSurvey, uWorldSize, uNight, uWet, uStorm;
-${stormOpening}
+uniform float uLandTime, uSurvey, uWorldSize, uNight, uWet, uStorm;
+${landscapeGLSL}
+${detailRegionGLSL}
+${sunlightGLSL}
 ${alpenglowGLSL}
 ${noiseGLSL}
 ${slopeNormalGLSL}
@@ -148,10 +151,8 @@ const color = `
   vec3 p = vWorldPos;
   vec3 face = normalize(vWorldNormal);
   float steep = 1. - max(face.y, 0.);
-  vec2 uv = p.xz / uWorldSize + .5;
-  vec3 woodland = texture2D(uLandscape, uv).rgb;
-  float shelterWidth = float(textureSize(uShelter, 0).x);
-  float shelter = texture2D(uShelter, (uv*(shelterWidth-1.)+.5)/shelterWidth).r;
+  vec3 woodland = landscapeAt(p.xz).rgb;
+  float shelter = worldMap(uShelter, p.xz).r;
   float grain = surfaceNoise(p.xz*.11 + p.y*.033);
   float bed = noise2(p.xz * .0019);
   float scree = fbm2(p.xz*.014 + vec2(p.y*.004,0.));
@@ -180,7 +181,7 @@ const color = `
   float exposedRock = smoothstep(.245,.39,escarpment + (plates.g-.58)*.10 - woodland.g*.12);
   float rockRelief = 2.8*plates.r + 1.3*stratum - 1.3*split;
   vec3 ground = mix(grass, granite, exposedRock);
-  vec3 wet = texture2D(uMoisture,uv).rgb;
+  vec3 wet = worldMap(uMoisture, p.xz).rgb;
   ground = mix(ground,vec3(.10,.27,.065),wet.g*.88*(1.-exposedRock));
   ground *= 1.-wet.r*.19;
 
@@ -201,7 +202,7 @@ const color = `
   ground = mix(ground,vec3(.114,.121,.104),littoral);
   float clearing = sunlightAt(p,uSun,uLandTime) * (1.-woodland.r*.76);
   ground *= mix(vec3(.55,.68,.86),vec3(1.40,1.12,.88),clearing);
-  float underTrees = texture2D(uCanopy, uv).r * (1.-woodland.r*.5);
+  float underTrees = texture2D(uCanopy, p.xz/uWorldSize + .5).r * (1.-woodland.r*.5);
   ground *= mix(vec3(1.),vec3(.28,.39,.46),underTrees);
   float soaked = uWet*(1.-snow);
   ground *= 1.-.34*soaked;
@@ -259,9 +260,7 @@ export function shadeAlpineSurface(
       .replace(
         "#include <opaque_fragment>",
         `
-  float patchRegion = max(abs(p.x-uDetailCenter.x), abs(p.z-uDetailCenter.y));
-  if ((uIsDetail < .5 && patchRegion < uDetailRadius) ||
-      (uIsDetail > .5 && patchRegion >= uDetailRadius)) discard;
+  if (drawnByTheOther(p.xz)) discard;
   vec3 bounce = mix(vec3(.95,.34,.12), vec3(.19,.54,.95), uNight);
   outgoingLight += bounce * ridge * (.16+.68*snow) * (1.-uStorm);
   outgoingLight += alpenglow(face,p.y,fluting,snow,(1.-.75*shelter)*(1.-uNight)*(1.-uSurvey)*(1.-uStorm));

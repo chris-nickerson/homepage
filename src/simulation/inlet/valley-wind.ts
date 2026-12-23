@@ -1,16 +1,17 @@
 import { WORLD_SIZE } from "./terrain";
 import { clamp, smoothstep } from "../math";
 
-/** Upwind terrain obstruction on the same grid the water shader samples. */
+/** Upwind terrain obstruction, written to the alpha channel of the landscape map so that the water's
+ * shader reads the same wind as the aircraft. */
 export class ValleyWind {
   readonly east: number;
   readonly south: number;
   readonly speed: number;
   constructor(
     readonly seed: number,
-    readonly heights: Float32Array,
-    readonly pixels: Uint8Array,
-    readonly n: number,
+    private readonly heights: Float32Array,
+    private readonly pixels: Uint8Array,
+    private readonly n: number,
   ) {
     const angle = -0.28 + ((seed % 127) / 126) * 0.48;
     this.east = Math.cos(angle);

@@ -1,4 +1,4 @@
-import { stormOpening } from "../inlet/light";
+import { sunlightGLSL } from "../inlet/light";
 import { noiseGLSL, hazeGLSL, viewDepthGLSL } from "../glsl";
 
 /** Clouds, the shower and its bow stay linear and premultiplied until this one display transform.
@@ -9,7 +9,7 @@ export const compositeFragment = `
 uniform float uNight,uTime,uSunVisibility,uStorm,uRain,uAfterglow,uFlash,uBelow;
 uniform vec3 uFlashAt;
 uniform vec3 uSun;
-${stormOpening}
+${sunlightGLSL}
 uniform sampler2D uImage,uClouds,uDepth;
 uniform vec2 uCloudSize,uBoltSize;
 uniform sampler2D uBolt;

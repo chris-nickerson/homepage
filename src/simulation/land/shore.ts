@@ -1,4 +1,14 @@
 import * as T from "three";
+
+/** The close ground fills a square that the coarse ground leaves empty. Each skips what the other draws. */
+export const detailRegionGLSL = `
+uniform vec2 uDetailCenter;uniform float uDetailRadius, uIsDetail;
+bool drawnByTheOther(vec2 p){
+  vec2 away=abs(p-uDetailCenter);
+  bool close=max(away.x,away.y)<uDetailRadius;
+  return uIsDetail>.5?!close:close;
+}`;
+
 /** March the sea-level contour of the actual mesh and give the edge a soft moving wash. */
 export function shoreline(
   geometry: T.PlaneGeometry,
@@ -73,7 +83,8 @@ export function shoreline(
       uIsDetail: { value: detail ? 1 : 0 },
     },
     vertexShader: `varying vec3 vWorld;varying float vSide;void main(){vWorld=position;vSide=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform float uTime;uniform vec2 uDetailCenter;uniform float uDetailRadius;uniform float uIsDetail;varying vec3 vWorld;varying float vSide;void main(){float region=max(abs(vWorld.x-uDetailCenter.x),abs(vWorld.z-uDetailCenter.y));if((uIsDetail<.5&&region<uDetailRadius)||(uIsDetail>.5&&region>=uDetailRadius))discard;float edge=1.-smoothstep(.2,1.,abs(vSide));float tide=.6+.4*sin(vWorld.x*.055+vWorld.z*.09-uTime*.7);float broken=smoothstep(-.55,.7,sin(vWorld.x*.17+sin(vWorld.z*.11)*2.)*sin(vWorld.z*.13));vec3 col=mix(vec3(.20,.40,.35),vec3(.66,.76,.65),tide);gl_FragColor=vec4(col,edge*broken*.24);
+    fragmentShader: `${detailRegionGLSL}
+uniform float uTime;varying vec3 vWorld;varying float vSide;void main(){if(drawnByTheOther(vWorld.xz))discard;float edge=1.-smoothstep(.2,1.,abs(vSide));float tide=.6+.4*sin(vWorld.x*.055+vWorld.z*.09-uTime*.7);float broken=smoothstep(-.55,.7,sin(vWorld.x*.17+sin(vWorld.z*.11)*2.)*sin(vWorld.z*.13));vec3 col=mix(vec3(.20,.40,.35),vec3(.66,.76,.65),tide);gl_FragColor=vec4(col,edge*broken*.24);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,

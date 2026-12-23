@@ -1,12 +1,16 @@
 import * as T from "three";
 import { noiseGLSL, type StormUniforms } from "../glsl";
-import { inletMoon, inletSun, stormOpening } from "../inlet/light";
+import { inletMoon, inletSun, sunlightGLSL } from "../inlet/light";
 import { WATER_SIZE } from "../inlet/terrain";
 import type { ValleyWind } from "../inlet/valley-wind";
 import { landscapeGLSL } from "../land/landscape";
 import { showerGLSL } from "../sky/shower";
 import { LiveWater } from "./live-water";
 import { createWaveSlopeTexture } from "./wave-slopes";
+
+/** The haze in the reflection, which the water sees from below. */
+const DAY_HAZE = 0xb7b1aa;
+const NIGHT_HAZE = 0x4d5c75;
 
 const waterVertex = `
 varying vec3 vWorld;
@@ -43,7 +47,7 @@ uniform mat4 uReflectionInverse;
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
-${stormOpening}
+${sunlightGLSL}
 ${noiseGLSL}
 ${showerGLSL}
 ${landscapeGLSL}
@@ -305,7 +309,7 @@ export function createWaterSurface(
   mesh.position.y = 0.2;
   mesh.receiveShadow = true;
   scene.add(mesh);
-  const reflectionFog = new T.FogExp2(0xb7b1aa, 0.000094);
+  const reflectionFog = new T.FogExp2(DAY_HAZE, 0.000094);
   const reflectedCamera = new T.PerspectiveCamera();
   const texMatrix = new T.Matrix4();
   const clipPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
@@ -389,7 +393,7 @@ export function createWaterSurface(
       material.uniforms.uTime.value = time;
     },
     setNight(isNight: boolean) {
-      reflectionFog.color.setHex(isNight ? 0x4d5c75 : 0xb7b1aa);
+      reflectionFog.color.setHex(isNight ? NIGHT_HAZE : DAY_HAZE);
     },
   };
 }

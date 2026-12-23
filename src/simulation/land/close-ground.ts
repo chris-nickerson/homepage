@@ -12,7 +12,8 @@ export function createCloseGround(
   ground: Awaited<ReturnType<typeof createGround>>,
 ) {
   const { heightAt: coarse, detailCenter, detailRadius } = ground;
-  let patch: T.Group | undefined, patchCoast: T.Mesh | undefined;
+  let patch: T.Group | undefined;
+  let patchCoast: ReturnType<typeof shoreline> | undefined;
   let heightAt = coarse;
   const patchMaterial = ground.material.clone();
   patchMaterial.customProgramCacheKey = ground.material.customProgramCacheKey;
@@ -26,7 +27,7 @@ export function createCloseGround(
     if (patchCoast) {
       scene.remove(patchCoast);
       patchCoast.geometry.dispose();
-      (patchCoast.material as T.Material).dispose();
+      patchCoast.material.dispose();
       patchCoast = undefined;
     }
     if (patch) {
@@ -80,8 +81,7 @@ export function createCloseGround(
     /** The height of the ground as it is drawn, wherever the patch is. */
     heightAt: (x: number, z: number) => heightAt(x, z),
     update(time: number) {
-      if (patchCoast)
-        (patchCoast.material as T.ShaderMaterial).uniforms.uTime.value = time;
+      if (patchCoast) patchCoast.material.uniforms.uTime.value = time;
     },
   };
 }

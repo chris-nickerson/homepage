@@ -43,9 +43,11 @@ const TEXELS = 320;
 const LOWEST = -60;
 const HEIGHT_RANGE = 180;
 
-/** Reads the map at a point in metres, and the height of the ground from what it holds there. */
+/** Reads the map at a point in metres, and the height of the ground from what it holds there.
+ * `worldMap` reads any map whose outermost texels are centred on the edges of the world. */
 export const landscapeGLSL = `
-vec4 landscapeAt(vec2 p){return texture2D(uLandscape,(p/${WORLD_SIZE}.+.5)*(${TEXELS - 1}./${TEXELS}.)+.5/${TEXELS}.);}
+vec4 worldMap(sampler2D map,vec2 p){float n=float(textureSize(map,0).x);return texture2D(map,((p/${WORLD_SIZE}.+.5)*(n-1.)+.5)/n);}
+vec4 landscapeAt(vec2 p){return worldMap(uLandscape,p);}
 float groundHeight(vec4 land){return land.b*${HEIGHT_RANGE}.+(${LOWEST}.);}
 `;
 
@@ -102,8 +104,8 @@ export function landscapeMap(sun: T.Vector3, seed: number) {
       data[i * 4 + 2] = Math.round(
         clamp((y - LOWEST) / HEIGHT_RANGE, 0, 1) * 255,
       );
-      data[i * 4 + 3] = 255;
     }
+  // The wind fills in the alpha channel.
   const wind = new ValleyWind(seed, heights, data, n);
   const map = new T.DataTexture(data, n, n, T.RGBAFormat);
   map.minFilter = map.magFilter = T.LinearFilter;

@@ -1,11 +1,11 @@
 import * as T from "three";
-import { inletSun, stormOpening } from "../inlet/light";
+import { inletSun, sunlightGLSL } from "../inlet/light";
 import { places } from "../inlet/places";
-import { terrainHeight, WORLD_SIZE } from "../inlet/terrain";
+import { terrainHeight } from "../inlet/terrain";
 import { seededRandom } from "../math";
 import { canopyFootprints, createCanopy, createNearCanopy } from "./canopy";
 import type { Watershed } from "./hydrology";
-import { canPlantTree } from "./landscape";
+import { canPlantTree, landscapeGLSL } from "./landscape";
 
 /** How many trees a low-end device plants, and the most that any device draws in low power. */
 const LOW_POWER_TREES = 22000;
@@ -65,7 +65,7 @@ function distantMaterial(
     shader.uniforms.uSun = { value: inletSun };
     shader.uniforms.uLandTime = time;
     shader.vertexShader =
-      stormOpening +
+      sunlightGLSL +
       "\nuniform float uLandTime;uniform vec3 uSun;varying float vBranchLight, vClearing;varying vec3 vTreeWorld;\n" +
       shader.vertexShader;
     pickAtlasTree(shader);
@@ -81,11 +81,12 @@ function distantMaterial(
     );
     shader.fragmentShader =
       "uniform sampler2D uLandscape;varying float vBranchLight, vClearing;varying vec3 vTreeWorld;\n" +
+      landscapeGLSL +
       shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <map_fragment>",
       `#include <map_fragment>
-      float shelter = texture2D(uLandscape,vTreeWorld.xz/${WORLD_SIZE}.+.5).r;
+      float shelter = landscapeAt(vTreeWorld.xz).r;
       float crown = smoothstep(.08,.91,vMapUv.y);
       float lit = smoothstep(-.28,.55,vBranchLight + crown*.32) * (1.-shelter*.86)*(.50+.50*vClearing);
       diffuseColor.rgb *= mix(vec3(.28,.44,.49),vec3(1.45,1.22,.77),lit)*(.49+.52*crown);`,
@@ -172,18 +173,16 @@ function plantBatches(
     lods.push(lod);
     meshes.push(foliage, near);
   }
-  return { lods, meshes, lastYaw: dummy.rotation.y };
+  return { lods, meshes };
 }
 
-/** Dormant saplings respond to the soil reservoir, including remembered moisture. They all face
- * `yaw`. Returns the function that grows them to match the soil. */
+/** Dormant saplings respond to the soil reservoir, including remembered moisture. Returns the function that grows them to match the soil. */
 async function plantSaplings(
   scene: T.Scene,
   random: () => number,
   hydrology: Watershed,
   geometry: T.BufferGeometry,
   map: T.Texture,
-  yaw: number,
   pause: () => Promise<void>,
 ) {
   const sprouts: (Tree & { cell: number })[] = [];
@@ -215,7 +214,6 @@ async function plantSaplings(
   await pause();
   saplings.count = 0;
   const dummy = new T.Object3D();
-  dummy.rotation.y = yaw;
   return function grow() {
     let active = 0;
     sprouts.forEach((s) => {
@@ -278,7 +276,7 @@ export async function plantForest(
     side: T.DoubleSide,
   });
   const farDistance = low ? 600 : 850;
-  const { lods, meshes, lastYaw } = plantBatches(
+  const { lods, meshes } = plantBatches(
     scene,
     random,
     batches,
@@ -292,7 +290,6 @@ export async function plantForest(
     hydrology,
     canopy,
     treeTexture,
-    lastYaw,
     pause,
   );
   /** Draws fewer trees, all of them in their simpler form. */
