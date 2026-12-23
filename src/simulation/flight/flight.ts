@@ -1,6 +1,6 @@
 import { Vector3, Quaternion, Euler, MathUtils } from "three";
 import type { ValleyWind } from "../inlet/valley-wind";
-import { FLOAT_HEIGHT, buoyancy } from "./float-contact";
+import { FLOAT_HEIGHT, FLOAT_OFFSET, buoyancy } from "./float-contact";
 import type { Place } from "../inlet/places";
 import { riverCenter, terrainHeight } from "../inlet/terrain";
 import { clamp, smoothstep, GRAVITY } from "../math";
@@ -479,7 +479,7 @@ export class Flight {
   private floatsReachWater(ground: number) {
     const contactHeight =
       FLOAT_HEIGHT +
-      Math.abs(Math.sin(this.bank)) * 4.3 +
+      Math.abs(Math.sin(this.bank)) * FLOAT_OFFSET +
       Math.abs(Math.sin(this.pitch)) * 5.5;
     return (
       ground < -LANDING_DEPTH &&

@@ -1,6 +1,8 @@
 import type { Vector3 } from "three";
 /** Float displacement and damped heave, shared by guided and manual landings. */
 export const FLOAT_HEIGHT = 6.6;
+/** Metres from the centerline to each float. */
+export const FLOAT_OFFSET = 4.3;
 export function buoyancy(
   position: Vector3,
   velocity: Vector3,

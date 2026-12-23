@@ -1,5 +1,5 @@
 import type { Flight } from "../flight/flight";
-import { FLOAT_HEIGHT } from "../flight/float-contact";
+import { FLOAT_HEIGHT, FLOAT_OFFSET } from "../flight/float-contact";
 import { terrainHeight } from "../inlet/terrain";
 import type { LiveWater } from "../water/live-water";
 
@@ -26,7 +26,7 @@ export function pressWake(flight: Flight, water: LiveWater) {
     const { speed } = flight;
     const landing = flight.waterTime < 0.1 ? 12 + 9 * flight.touchdownSink : 0;
     if (speed > 0.5 || landing)
-      for (const side of [-4.3, 4.3]) {
+      for (const side of [-FLOAT_OFFSET, FLOAT_OFFSET]) {
         const plough = Math.min(1, (speed / 9) ** 2);
         const push = -plough * 24 - landing;
         press(side, 4, 2.2, push, plough * 0.7 + landing * 0.05);

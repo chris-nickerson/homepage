@@ -1,5 +1,6 @@
 import * as T from "three";
-import { hullGeometry, surface, type Airframe, type Station } from "./airframe";
+import type { Airframe } from "./airframe";
+import { hullGeometry, surface, type Station } from "./shapes";
 
 type Point = [number, number, number];
 function paintBands(
@@ -293,16 +294,16 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
         black,
       );
     }
-    a.addPropeller(
+    a.addPropeller({
       id,
       x,
       y,
-      front - 0.19,
-      twin ? 0.77 : 0.98,
-      3,
-      black,
-      twin ? trim : metal,
-    );
+      z: front - 0.19,
+      scale: twin ? 0.77 : 0.98,
+      blades: 3,
+      bladeMaterial: black,
+      hubMaterial: twin ? trim : metal,
+    });
   }
   if (twin) {
     for (const side of [-1, 1]) engine(side * 3.32, 0.16, -3.24, 0.71, 1.62);

@@ -1,5 +1,7 @@
 import * as T from "three";
-import { surface, type Airframe } from "./airframe";
+import type { Airframe } from "./airframe";
+import { addCockpit } from "./biplane-cockpit";
+import { surface } from "./shapes";
 
 /** The Survey Biplane: a radial engine, two braced wings and an open cockpit. */
 export function buildBiplane(airframe: Airframe) {
@@ -7,7 +9,6 @@ export function buildBiplane(airframe: Airframe) {
     root,
     mesh,
     rod,
-    tube,
     ellipsoid,
     wing,
     enamel,
@@ -15,8 +16,6 @@ export function buildBiplane(airframe: Airframe) {
     petrol,
     metal,
     black,
-    leather,
-    wood,
   } = airframe;
   enamel.color.setHex(0xd33f22);
   enamel.roughness = 0.31;
@@ -234,185 +233,8 @@ export function buildBiplane(airframe: Airframe) {
   ellipsoid(0, 0.55, 0.2, 0.07, 0.87, 0.4, enamel, rudder);
   for (const side of [-1, 1])
     rod([0, 1.48, 4.8], [side * 2.9, 0.18, 5.15], 0.02, metal);
-  const cockpitPoints: T.Vector3[] = [];
-  for (let i = 0; i < 64; i++) {
-    const a = (i / 64) * Math.PI * 2,
-      x = Math.cos(a) * 0.575,
-      z = 0.96 + Math.sin(a) * 1.04;
-    let lo = 0,
-      hi = 1;
-    for (let step = 0; step < 16; step++) {
-      const mid = (lo + hi) * 0.5;
-      if (profile.getPoint(mid).z < z) lo = mid;
-      else hi = mid;
-    }
-    const section = profile.getPoint((lo + hi) * 0.5);
-    cockpitPoints.push(
-      new T.Vector3(
-        x,
-        0.05 + section.y * Math.sqrt(Math.max(0, 1 - (x / section.x) ** 2)),
-        z,
-      ),
-    );
-  }
-  tube(cockpitPoints, 0.095, leather, true);
-  const liningPositions: number[] = [],
-    liningIndices: number[] = [];
-  cockpitPoints.forEach((p, i) => {
-    liningPositions.push(
-      p.x * 0.99,
-      p.y - 0.025,
-      p.z,
-      p.x * 0.84,
-      0.48,
-      0.96 + (p.z - 0.96) * 0.87,
-    );
-    const a = i * 2,
-      b = ((i + 1) % cockpitPoints.length) * 2;
-    liningIndices.push(a, b, a + 1, b, b + 1, a + 1);
-  });
-  // The lining is untextured, but every part merged into one mesh needs uv coordinates.
-  const lining = surface(
-    liningPositions,
-    new Float32Array((liningPositions.length / 3) * 2),
-    liningIndices,
-  );
-  mesh(lining, black);
-  const tub = mesh(
-    new T.SphereGeometry(1, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
-    black,
-    0,
-    0.78,
-    0.96,
-  );
-  tub.scale.set(0.59, 0.48, 1.04);
-  tub.material.side = T.DoubleSide;
-  ellipsoid(0, 0.52, 1.34, 0.42, 0.1, 0.39, leather);
-  const seat = ellipsoid(0, 0.82, 1.68, 0.43, 0.42, 0.11, leather);
-  seat.rotation.x = -0.12;
-  for (const x of [-0.23, 0.23]) {
-    const belt = mesh(
-      new T.BoxGeometry(0.075, 0.025, 0.67),
-      cream,
-      x,
-      0.65,
-      1.22,
-    );
-    belt.rotation.x = -0.32;
-  }
-  mesh(new T.BoxGeometry(0.14, 0.035, 0.11), metal, 0, 0.64, 1.14);
-  const stick = new T.Group();
-  stick.position.set(0, 0.4, 0.68);
-  root.add(stick);
-  stick.add(rod([0, 0, 0], [0, 0.43, -0.1], 0.024, metal));
-  ellipsoid(0, 0.45, -0.1, 0.075, 0.04, 0.035, black, stick);
-  const instruments = document.createElement("canvas");
-  instruments.width = 512;
-  instruments.height = 256;
-  const ctx = instruments.getContext("2d")!;
-  ctx.fillStyle = "#1a292b";
-  ctx.fillRect(0, 0, 512, 256);
-  for (const [x, y, r] of [
-    [112, 105, 62],
-    [256, 95, 70],
-    [400, 105, 62],
-    [180, 211, 22],
-    [330, 211, 22],
-  ]) {
-    ctx.fillStyle = "#b1b6aa";
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#101d22";
-    ctx.beginPath();
-    ctx.arc(x, y, r - 5, 0, Math.PI * 2);
-    ctx.fill();
-    for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * Math.PI * 2;
-      ctx.strokeStyle = "#ddd8b9";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x + Math.sin(a) * (r - 11), y + Math.cos(a) * (r - 11));
-      ctx.lineTo(x + Math.sin(a) * (r - 17), y + Math.cos(a) * (r - 17));
-      ctx.stroke();
-    }
-    ctx.strokeStyle = "#e7b37b";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - r * 0.35, y - r * 0.49);
-    ctx.stroke();
-  }
-  const gaugeTexture = new T.CanvasTexture(instruments);
-  gaugeTexture.colorSpace = T.SRGBColorSpace;
-  const dash = mesh(
-    new T.PlaneGeometry(0.92, 0.46),
-    new T.MeshStandardMaterial({ map: gaugeTexture, roughness: 0.85 }),
-    0,
-    0.77,
-    0.03,
-  );
-  dash.rotation.x = -0.2;
-  tube(
-    [
-      new T.Vector3(-0.49, 0.58, 0.015),
-      new T.Vector3(-0.45, 1.03, 0.015),
-      new T.Vector3(0.45, 1.03, 0.015),
-      new T.Vector3(0.49, 0.58, 0.015),
-    ],
-    0.025,
-    wood,
-  );
-  const glass = new T.MeshPhysicalMaterial({
-    color: 0x87c9d1,
-    roughness: 0.09,
-    metalness: 0.08,
-    clearcoat: 1,
-    transparent: true,
-    opacity: 0.44,
-    side: T.DoubleSide,
-    depthWrite: false,
-  });
-  const screenPos: number[] = [],
-    screenUV: number[] = [],
-    screenIdx: number[] = [],
-    top: T.Vector3[] = [],
-    base: T.Vector3[] = [];
-  for (let i = 0; i <= 32; i++) {
-    const a = (i / 32 - 0.5) * Math.PI,
-      s = Math.sin(a),
-      c = Math.cos(a);
-    for (let j = 0; j <= 8; j++) {
-      const t = j / 8;
-      screenPos.push(
-        0.63 * s,
-        0.96 - 0.18 * Math.abs(s) + t * 0.58 * c,
-        -0.15 - 0.32 * c * (1 - t * 0.45),
-      );
-      screenUV.push(i / 32, t);
-    }
-    top.push(
-      new T.Vector3(
-        0.63 * s,
-        0.96 - 0.18 * Math.abs(s) + 0.58 * c,
-        -0.15 - 0.32 * c * 0.55,
-      ),
-    );
-    base.push(
-      new T.Vector3(0.63 * s, 0.96 - 0.18 * Math.abs(s), -0.15 - 0.32 * c),
-    );
-  }
-  for (let i = 0; i < 32; i++)
-    for (let j = 0; j < 8; j++) {
-      const a = i * 9 + j,
-        b = a + 9;
-      screenIdx.push(a, b, a + 1, b, b + 1, a + 1);
-    }
-  const windscreen = mesh(surface(screenPos, screenUV, screenIdx), glass);
-  windscreen.castShadow = false;
-  tube(top, 0.032, metal);
-  tube(base, 0.024, metal);
-  airframe.addPropeller("survey", 0, 0, -4.83);
+  const stick = addCockpit(airframe, profile);
+  airframe.addPropeller({ id: "survey", x: 0, y: 0, z: -4.83 });
   const plane = airframe.finish(elevator, [rudder], new T.Vector3(0, 0.795, 2));
   const update: typeof plane.update = (dt, state) => {
     plane.update(dt, state);

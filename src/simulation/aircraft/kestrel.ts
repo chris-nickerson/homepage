@@ -1,13 +1,8 @@
 import * as T from "three";
-import {
-  AIRFRAME_SCALE,
-  hullGeometry,
-  surface,
-  type Airframe,
-  type Station,
-} from "./airframe";
 import { FLOAT_HEIGHT } from "../flight/float-contact";
 import { smoothstep } from "../math";
+import { AIRFRAME_SCALE, type Airframe } from "./airframe";
+import { hullGeometry, surface, type Station } from "./shapes";
 
 /** Starboard tip in local model coordinates, before the aircraft's scale and pose. */
 export const KESTREL_WINGTIP = new T.Vector3(9.4, 0.15, 4.3);
@@ -20,12 +15,23 @@ const red = "#e9331e",
   gold = "#ffb736",
   teal = "#162735";
 
+/** The line the wing's trailing edge bends along, at z = front + sweep × span. The flap runs from
+ * `inner` to `split` and the aileron from there to `outer`. */
+const hingeLine = {
+  inner: 3,
+  split: 5.65,
+  outer: 8.94,
+  front: 1.77,
+  sweep: 0.25,
+};
+
 const innerWing: Section = [2.66, 0.24, -2.44, 3.3, 0.34];
 const outerWing: Section = [8.95, 0.12, 2.71, 4.45, 0.12];
 const wingSections: Section[] = [
   [0.66, 0.22, -6.3, 3.07, 0.5],
   [1.68, 0.27, -3.84, 3.16, 0.4],
   innerWing,
+  // Sections close to the ends and split of `hingeLine` keep each control's bend to itself.
   ...[2.94, 3.06, 5.6, 5.7, 8.88].map((x) => {
     const t = (x - innerWing[0]) / (outerWing[0] - innerWing[0]);
     return innerWing.map((value, i) =>
@@ -111,6 +117,7 @@ function wingLivery(c: CanvasRenderingContext2D) {
   c.strokeStyle = teal;
   c.lineWidth = 0.21;
   c.stroke();
+  // The painted gap follows `hingeLine`, with z shifted by 5 into the livery's coordinates.
   const hinge = new Path2D();
   hinge.moveTo(3, 9);
   hinge.lineTo(3, 7.52);
@@ -263,6 +270,7 @@ function landingSkids({ root, mesh, metal, enamel }: Airframe) {
       1 - smoothstep(FLOAT_HEIGHT + 4, FLOAT_HEIGHT + 28, height);
     gear.visible = extension > 0;
     if (!gear.visible) return;
+    // Fully lowered, the skids stand FLOAT_OFFSET from the centerline: 1.25 + 2 × 0.45 model units.
     const reach = 0.45 * extension;
     const drop = 2.77 * extension;
     for (const { side, hull, legs } of pontoon) {
@@ -391,11 +399,12 @@ export function buildKestrel(a: Airframe) {
   }[] = [];
   const fire = exhaust();
   const lowerSkids = landingSkids(a);
+  const { inner, split, outer, front, sweep } = hingeLine;
   for (const side of [-1, 1]) {
     const x = side * 1.25;
     const wing = swept(side, wingSections);
-    hinge(wing, 3, 5.65, 1.77, 0.25);
-    hinge(wing, 5.65, 8.94, 1.77, 0.25);
+    hinge(wing, inner, split, front, sweep);
+    hinge(wing, split, outer, front, sweep);
     const main = mesh(wing, wingPaint);
     const stabilator = mesh(
       swept(side, [

@@ -1,258 +1,27 @@
 import * as T from "three";
-import { slopeNormalGLSL } from "../glsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import {
-  AirframeMotion,
-  PropellerMotion,
-  type AircraftState,
-} from "./aircraft-motion";
-import type { AircraftId } from "../../fleet";
-import { navigationLights } from "./navigation-lights";
+import { FLOAT_OFFSET } from "../flight/float-contact";
 import { smoothstep } from "../math";
+import { AirframeMotion, type AircraftState } from "./aircraft-motion";
+import { addFloats } from "./floats";
+import { createMaterials } from "./materials";
+import { navigationLights } from "./navigation-lights";
+import { createPropeller, type PropellerPlan } from "./propeller";
+import { createShapes, surface } from "./shapes";
 
+/** Metres to one model unit. */
 export const AIRFRAME_SCALE = 2;
 export const NOZZLE_HEIGHT = -1.1;
 
-/** Smooth-shaded geometry from flat position and texture-coordinate arrays. */
-export function surface(
-  position: ArrayLike<number>,
-  uv: ArrayLike<number>,
-  index: number[],
-) {
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.Float32BufferAttribute(position, 3));
-  g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-  g.setIndex(index);
-  g.computeVertexNormals();
-  return g;
-}
-
-export type Station = [
-  z: number,
-  halfWidth: number,
-  halfHeight: number,
-  centerY: number,
-];
-
-/** Lofts the body through transverse sections. UVs give longitudinal position and
- * height relative to the section centre, from −1 at the belly to 1 at the crown. */
-export function hullGeometry(stations: Station[], fullness: number) {
-  const positions: number[] = [],
-    uv: number[] = [],
-    indices: number[] = [];
-  const section = new T.CatmullRomCurve3(
-    stations.map(([z, w, h]) => new T.Vector3(w, h, z)),
-  );
-  const spine = new T.CatmullRomCurve3(
-    stations.map(([z, , , y]) => new T.Vector3(0, y, z)),
-  );
-  const rows = (stations.length - 1) * 6,
-    sides = 48;
-  for (let row = 0; row <= rows; row++) {
-    const p = section.getPoint(row / rows),
-      center = spine.getPoint(row / rows);
-    for (let i = 0; i <= sides; i++) {
-      const angle = (i / sides) * Math.PI * 2,
-        x = Math.sin(angle),
-        y = Math.cos(angle);
-      const height = Math.sign(y) * Math.abs(y) ** fullness;
-      positions.push(
-        Math.max(0.001, p.x) * Math.sign(x) * Math.abs(x) ** fullness,
-        center.y + height * Math.max(0.001, p.y),
-        p.z,
-      );
-      uv.push(p.z, height);
-      if (row < rows && i < sides) {
-        const a = row * (sides + 1) + i,
-          b = a + sides + 1;
-        indices.push(a, b, a + 1, b, b + 1, a + 1);
-      }
-    }
-  }
-  return surface(positions, uv, indices);
-}
-
+/** What the aircraft are built with: shapes, materials, and the parts that move in flight. `finish`
+ * merges the still parts and returns the plane with its `update`. */
 export function createAirframe(name: string) {
   const root = new T.Group();
   root.name = name;
-  const enamel = new T.MeshPhysicalMaterial({
-    color: 0xb63d26,
-    roughness: 0.39,
-    metalness: 0.045,
-    clearcoat: 0.72,
-    clearcoatRoughness: 0.21,
-  });
-  const cream = new T.MeshStandardMaterial({
-    color: 0xe8dfc5,
-    roughness: 0.72,
-  });
-  const petrol = new T.MeshStandardMaterial({
-    color: 0x183d43,
-    roughness: 0.37,
-    metalness: 0.32,
-  });
-  const metal = new T.MeshStandardMaterial({
-    color: 0xbac6c5,
-    roughness: 0.3,
-    metalness: 0.82,
-  });
-  const brass = new T.MeshStandardMaterial({
-    color: 0xc0a478,
-    roughness: 0.34,
-    metalness: 0.75,
-  });
-  const black = new T.MeshStandardMaterial({
-    color: 0x16232a,
-    roughness: 0.65,
-  });
-  const leather = new T.MeshStandardMaterial({
-    color: 0x62392a,
-    roughness: 0.78,
-  });
-  const wood = new T.MeshStandardMaterial({
-    color: 0x84502d,
-    roughness: 0.43,
-    metalness: 0.05,
-  });
-  wood.onBeforeCompile = (shader) => {
-    shader.vertexShader = "varying vec3 vWood;\n" + shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      "#include <begin_vertex>\n vWood=position;",
-    );
-    shader.fragmentShader = "varying vec3 vWood;\n" + shader.fragmentShader;
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <color_fragment>",
-      `#include <color_fragment>
-      float grain=sin(vWood.x*55.+sin(vWood.y*3.)*.7);diffuseColor.rgb*=.94+.06*grain;
-    `,
-    );
-  };
-  function mesh(
-    g: T.BufferGeometry,
-    m: T.Material,
-    x = 0,
-    y = 0,
-    z = 0,
-    parent: T.Object3D = root,
-  ) {
-    const o = new T.Mesh(g, m);
-    o.position.set(x, y, z);
-    o.castShadow = o.receiveShadow = true;
-    parent.add(o);
-    return o;
-  }
-  function rod(a: number[], b: number[], r: number, m: T.Material) {
-    const p = new T.Vector3(...a),
-      q = new T.Vector3(...b),
-      d = q.clone().sub(p);
-    const o = mesh(new T.CylinderGeometry(r, r, d.length(), 8), m);
-    o.position.copy(p.add(q).multiplyScalar(0.5));
-    o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
-    return o;
-  }
-  function tube(
-    points: T.Vector3[],
-    radius: number,
-    m: T.Material,
-    closed = false,
-  ) {
-    return mesh(
-      new T.TubeGeometry(
-        new T.CatmullRomCurve3(points, closed),
-        Math.max(16, points.length * 3),
-        radius,
-        6,
-        closed,
-      ),
-      m,
-    );
-  }
-  function ellipsoid(
-    x: number,
-    y: number,
-    z: number,
-    sx: number,
-    sy: number,
-    sz: number,
-    m: T.Material,
-    parent: T.Object3D = root,
-  ) {
-    const small = Math.max(sx, sy, sz) < 0.15;
-    const o = mesh(
-      new T.SphereGeometry(1, small ? 8 : 20, small ? 6 : 12),
-      m,
-      x,
-      y,
-      z,
-      parent,
-    );
-    o.scale.set(sx, sy, sz);
-    return o;
-  }
-  const fabric = cream.clone();
-  fabric.color.setHex(0xeadbb8);
-  fabric.roughness = 0.49;
-  fabric.onBeforeCompile = (shader) => {
-    shader.vertexShader = "varying vec2 vFabric;\n" + shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      "#include <begin_vertex>\n vFabric=uv;",
-    );
-    shader.fragmentShader =
-      `
-      varying vec2 vFabric;
-      float fabricBand(float x, float from, float to, float feather) {
-        return smoothstep(from-feather,from+feather,x) - smoothstep(to-feather,to+feather,x);
-      }
-      ${slopeNormalGLSL}
-    ` + shader.fragmentShader;
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <color_fragment>",
-      `#include <color_fragment>
-      float x = abs(vFabric.x), t = vFabric.y;
-      float bow = sin(t * 3.14159);
-      float spar = 1.-smoothstep(.018,.048,abs(t-.30));
-      float spanPhase = vFabric.x * .64;
-      float underTape = abs(fract(spanPhase)-.5);
-      float detailFade = 1.-smoothstep(.10,.62,fwidth(spanPhase));
-      float tape = (1.-smoothstep(.012,.039,underTape))*detailFade;
-      float feather = max(.012, .5*fwidth(vFabric.x));
-      float paint = fabricBand(x,8.74,10.37,feather);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.035,.016),paint);
-      float line = fabricBand(x,8.562,8.638,feather) + fabricBand(x,10.48,10.52,feather);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.045,.05),clamp(line,0.,1.));
-      diffuseColor.rgb *= 1. - .11*tape*bow;
-    `,
-    );
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <normal_fragment_maps>",
-      `#include <normal_fragment_maps>
-      float camber = .073 * cos(spanPhase*6.283185) * bow;
-      normal = slopeNormal(normal, -vViewPosition,
-        detailFade*vec2(dFdx(camber),dFdy(camber)));`,
-    );
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <lights_physical_pars_fragment>",
-      `#include <lights_physical_pars_fragment>
-      float openFabric;
-      void lightFabric(IncidentLight light, vec3 position, vec3 n, vec3 viewDir,
-        vec3 coatNormal, PhysicalMaterial material, inout ReflectedLight reflected) {
-        RE_Direct(light, position, n, viewDir, coatNormal, material, reflected);
-        float wrap = clamp(.36-dot(n, light.direction), 0., 1.);
-        float forward = pow(max(0., dot(-light.direction, viewDir)), 3.);
-        reflected.directDiffuse += light.color * vec3(.37,.23,.087) *
-          wrap * (.13+.87*forward) * openFabric;
-      }
-      #undef RE_Direct
-      #define RE_Direct lightFabric`,
-    );
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <lights_fragment_begin>",
-      `openFabric = (1.-.65*tape)*(1.-.38*spar)*(1.-.96*clamp(paint+line,0.,1.));
-      #include <lights_fragment_begin>`,
-    );
-  };
+  const shapes = createShapes(root);
+  const materials = createMaterials();
+  const { mesh, rod } = shapes;
+  const { metal, brass, fabric } = materials;
   const motion = new AirframeMotion();
   const controls: { hinge: T.Group; side: number }[] = [];
   const flexible: T.Mesh[] = [];
@@ -341,13 +110,19 @@ export function createAirframe(name: string) {
         uv.push(x, t);
       }
     }
-    const panels =
-      span > 10
-        ? [
-            { start: 9, end: 20, side: -1, indices: [] as number[] },
-            { start: 52, end: 63, side: 1, indices: [] as number[] },
-          ]
-        : [];
+    const panels: {
+      start: number;
+      end: number;
+      side: number;
+      indices: number[];
+    }[] = [];
+    if (span > 10) {
+      const [start, end] = [9, 20];
+      panels.push(
+        { start, end, side: -1, indices: [] },
+        { start: nx - end, end: nx - start, side: 1, indices: [] },
+      );
+    }
     if (flaps) {
       const [start, end] = flaps;
       panels.push(
@@ -418,248 +193,11 @@ export function createAirframe(name: string) {
     if (panels.length) flexWing(fixed, span, 0, braced);
     return fixed;
   }
-  function addFloats() {
-    for (const side of [-1, 1]) {
-      rod([side * 1, -0.5, -1.9], [side * 2.15, -2.7, -1.45], 0.095, metal);
-      rod([side * 0.7, -0.4, 1.25], [side * 2.15, -2.7, 1.25], 0.085, metal);
-      rod([side * 2.15, -2.7, -1.45], [side * 0.7, -0.4, 1.25], 0.03, petrol);
-    }
-    rod([-2.15, -2.68, -1.45], [2.15, -2.68, -1.45], 0.065, metal);
-    rod([-2.15, -2.68, 1.25], [2.15, -2.68, 1.25], 0.065, metal);
-    // Chine-sided float hulls with a planing step, upswept bow and tapered stern.
-    const floatMetal = new T.MeshStandardMaterial({
-      color: 0xc5cbc8,
-      roughness: 0.31,
-      metalness: 0.72,
-    });
-    floatMetal.onBeforeCompile = (shader) => {
-      shader.vertexShader =
-        "varying float vPanel;\n" +
-        shader.vertexShader.replace(
-          "#include <begin_vertex>",
-          "#include <begin_vertex>\n vPanel=uv.y*6.5;",
-        );
-      shader.fragmentShader =
-        "varying float vPanel;\n" +
-        shader.fragmentShader.replace(
-          "#include <roughnessmap_fragment>",
-          `#include <roughnessmap_fragment>
-        float edge = abs(fract(vPanel+.5)-.5);
-        float join = 1.-smoothstep(.007,.007+max(.007,fwidth(vPanel)),edge);
-        float resolved = 1.-smoothstep(.08,.4,fwidth(vPanel));
-        diffuseColor.rgb *= 1.-.22*join*resolved;
-        roughnessFactor += (.035*cos(floor(vPanel)*3.)+.16*join)*resolved;`,
-        );
-    };
-    for (const side of [-1, 1]) {
-      const sections = [
-        [-4.45, 0.025, 0.28],
-        [-4.0, 0.26, 0.16],
-        [-3.25, 0.49, 0.02],
-        [-1.5, 0.57, 0],
-        [0.45, 0.57, 0],
-        [0.52, 0.56, 0.2],
-        [2.5, 0.4, 0.25],
-        [3.8, 0.12, 0.33],
-        [4.05, 0.025, 0.34],
-      ];
-      const cross = [
-        [0, 0.31],
-        [0.82, 0.28],
-        [1, 0.04],
-        [0.75, -0.22],
-        [0, -0.5],
-        [-0.75, -0.22],
-        [-1, 0.04],
-        [-0.82, 0.28],
-      ];
-      const pos: number[] = [],
-        idx: number[] = [],
-        uv: number[] = [];
-      for (const [z, w, lift] of sections)
-        for (let k = 0; k < cross.length; k++) {
-          const [x, y] = cross[k];
-          pos.push(
-            side * 2.15 + x * w,
-            -3.05 +
-              0.39 * (1 - smoothstep(-4.45, -3.8, z)) +
-              (y + (y < 0 ? lift : lift * 0.4)) * smoothstep(-4.45, -3.8, z),
-            z,
-          );
-          uv.push(k / 8, (z + 4.45) / 8.5);
-        }
-      for (let j = 0; j < sections.length - 1; j++)
-        for (let k = 0; k < 8; k++) {
-          const a = j * 8 + k,
-            b = j * 8 + ((k + 1) % 8);
-          idx.push(a, a + 8, b, b, a + 8, b + 8);
-        }
-      mesh(surface(pos, uv, idx), floatMetal);
-      const edge = sections.map(
-        ([z, w, lift]) =>
-          new T.Vector3(side * 2.15 + w * 0.85, -2.77 + lift * 0.4, z),
-      );
-      tube(edge, 0.022, petrol);
-      const inner = sections.map(
-        ([z, w, lift]) =>
-          new T.Vector3(side * 2.15 - w * 0.85, -2.77 + lift * 0.4, z),
-      );
-      tube(inner, 0.022, petrol);
-      mesh(
-        new T.BoxGeometry(0.56, 0.025, 3.9),
-        petrol,
-        side * 2.15,
-        -2.72,
-        -0.45,
-      );
-      for (const z of [-1.45, 1.25])
-        mesh(new T.BoxGeometry(0.44, 0.075, 0.4), metal, side * 2.15, -2.68, z);
-      for (const z of [-2.65, 2.7]) {
-        const eye = mesh(
-          new T.TorusGeometry(0.09, 0.019, 6, 12),
-          brass,
-          side * 2.15,
-          -2.66,
-          z,
-        );
-        eye.rotation.y = Math.PI / 2;
-      }
-      for (const z of [-2.2, -1.2, -0.2, 0.8])
-        rod(
-          [side * 2.15 - 0.24, -2.7, z],
-          [side * 2.15 + 0.24, -2.7, z],
-          0.014,
-          metal,
-        );
-    }
-  }
-  const propellers: {
-    hub: T.Group;
-    update: (dt: number, state: AircraftState) => void;
-  }[] = [];
-  function addPropeller(
-    id: Exclude<AircraftId, "kestrel">,
-    x: number,
-    y: number,
-    z: number,
-    scale = 1,
-    blades = 2,
-    bladeMaterial: T.MeshStandardMaterial = wood,
-    hubMaterial: T.Material = enamel,
-  ) {
-    const propeller = new T.Group();
-    propeller.position.set(x, y, z);
-    propeller.scale.setScalar(scale);
-    root.add(propeller);
-    const rotor = new T.Group();
-    propeller.add(rotor);
-    const paint = bladeMaterial.clone();
-    paint.onBeforeCompile = bladeMaterial.onBeforeCompile;
-    paint.transparent = true;
-    const bladeShape = new T.Shape();
-    bladeShape.moveTo(-0.13, 0.12);
-    bladeShape.bezierCurveTo(-0.36, 0.7, -0.34, 1.65, -0.1, 2.35);
-    bladeShape.bezierCurveTo(0.03, 2.55, 0.24, 2.33, 0.27, 2.12);
-    bladeShape.bezierCurveTo(0.31, 1.4, 0.17, 0.64, 0.13, 0.12);
-    bladeShape.closePath();
-    const bladeGeo = new T.ExtrudeGeometry(bladeShape, {
-      depth: 0.065,
-      bevelEnabled: true,
-      bevelSegments: 2,
-      steps: 1,
-      bevelSize: 0.035,
-      bevelThickness: 0.025,
-      curveSegments: 24,
-    });
-    for (let i = 0; i < blades; i++) {
-      const blade = mesh(bladeGeo, paint, 0, 0, 0, rotor);
-      blade.rotation.z = (i / blades) * Math.PI * 2;
-      blade.rotation.y = 0.1;
-    }
-    const spinner = mesh(
-      new T.ConeGeometry(0.27, 0.48, 32),
-      hubMaterial,
-      0,
-      0,
-      -0.23,
-      propeller,
-    );
-    spinner.rotation.x = -Math.PI / 2;
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      ellipsoid(
-        Math.sin(a) * 0.19,
-        Math.cos(a) * 0.19,
-        -0.06,
-        0.028,
-        0.028,
-        0.035,
-        brass,
-        propeller,
-      );
-    }
-    const blurMaterial = new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: T.DoubleSide,
-      forceSinglePass: true,
-      uniforms: {
-        shutter: { value: 0 },
-        opacity: { value: 0 },
-        spacing: { value: (Math.PI * 2) / blades },
-        paint: { value: paint.color },
-      },
-      vertexShader: `
-        varying vec2 p;
-        void main(){
-          p=uv*2.-1.;
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-        }
-      `,
-      fragmentShader: `
-        varying vec2 p;
-        uniform float shutter, opacity, spacing;
-        uniform vec3 paint;
-        void main(){
-          float r=length(p);
-          float bladeWidth=.16/max(.21,r);
-          float theta=atan(-p.x,p.y)+shutter*.5;
-          float angle=abs(mod(theta+spacing*.5,spacing)-spacing*.5);
-          float arc=1.-smoothstep(shutter*.5-bladeWidth,shutter*.5+bladeWidth,angle);
-          float density=bladeWidth / max(shutter,bladeWidth) * arc;
-          density=mix(density,bladeWidth / spacing,smoothstep(spacing*.72,spacing,shutter));
-          float edge=smoothstep(.1,.24,r)*(1.-smoothstep(.924,1.,r));
-          vec3 tint=mix(paint,vec3(1.,.78,.42),smoothstep(.86,.93,r));
-          gl_FragColor=vec4(tint,edge*opacity*min(.85,density));
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }
-      `,
-    });
-    const disc = mesh(
-      new T.CircleGeometry(2.48, 64),
-      blurMaterial,
-      0,
-      0,
-      -0.07,
-      propeller,
-    );
-    disc.castShadow = false;
-    disc.visible = false;
-    const motor = new PropellerMotion(id, Math.sign(x));
-    propellers.push({
-      hub: propeller,
-      update(dt, state) {
-        motor.update(dt, state);
-        propeller.rotation.z = motor.angle;
-        const blur = smoothstep(8, 51, motor.speed);
-        rotor.visible = blur < 1;
-        paint.opacity = 1 - blur;
-        disc.visible = blur > 0;
-        blurMaterial.uniforms.opacity.value = blur;
-        blurMaterial.uniforms.shutter.value = motor.speed / 88;
-      },
-    });
+  const propellers: ReturnType<typeof createPropeller>[] = [];
+  function addPropeller(plan: PropellerPlan) {
+    const propeller = createPropeller(shapes, materials, plan);
+    root.add(propeller.hub);
+    propellers.push(propeller);
   }
   function addSprayBar() {
     rod([-5, -0.8, 1], [5, -0.8, 1], 0.055, metal);
@@ -725,23 +263,15 @@ export function createAirframe(name: string) {
   }
   return {
     root,
-    mesh,
-    rod,
-    tube,
-    ellipsoid,
+    ...shapes,
+    ...materials,
     wing,
     wingtipLight,
-    addFloats,
+    addFloats: () =>
+      addFloats(shapes, materials, FLOAT_OFFSET / AIRFRAME_SCALE),
     addSprayBar,
     addPropeller,
     finish,
-    enamel,
-    cream,
-    petrol,
-    metal,
-    black,
-    leather,
-    wood,
   };
 }
 export type Airframe = ReturnType<typeof createAirframe>;

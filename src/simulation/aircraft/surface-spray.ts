@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { Flight } from "../flight/flight";
+import { FLOAT_OFFSET } from "../flight/float-contact";
 import { GRAVITY } from "../math";
 
 /** Spray thrown up by the floats. It is visual only and never reaches the watershed. */
@@ -57,9 +58,10 @@ export class SurfaceSpray {
         side = i % 2 ? 1 : -1,
         stern = 1 + Math.random() * 6,
         fan = 2 + Math.random() * (4 + 6 * impact);
-      this.positions[j] = f.position.x + side * c * 4.3 - s * stern;
+      this.positions[j] = f.position.x + side * c * FLOAT_OFFSET - s * stern;
       this.positions[j + 1] = 0.6;
-      this.positions[j + 2] = f.position.z + side * s * 4.3 + c * stern;
+      this.positions[j + 2] =
+        f.position.z + side * s * FLOAT_OFFSET + c * stern;
       this.velocities[j] = f.velocity.x * 0.35 + side * c * fan;
       this.velocities[j + 1] =
         1 + Math.random() * (Math.min(8, 2 + f.speed * 0.14) + 5 * impact);
