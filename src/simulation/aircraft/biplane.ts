@@ -1,4 +1,5 @@
 import * as T from "three";
+import { passToFragment } from "../glsl";
 import type { Airframe } from "./airframe";
 import { addCockpit } from "./biplane-cockpit";
 import { surface } from "./shapes";
@@ -61,12 +62,7 @@ export function buildBiplane(airframe: Airframe) {
   const bodyGeo = surface(bodyPos, bodyUV, bodyIndex);
   const bodyPaint = enamel.clone();
   bodyPaint.onBeforeCompile = (shader) => {
-    shader.vertexShader = "varying vec2 vHull;\n" + shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      "#include <begin_vertex>\n vHull=uv;",
-    );
-    shader.fragmentShader = "varying vec2 vHull;\n" + shader.fragmentShader;
+    passToFragment(shader, "vec2 vHull", "uv");
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
@@ -197,17 +193,10 @@ export function buildBiplane(airframe: Airframe) {
   finGeo.translate(0.0475, 0.1, 4.85);
   const finPaint = enamel.clone();
   finPaint.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      "varying vec2 vFin;\n" +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\n vFin=position.zy;",
-      );
-    shader.fragmentShader =
-      "varying vec2 vFin;\n" +
-      shader.fragmentShader.replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
+    passToFragment(shader, "vec2 vFin", "position.zy");
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
       vec2 p = vFin - vec2(5.25,1.43);
       float r = length(p);
       float aa = clamp(.55*fwidth(r),.003,.14);
@@ -220,7 +209,7 @@ export function buildBiplane(airframe: Airframe) {
       float stripe=abs(p.y+.70+.14*p.x);
       diffuseColor.rgb=mix(diffuseColor.rgb,ivory,1.-smoothstep(.065-aa,.065+aa,stripe));
     `,
-      );
+    );
   };
   mesh(finGeo, finPaint);
   const elevator = new T.Group();

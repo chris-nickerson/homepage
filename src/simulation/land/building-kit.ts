@@ -1,4 +1,5 @@
 import * as T from "three";
+import { passToFragment } from "../glsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { terrainHeight } from "../inlet/terrain";
 import { floorHeight, type Place } from "../inlet/places";
@@ -8,12 +9,7 @@ import { tagWindow, type createNightLights } from "./night-lights";
 function timber() {
   const wood = new T.MeshStandardMaterial({ color: 0x9c704a, roughness: 0.9 });
   wood.onBeforeCompile = (shader) => {
-    shader.vertexShader = "varying vec3 vTimber;\n" + shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      "#include <begin_vertex>\n vTimber=position;",
-    );
-    shader.fragmentShader = "varying vec3 vTimber;\n" + shader.fragmentShader;
+    passToFragment(shader, "vec3 vTimber", "position");
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
@@ -30,12 +26,7 @@ function timber() {
 function boards(color: number) {
   const wall = new T.MeshStandardMaterial({ color, roughness: 0.8 });
   wall.onBeforeCompile = (shader) => {
-    shader.vertexShader = "varying vec3 vBoard;\n" + shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      "#include <begin_vertex>\n vBoard=position;",
-    );
-    shader.fragmentShader = "varying vec3 vBoard;\n" + shader.fragmentShader;
+    passToFragment(shader, "vec3 vBoard", "position");
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>

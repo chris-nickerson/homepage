@@ -1,4 +1,5 @@
 import * as T from "three";
+import { passToFragment } from "../glsl";
 import type { Airframe } from "./airframe";
 import { hullGeometry, surface, type Station } from "./shapes";
 
@@ -13,19 +14,14 @@ function paintBands(
   m.onBeforeCompile = (shader) => {
     shader.uniforms.fieldColor = { value: new T.Color(field) };
     shader.uniforms.stripeColor = { value: new T.Color(stripe) };
-    shader.vertexShader =
-      "varying vec2 vPaint;\n" +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\nvPaint=uv;",
-      );
+    passToFragment(shader, "vec2 vPaint", "uv");
     if (marking) shader.uniforms.lettering = { value: marking };
     const mask = marking
       ? "float d=abs(vPaint.x)-8.35; float edge=max(fwidth(d),.018);"
       : "float d=vPaint.y-(.16+.24*smoothstep(.0,5.,vPaint.x)); float edge=max(fwidth(d),.009);";
     shader.fragmentShader =
       (marking ? "uniform sampler2D lettering;\n" : "") +
-      "uniform vec3 fieldColor,stripeColor; varying vec2 vPaint;\n" +
+      "uniform vec3 fieldColor,stripeColor;\n" +
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         "#include <color_fragment>\n" +

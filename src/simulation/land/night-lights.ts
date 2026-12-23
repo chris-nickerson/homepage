@@ -1,4 +1,5 @@
 import * as T from "three";
+import { passToFragment } from "../glsl";
 
 const warm = [1, 0.48, 0.13];
 const tints = {
@@ -21,14 +22,10 @@ function litWindows(glass: T.MeshStandardMaterial, night: T.IUniform<boolean>) {
   const lit = glass.clone();
   lit.onBeforeCompile = (shader) => {
     shader.uniforms.uStationNight = night;
-    shader.vertexShader =
-      "attribute float room; varying vec3 vPane;\n" +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\n vPane = vec3(uv, room);",
-      );
+    shader.vertexShader = "attribute float room;\n" + shader.vertexShader;
+    passToFragment(shader, "vec3 vPane", "vec3(uv, room)");
     shader.fragmentShader =
-      "uniform bool uStationNight; varying vec3 vPane;\n" +
+      "uniform bool uStationNight;\n" +
       shader.fragmentShader.replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
@@ -63,14 +60,10 @@ function litSurface(
     material.onBeforeCompile(shader, renderer);
     shader.uniforms.uLocalLights = { value: lamps };
     shader.uniforms.uStationNight = night;
-    shader.vertexShader =
-      "varying vec3 vSite, vSiteNormal;\n" +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\n vSite = position; vSiteNormal = normal;",
-      );
+    passToFragment(shader, "vec3 vSite", "position");
+    passToFragment(shader, "vec3 vSiteNormal", "normal");
     shader.fragmentShader =
-      `uniform bool uStationNight; uniform vec4 uLocalLights[${count}]; varying vec3 vSite, vSiteNormal;\n` +
+      `uniform bool uStationNight; uniform vec4 uLocalLights[${count}];\n` +
       shader.fragmentShader.replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { slopeNormalGLSL } from "../glsl";
+import { passToFragment, slopeNormalGLSL } from "../glsl";
 
 /** A fresh set for each aircraft, because each recolors its own. */
 export function createMaterials() {
@@ -43,12 +43,7 @@ export function createMaterials() {
     metalness: 0.05,
   });
   wood.onBeforeCompile = (shader) => {
-    shader.vertexShader = "varying vec3 vWood;\n" + shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      "#include <begin_vertex>\n vWood=position;",
-    );
-    shader.fragmentShader = "varying vec3 vWood;\n" + shader.fragmentShader;
+    passToFragment(shader, "vec3 vWood", "position");
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
@@ -60,14 +55,9 @@ export function createMaterials() {
   fabric.color.setHex(0xeadbb8);
   fabric.roughness = 0.49;
   fabric.onBeforeCompile = (shader) => {
-    shader.vertexShader = "varying vec2 vFabric;\n" + shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      "#include <begin_vertex>\n vFabric=uv;",
-    );
+    passToFragment(shader, "vec2 vFabric", "uv");
     shader.fragmentShader =
       `
-      varying vec2 vFabric;
       float fabricBand(float x, float from, float to, float feather) {
         return smoothstep(from-feather,from+feather,x) - smoothstep(to-feather,to+feather,x);
       }

@@ -1,5 +1,31 @@
 /** What shaders in different folders share: GLSL functions, and uniforms passed by reference. */
-import { Vector3, type DepthTexture, type Matrix4, type Vector2 } from "three";
+import {
+  Vector3,
+  type DepthTexture,
+  type Matrix4,
+  type Vector2,
+  type WebGLProgramParametersWithUniforms,
+} from "three";
+
+/** Gives a built-in material's fragment shader a value from each vertex: `declaration` is its type and
+ * name, such as "vec2 vHull", and `value` the vertex expression it takes. */
+export function passToFragment(
+  shader: Pick<
+    WebGLProgramParametersWithUniforms,
+    "vertexShader" | "fragmentShader"
+  >,
+  declaration: string,
+  value: string,
+) {
+  const name = declaration.split(" ")[1];
+  shader.vertexShader =
+    `varying ${declaration};\n` +
+    shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>\n${name} = ${value};`,
+    );
+  shader.fragmentShader = `varying ${declaration};\n` + shader.fragmentShader;
+}
 
 export const noiseGLSL = `
 float hash21(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }

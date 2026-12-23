@@ -1,4 +1,5 @@
 import * as T from "three";
+import { passToFragment } from "../glsl";
 import { smoothstep } from "../math";
 import type { Materials } from "./materials";
 import { surface, type Shapes } from "./shapes";
@@ -23,23 +24,16 @@ export function addFloats(
     metalness: 0.72,
   });
   floatMetal.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      "varying float vPanel;\n" +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\n vPanel=uv.y*6.5;",
-      );
-    shader.fragmentShader =
-      "varying float vPanel;\n" +
-      shader.fragmentShader.replace(
-        "#include <roughnessmap_fragment>",
-        `#include <roughnessmap_fragment>
+    passToFragment(shader, "float vPanel", "uv.y*6.5");
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `#include <roughnessmap_fragment>
         float edge = abs(fract(vPanel+.5)-.5);
         float join = 1.-smoothstep(.007,.007+max(.007,fwidth(vPanel)),edge);
         float resolved = 1.-smoothstep(.08,.4,fwidth(vPanel));
         diffuseColor.rgb *= 1.-.22*join*resolved;
         roughnessFactor += (.035*cos(floor(vPanel)*3.)+.16*join)*resolved;`,
-      );
+    );
   };
   for (const side of [-1, 1]) {
     const sections = [
