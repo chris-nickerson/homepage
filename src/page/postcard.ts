@@ -1,3 +1,4 @@
+import { $ } from "./dom";
 import "./postcard.css";
 
 interface FlightCaption {
@@ -106,10 +107,10 @@ function drawPrint(
 }
 
 export function createPostcard() {
-  const dialog = document.querySelector<HTMLDialogElement>("#postcard")!;
-  const print = document.querySelector<HTMLCanvasElement>("#postcard-print")!;
-  const save = document.querySelector<HTMLAnchorElement>("#postcard-save")!;
-  const message = document.getElementById("postcard-message")!;
+  const dialog = $<HTMLDialogElement>("postcard");
+  const print = $<HTMLCanvasElement>("postcard-print");
+  const save = $<HTMLAnchorElement>("postcard-save");
+  const message = $("postcard-message");
   let captureId = 0;
 
   function clearPrint() {

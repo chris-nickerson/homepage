@@ -1,4 +1,4 @@
-import { onBackdropPress } from "./dom";
+import { $, onBackdropPress } from "./dom";
 import { profile } from "./profile";
 import type { PlaceId } from "../simulation/inlet/places";
 
@@ -54,9 +54,7 @@ function renderBio(host: HTMLElement) {
   host.replaceChildren(beforeLink, writer, afterLink);
 }
 function renderLinks(host: HTMLElement) {
-  const icon = document.querySelector<HTMLTemplateElement>(
-    "#outbound-link-icon",
-  )!;
+  const icon = $<HTMLTemplateElement>("outbound-link-icon");
   host.replaceChildren();
   for (const { label, url } of profile.links) {
     const row = outboundLink(url);
@@ -67,13 +65,12 @@ function renderLinks(host: HTMLElement) {
   }
 }
 function bindTripPhotoViewer() {
-  const viewer =
-    document.querySelector<HTMLDialogElement>("#trip-photo-viewer")!;
+  const viewer = $<HTMLDialogElement>("trip-photo-viewer");
   const image = viewer.querySelector("img")!;
   const caption = viewer.querySelector("figcaption")!;
   let opener: HTMLButtonElement | null = null;
 
-  document.getElementById("story-body")!.addEventListener("click", (event) => {
+  $("story-body").addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLButtonElement>(
       'button[aria-controls="trip-photo-viewer"]',
     );
@@ -99,13 +96,13 @@ function bindTripPhotoViewer() {
   });
 }
 export function populateProfile() {
-  const byline = document.querySelector<HTMLTemplateElement>("#sheet-byline")!;
+  const byline = $<HTMLTemplateElement>("sheet-byline");
   document
     .querySelectorAll(".sheet:not(#story) .sheet-tools")
     .forEach((toolbar) => toolbar.prepend(byline.content.cloneNode(true)));
-  renderBio(document.getElementById("bio")!);
-  renderParagraphs(document.getElementById("about-personal")!, profile.aboutMe);
-  renderLinks(document.getElementById("contact-links")!);
+  renderBio($("bio"));
+  renderParagraphs($("about-personal"), profile.aboutMe);
+  renderLinks($("contact-links"));
   bindTripPhotoViewer();
 }
 
@@ -119,10 +116,9 @@ export function renderStory(id: PlaceId) {
         print.href.baseVal !== `./places.svg#${id}`,
       ),
     );
-  document.getElementById("story-kicker")!.textContent = content.title;
-  document.getElementById("story-heading")!.textContent =
-    `${content.subtitle}.`;
-  const body = document.getElementById("story-body")!;
+  $("story-kicker").textContent = content.title;
+  $("story-heading").textContent = `${content.subtitle}.`;
+  const body = $("story-body");
   body.replaceChildren();
   if (id === "memory") {
     const bio = document.createElement("p");
@@ -133,17 +129,15 @@ export function renderStory(id: PlaceId) {
     renderParagraphs(copy, profile.aboutMe);
     body.append(bio, copy);
   } else if (id === "workshop") {
-    const template =
-      document.querySelector<HTMLTemplateElement>("#workshop-stories")!;
+    const template = $<HTMLTemplateElement>("workshop-stories");
     body.append(template.content.cloneNode(true));
   } else {
     renderParagraphs(body, profile.personalNotes);
-    const photos = document.querySelector<HTMLTemplateElement>("#trip-photos")!;
+    const photos = $<HTMLTemplateElement>("trip-photos");
     const links = document.createElement("div");
     links.className = "contact-links";
     renderLinks(links);
     body.append(photos.content.cloneNode(true), links);
   }
-  document.getElementById("story-visit")!.textContent =
-    `Fly to ${content.title.toLowerCase()}`;
+  $("story-visit").textContent = `Fly to ${content.title.toLowerCase()}`;
 }

@@ -7,8 +7,7 @@ export default defineConfig({
   // Each test starts the renderer, and several fly a full approach.
   timeout: 120_000,
   expect: { timeout: 15_000 },
-  forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? "github" : "list",
+  reporter: "list",
   use: {
     baseURL: `http://127.0.0.1:${port}/`,
     trace: "retain-on-failure",

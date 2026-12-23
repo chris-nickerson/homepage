@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { isAircraftId } from "../src/fleet";
 import { profile } from "../src/page/profile";
+import { placeContent } from "../src/page/profile-view";
 import { places } from "../src/simulation/inlet/places";
 
 // The page, the TypeScript, and the browser tests refer to one another by
@@ -47,6 +48,22 @@ test("page buttons name a real dialog or place", () => {
         page.includes(`data-${route}="${id}"`),
         `${id} has no ${route} button`,
       );
+});
+
+test("the directory names each place as its story does", () => {
+  const cards = [
+    ...page.matchAll(
+      /<p class="sheet-kicker">([^<]+)<\/p>\s*<h3>([^<]+)<\/h3>[\s\S]*?data-visit="(\w+)"/g,
+    ),
+  ].map(([, title, subtitle, id]) => ({ id, title, subtitle }));
+  assert.deepEqual(
+    cards,
+    Object.entries(placeContent).map(([id, { title, subtitle }]) => ({
+      id,
+      title,
+      subtitle,
+    })),
+  );
 });
 
 test("the directory and each story use illustrations from the place sprite", () => {

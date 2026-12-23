@@ -1,6 +1,6 @@
 # Scripts
 
-These scripts regenerate the baked images. Run them from the repository root after `npm ci`, and commit what they write. The Python scripts need NumPy and Pillow; the ones that sample the terrain call into `src/simulation/inlet/terrain.ts` through Node.
+These scripts regenerate the baked images. Run them from the repository root after `npm ci`, and commit what they write. The Python scripts need NumPy and Pillow; `bake-flight-chart.py` also samples `src/simulation/inlet/terrain.ts` through Node.
 
 | Script                                      | Writes                                                       | Run it after changing                               |
 | ------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------- |
