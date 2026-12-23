@@ -3,7 +3,7 @@ import type { AircraftId } from "../../fleet";
 import { GRAVITY, clamp, smoothstep } from "../math";
 
 /** SI units. Wing loading is mass per square metre. Prop power is shaft watts per kilogram at the propeller, jet thrust is newtons per kilogram. */
-interface Airframe {
+interface AircraftPerformance {
   loading: number;
   maxLift: number;
   liftSlope: number;
@@ -20,7 +20,19 @@ interface Airframe {
   waterThrust: number;
   waterRudder: number;
 }
-export const performanceByType: Record<AircraftId, Airframe> = {
+/** The air around the aircraft and what is asked of it, in SI units and radians. */
+interface AirState {
+  /** Dynamic pressure over wing loading. */
+  pressure: number;
+  speed: number;
+  path: number;
+  bank: number;
+  targetPath: number;
+  /** Height of the floats above the surface. */
+  clearance: number;
+  thrust: number;
+}
+export const performanceByType: Record<AircraftId, AircraftPerformance> = {
   survey: {
     loading: 64,
     maxLift: 1.69,
@@ -96,14 +108,18 @@ export function densityRatio(altitude: number) {
 }
 
 export function pressurePerMass(
-  type: Airframe,
+  type: AircraftPerformance,
   density: number,
   speed: number,
 ) {
   return (0.5 * 1.225 * density * speed * speed) / type.loading;
 }
 
-export function thrustPerMass(type: Airframe, density: number, speed: number) {
+export function thrustPerMass(
+  type: AircraftPerformance,
+  density: number,
+  speed: number,
+) {
   const engine = type.engine;
   return (
     density *
@@ -112,7 +128,7 @@ export function thrustPerMass(type: Airframe, density: number, speed: number) {
 }
 
 export function dragPerMass(
-  type: Airframe,
+  type: AircraftPerformance,
   q: number,
   lift: number,
   clearance: number,
@@ -144,7 +160,7 @@ export class Controls {
 
   rollStep(
     dt: number,
-    type: Airframe,
+    type: AircraftPerformance,
     demand: number,
     bank: number,
     airspeed: number,
@@ -163,14 +179,8 @@ export class Controls {
 
   forces(
     dt: number,
-    type: Airframe,
-    pressure: number,
-    speed: number,
-    path: number,
-    bank: number,
-    targetPath: number,
-    clearance: number,
-    thrust: number,
+    type: AircraftPerformance,
+    { pressure, speed, path, bank, targetPath, clearance, thrust }: AirState,
   ) {
     const support = GRAVITY * Math.cos(path);
     const correction = (targetPath - path) * speed * type.pitchResponse;

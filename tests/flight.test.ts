@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Vector3 } from "three";
 import { type AircraftId, fleet } from "../src/fleet";
 import { Flight, type FlightInput } from "../src/simulation/flight/flight";
+import { FLOAT_HEIGHT } from "../src/simulation/flight/float-contact";
 import { places } from "../src/simulation/inlet/places";
 import {
   riverCenter,
@@ -10,6 +11,7 @@ import {
   terrainMeshHeight,
   WORLD_SIZE,
 } from "../src/simulation/inlet/terrain";
+import { inletRoute } from "../src/simulation/inlet/routes";
 import { ValleyWind } from "../src/simulation/inlet/valley-wind";
 import { landscapeMap } from "../src/simulation/land/landscape";
 
@@ -73,7 +75,7 @@ test("climbs trade speed for altitude, and a sustained coordinated bank stays ai
     fly(down, 4, { pitch: -0.85 });
     assert.ok(up.position.y > down.position.y + 50, id);
     assert.ok(up.airspeed < down.airspeed - 10, id);
-    turn.enterInlet();
+    turn.enterInlet(inletRoute(0).start);
     turn.assisted = false;
     fly(turn, 18, { roll: 1 });
     assert.ok(turn.loadFactor > 1.3, id);
@@ -173,12 +175,16 @@ test("every aircraft can flare, taxi to a story, and lift off in valley wind", (
     for (const place of Object.values(places)) {
       const f = manual(id);
       f.valley = wind;
-      f.enterManualApproach(place.berth, place.x);
+      f.enterManualApproach(place);
       for (let i = 0; i < 60 * 22 && !f.onWater; i++)
         f.step(dt, { ...neutral, pitch: f.position.y > 20 ? -1 : 1 });
       assert.ok(f.onWater && f.touchdownSink < 3, id);
       fly(f, 7);
-      assert.ok(f.position.distanceTo(place.berth) < 450, id);
+      assert.ok(
+        Math.hypot(f.position.x - place.berth.x, f.position.z - place.berth.z) <
+          450,
+        id,
+      );
       assert.ok(f.speed < 12 && f.power < 0.01, id);
       f.requestTakeoff();
       for (let i = 0; i < 60 * 20; i++) {
@@ -195,7 +201,7 @@ test("entering the inlet starts aligned to the airflow, even in a crosswind", ()
   for (const id of ids) {
     const f = manual(id);
     f.wind.set(3, 0, -1);
-    f.enterInlet();
+    f.enterInlet(inletRoute(0).start);
     f.assisted = false;
     assert.equal(f.velocity.x, 3);
     assert.equal(f.velocity.z, -54);
@@ -210,7 +216,7 @@ test("the opening bank starts in trim and crosswind changes drift without changi
       windy = manual(id);
     windy.wind.set(3, 0, -1);
     for (const f of [calm, windy]) {
-      f.enterInlet(undefined, "turn");
+      f.enterInlet(inletRoute(0).start, "turn");
       const initial = f.quaternion.clone();
       assert.ok(Math.abs(f.heading) < 0.0001, id);
       fly(f, dt);
@@ -231,7 +237,7 @@ test("crosswind approaches and liftoffs keep the nose moving smoothly", () => {
   for (const id of ids) {
     const f = manual(id);
     f.wind.set(3, 0, -0.5);
-    f.enterManualApproach(place.berth, place.x);
+    f.enterManualApproach(place);
     const attitude = f.quaternion.clone();
     assert.equal(f.airspeed, f.velocity.distanceTo(f.wind));
     fly(f, dt);
@@ -340,11 +346,11 @@ test("water taxi responds to steering and keeps the floats out of a bank", () =>
 test("manual destination approaches leave a clear float-width water run beside the berths", () => {
   for (const [id, place] of Object.entries(places)) {
     const flight = new Flight();
-    flight.enterManualApproach(place.berth, place.x);
+    flight.enterManualApproach(place);
     assert.equal(flight.assisted, false);
     assert.equal(flight.heading, 0);
     assert.ok(flight.velocity.z < 0 && flight.velocity.y < 0);
-    assert.ok(flight.position.y > place.berth.y);
+    assert.ok(flight.position.y > FLOAT_HEIGHT);
     assert.ok(flight.position.z > place.berth.z);
     for (let z = flight.position.z; z > place.berth.z - 450; z -= 5)
       for (const dx of [-10, 0, 10])
@@ -390,7 +396,7 @@ test("crossing the world boundary reports a cut and restores assisted flight", (
 
 test("the autopilot stays clear of the terrain through a full storm", () => {
   const flight = new Flight();
-  flight.enterInlet();
+  flight.enterInlet(inletRoute(0).start);
   flight.storm = 1;
   const n = 65;
   flight.valley = new ValleyWind(

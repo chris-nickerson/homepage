@@ -399,7 +399,7 @@ export class Simulation {
     const p = places[id];
     this.endLeg();
     this.manualApproach = id;
-    this.flight.enterManualApproach(p.berth, p.x);
+    this.flight.enterManualApproach(p);
     this.input.roll = this.input.pitch = this.input.throttle = 0;
     this.cutTo(p);
   }

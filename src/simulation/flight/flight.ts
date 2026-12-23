@@ -1,6 +1,7 @@
 import { Vector3, Quaternion, Euler, MathUtils } from "three";
 import type { ValleyWind } from "../inlet/valley-wind";
 import { FLOAT_HEIGHT, buoyancy } from "./float-contact";
+import type { Place } from "../inlet/places";
 import { riverCenter, terrainHeight } from "../inlet/terrain";
 import { clamp, smoothstep, GRAVITY } from "../math";
 import type { AircraftId } from "../../fleet";
@@ -23,6 +24,8 @@ const PLANING_POWER = 0.7;
 const LANDING_DEPTH = 0.7;
 const TAXI_DEPTH = 0.4;
 const FLIGHT_CEILING = 2700;
+const CRUISE_SPEED = 53;
+const CRUISE_POWER = 0.65;
 
 function inletCourse(seconds: number) {
   const turn = 0.18 * Math.cos(0.7 * seconds);
@@ -35,19 +38,19 @@ function steeringDemand(course: number, heading: number) {
 }
 
 export class Flight {
-  position = new Vector3(-900, 1080, 3400);
+  position = new Vector3();
   /** World velocity in m/s, including wind drift. */
-  velocity = new Vector3(0, 0, -53);
+  velocity = new Vector3();
   quaternion = new Quaternion();
   heading = 0;
   bank = 0;
   pitch = 0;
-  speed = 53;
-  airspeed = 53;
-  power = 0.65;
+  speed = 0;
+  airspeed = 0;
+  power = 0;
   readonly controls = new Controls();
   private id: AircraftId = "survey";
-  throttle = 0.65;
+  throttle = 0;
   elapsed = 0;
   onWater = false;
   waterTime = 0;
@@ -75,7 +78,6 @@ export class Flight {
   valley?: ValleyWind;
   surfaceHeight?: (x: number, z: number) => number;
   exposure = 0.2;
-  risingAir = 0;
   /** Storm wind, from none to a full gale. */
   storm = 0;
   private inletStart?: number;
@@ -120,10 +122,10 @@ export class Flight {
     );
   }
   constructor() {
-    this.trimLift();
+    this.reset();
   }
 
-  enterInlet(start = [30, 108, 2750], entry: "level" | "turn" = "level") {
+  enterInlet(start: number[], entry: "level" | "turn" = "level") {
     this.reset();
     this.position.set(start[0], start[1], start[2]);
     this.sampleWind();
@@ -139,13 +141,17 @@ export class Flight {
     this.inletAltitude = start[1];
     this.inletStart = this.elapsed;
   }
-  enterManualApproach(berth: Vector3, shoreX: number) {
+  enterManualApproach({ x: shoreX, berth }: Place) {
     this.reset();
     this.assisted = false;
     this.approach = true;
     this.throttle = 0.42;
     const offshoreOffsetX = Math.sign(berth.x - shoreX) * 130;
-    this.position.set(berth.x + offshoreOffsetX, berth.y + 78, berth.z + 710);
+    this.position.set(
+      berth.x + offshoreOffsetX,
+      FLOAT_HEIGHT + 78,
+      berth.z + 710,
+    );
     this.velocity.set(0, -3, -40);
     this.sampleWind();
     this.speed = this.velocity.length();
@@ -158,7 +164,6 @@ export class Flight {
     if (!this.valley) return;
     const { x, y, z } = this.position;
     this.exposure = this.valley.exposure(x, z);
-    this.risingAir = this.valley.lift(x, y, z);
     const phase = x * 0.017 + z * 0.011 + (this.valley.seed % 79);
     const gust =
       Math.sin(phase + this.elapsed * 0.63) * 0.32 +
@@ -178,7 +183,7 @@ export class Flight {
         1.1 * Math.sin(phase * 3.1 - t * 2.9));
     this.wind.set(
       this.valley.east * speed - this.valley.south * across,
-      this.risingAir + updraft,
+      this.valley.lift(x, y, z) + updraft,
       this.valley.south * speed + this.valley.east * across,
     );
   }
@@ -200,7 +205,7 @@ export class Flight {
         else pitch = Math.max(pitch, 0.45);
       }
       if (this.assisted) {
-        this.throttle = 0.65;
+        this.throttle = CRUISE_POWER;
         ({ roll, pitch } = this.guidance());
       }
       roll +=
@@ -293,35 +298,32 @@ export class Flight {
     const bankDemand = clamp(roll, -limit, limit) * (0.2 + overWater * 0.8);
     this.bank = this.controls.rollStep(dt, type, bankDemand, this.bank, speed);
     const trim = GRAVITY / (pressure * Math.cos(this.bank));
-    const targetPath = this.targetPath(
-      pitch,
-      here,
+    const targetPath = this.targetPath(pitch, {
+      ground: here,
       speed,
       path,
       pressure,
       trim,
-    );
+    });
     const cruiseThrust =
       dragPerMass(type, pressure, trim, height - FLOAT_HEIGHT, 0) +
       GRAVITY * Math.sin(targetPath) +
-      (53 - speed) * 0.42;
+      (CRUISE_SPEED - speed) * 0.42;
     this.spool(
       dt,
       this.assisted
         ? clamp(cruiseThrust / availableThrust, 0, 1)
         : this.throttle,
     );
-    this.controls.forces(
-      dt,
-      type,
+    this.controls.forces(dt, type, {
       pressure,
       speed,
       path,
-      this.bank,
+      bank: this.bank,
       targetPath,
-      height - FLOAT_HEIGHT,
-      this.power * availableThrust,
-    );
+      clearance: height - FLOAT_HEIGHT,
+      thrust: this.power * availableThrust,
+    });
 
     if (this.approach) {
       this.controls.drag += pressure * 0.21 * smoothstep(38, 49, speed);
@@ -329,13 +331,17 @@ export class Flight {
     this.integrate(dt, speed, path);
   }
 
+  /** The climb angle to fly for a stick position, in radians. `trim` is the lift that holds the
+   * present path. */
   private targetPath(
     pitch: number,
-    here: number,
-    speed: number,
-    path: number,
-    pressure: number,
-    trim: number,
+    {
+      ground: here,
+      speed,
+      path,
+      pressure,
+      trim,
+    }: Record<"ground" | "speed" | "path" | "pressure" | "trim", number>,
   ) {
     const type = this.type;
     const guidedPath = pitch * 0.32;
@@ -423,7 +429,7 @@ export class Flight {
     const turn = newTrack - this.heading;
     this.heading += response * Math.atan2(Math.sin(turn), Math.cos(turn));
     const newPath = Math.atan2(air.y, Math.hypot(air.x, air.z));
-    const rigging = GRAVITY / pressurePerMass(type, 1, 53);
+    const rigging = GRAVITY / pressurePerMass(type, 1, CRUISE_SPEED);
     const nose = (this.controls.lift - rigging) / type.liftSlope;
     const pitchOffset = nose * Math.cos(this.bank);
     this.pitch = MathUtils.lerp(this.pitch, newPath + pitchOffset, response);
@@ -570,6 +576,7 @@ export class Flight {
     this.euler.set(this.pitch, -this.heading, this.bank);
     this.quaternion.setFromEuler(this.euler);
   }
+  /** Cruising level over the head of the inlet, on autopilot. */
   reset() {
     this.inletStart = undefined;
     this.approach = false;
@@ -581,16 +588,13 @@ export class Flight {
     this.liftoffRemaining = 0;
     this.routeIndex = -1;
     this.position.set(-900, 1080, 3400);
-    this.velocity.set(0, 0, -53);
-    this.speed = this.airspeed = 53;
+    this.velocity.set(0, 0, -CRUISE_SPEED);
+    this.speed = this.airspeed = CRUISE_SPEED;
     this.controls.reset();
     this.trimLift();
-    this.power = 0.65;
+    this.power = this.throttle = CRUISE_POWER;
     this.quaternion.identity();
-    this.heading = 0;
-    this.bank = 0;
-    this.pitch = 0;
-    this.throttle = 0.65;
+    this.heading = this.bank = this.pitch = 0;
     this.assisted = true;
   }
 }

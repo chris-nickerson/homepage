@@ -1,5 +1,5 @@
 import * as T from "three";
-import { buoyancy } from "./float-contact";
+import { FLOAT_HEIGHT, buoyancy } from "./float-contact";
 import { clamp, smoothstep } from "../math";
 import type { Flight } from "./flight";
 import { places, type PlaceId } from "../inlet/places";
@@ -12,7 +12,8 @@ export class Arrival {
   elapsed = 0;
   constructor(id: PlaceId, flight: Flight) {
     this.place = id;
-    this.target = places[id].berth.clone();
+    const { x, z } = places[id].berth;
+    this.target = new T.Vector3(x, FLOAT_HEIGHT, z);
     flight.reset();
     flight.throttle = 0.35;
     flight.power = flight.throttle;

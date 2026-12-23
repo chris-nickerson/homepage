@@ -48,8 +48,6 @@ export class RainRun {
     for (let z = g.z; z < g.z + 900; z += 50)
       high = Math.max(high, terrainHeight(g.x, z));
     f.position.set(g.x, high + 125, g.z + 900);
-    f.velocity.set(0, 0, -53);
-    f.quaternion.identity();
   }
   deposit(x: number, z: number, amount: number) {
     if (!this.active) return;
