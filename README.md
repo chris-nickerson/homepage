@@ -55,7 +55,7 @@ In `src/simulation/`, each folder answers one question:
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `inlet/`    | The facts of the place: the height of the land, the wind, the light, the landmarks and the routes through it. Everything else is built on these. |
 | `flight/`   | How each aircraft flies, lands on the water and takes off again.                                                                                 |
-| `aircraft/` | How each aircraft looks, with its lights, vapor and spray.                                                                                       |
+| `aircraft/` | How each aircraft looks, with its lights, vapor and spray, and how it presses on the water.                                                      |
 | `release/`  | What an aircraft drops: water, flowers, and the runs that use them.                                                                              |
 | `land/`     | Rock, forest, streams, buildings and the soil that remembers being watered.                                                                      |
 | `water/`    | The surface of the inlet and the waves on it.                                                                                                    |

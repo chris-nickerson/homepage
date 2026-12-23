@@ -25,13 +25,13 @@ import { nearestPlace, places, type PlaceId } from "./inlet/places";
 import { RainRun, createGroves } from "./release/rain-run";
 import { SurfaceSpray } from "./aircraft/surface-spray";
 import { Release } from "./release/release";
+import { pressWake } from "./aircraft/wake";
 import { WingVapor } from "./aircraft/wing-vapor";
 import { Arrival } from "./flight/arrival";
 import { terrainHeight } from "./inlet/terrain";
 import { InletStorm } from "./sky/inlet-storm";
 import { MapOverlay } from "./view/map-overlay";
 import { stormUniforms } from "./glsl";
-import { FLOAT_HEIGHT } from "./flight/float-contact";
 
 export type Quality = "auto" | "high" | "low";
 
@@ -462,48 +462,12 @@ export class Simulation {
   }
   /** Everything that touches the inlet pushes on the same water. */
   private pressWater() {
-    const { flight } = this;
     const water = this.world.water.liveWater;
-    const { x, y, z } = flight.position;
-    const cos = Math.cos(flight.heading),
-      sin = Math.sin(flight.heading);
-    const press = (
-      right: number,
-      ahead: number,
-      radius: number,
-      push: number,
-      foam: number,
-    ) =>
-      water.press(
-        x + cos * right + sin * ahead,
-        z + sin * right - cos * ahead,
-        radius,
-        push,
-        foam,
-      );
-    if (flight.onWater) {
-      const { speed } = flight;
-      const landing =
-        flight.waterTime < 0.1 ? 12 + 9 * flight.touchdownSink : 0;
-      if (speed > 0.5 || landing)
-        for (const side of [-4.3, 4.3]) {
-          const plough = Math.min(1, (speed / 9) ** 2);
-          const push = -plough * 24 - landing;
-          press(side, 4, 2.2, push, plough * 0.7 + landing * 0.05);
-          press(side, -5, 1.9, plough * 14, plough * 2.6);
-        }
-    } else {
-      const height = y - FLOAT_HEIGHT;
-      if (height < 42 && terrainHeight(x, z) < 0) {
-        // The downwash that holds the aircraft up reaches the water when it flies low.
-        const wash = Math.exp(-height / 12);
-        for (const side of [-7, 7])
-          press(side, -4, 4.2, -17 * wash, 1.1 * wash * wash);
-      }
-    }
+    const { position } = this.flight;
+    pressWake(this.flight, water);
     // Its splash only shows inside the square of live water, which reaches 275 m from the aircraft.
     const whale = this.whale.root.position;
-    if (Math.hypot(whale.x - x, whale.z - z) < 320)
+    if (Math.hypot(whale.x - position.x, whale.z - position.z) < 320)
       this.whale.press(this.elapsed, water);
     water.tick();
   }
