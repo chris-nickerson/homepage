@@ -7,55 +7,60 @@ import { canopyFootprints, createCanopy, createNearCanopy } from "./canopy";
 import type { Watershed } from "./hydrology";
 import { canPlantTree } from "./landscape";
 
-/** Plants the forest, and saplings that come up wherever the soil has been watered. `time` is shared
- * with the ground, so the same gap in the clouds lights both. */
-export async function plantForest(
-  scene: T.Scene,
-  {
-    low,
-    hydrology,
-    landscape,
-    time,
-  }: {
-    low: boolean;
-    hydrology: Watershed;
-    landscape: T.Texture;
-    time: { value: number };
-  },
+/** How many trees a low-end device plants, and the most that any device draws in low power. */
+const LOW_POWER_TREES = 22000;
+
+type Tree = { x: number; y: number; z: number; h: number; r: number };
+type Shader = Parameters<T.Material["onBeforeCompile"]>[0];
+
+const landmarks = Object.values(places);
+/** Leaves room for the building at each landmark. */
+const besideLandmark = (x: number, z: number) =>
+  landmarks.some((p) => (x - p.x) ** 2 + (z - p.z) ** 2 < 9500);
+
+async function scatterTrees(
+  random: () => number,
+  count: number,
   pause: () => Promise<void>,
 ) {
-  const random = seededRandom(937);
-  const treeCount = low ? 22000 : 82000;
-  const landmarks = Object.values(places);
-  /** Leaves room for the building at each landmark. */
-  const besideLandmark = (x: number, z: number) =>
-    landmarks.some((p) => (x - p.x) ** 2 + (z - p.z) ** 2 < 9500);
-  const locations: { x: number; y: number; z: number; h: number; r: number }[] =
-    [];
-  for (let i = 0; i < treeCount * 10 && locations.length < treeCount; i++) {
+  const trees: Tree[] = [];
+  for (let i = 0; i < count * 10 && trees.length < count; i++) {
     const x = (random() - 0.5) * 11500,
       z = (random() - 0.5) * 12500,
       y = terrainHeight(x, z);
     if (y < 12 || y > 1050) continue;
     if (besideLandmark(x, z)) continue;
     if (!canPlantTree(x, z, y, random())) continue;
-    locations.push({ x, y, z, h: 18 + random() * 23, r: 5 + random() * 6.5 });
-    if (locations.length % 8192 === 0) await pause();
+    trees.push({ x, y, z, h: 18 + random() * 23, r: 5 + random() * 6.5 });
+    if (trees.length % 8192 === 0) await pause();
   }
-  await pause();
-  const shade = canopyFootprints(locations, inletSun);
-  await pause();
-  const { geometry: canopy, texture: treeTexture } = createCanopy();
-  await pause();
-  const treeMaterial = new T.MeshBasicMaterial({
+  return trees;
+}
+
+/** Gives each instance one of the three trees in the canopy's atlas. A tree's color and shadow
+ * materials must agree, or it would cast another's shadow. */
+function pickAtlasTree(shader: Shader) {
+  shader.vertexShader = shader.vertexShader.replace(
+    "#include <uv_vertex>",
+    "#include <uv_vertex>\n vMapUv.x=(vMapUv.x+mod(float(gl_InstanceID),3.))/3.;",
+  );
+}
+
+/** The light on a distant tree is painted here, from the same map and clouds as the ground's. */
+function distantMaterial(
+  map: T.Texture,
+  low: boolean,
+  landscape: T.Texture,
+  time: { value: number },
+) {
+  const material = new T.MeshBasicMaterial({
     color: 0xffffff,
-    map: treeTexture,
+    map,
     alphaTest: 0.36,
     alphaToCoverage: !low,
     side: T.DoubleSide,
   });
-
-  treeMaterial.onBeforeCompile = (shader) => {
+  material.onBeforeCompile = (shader) => {
     shader.uniforms.uLandscape = { value: landscape };
     shader.uniforms.uSun = { value: inletSun };
     shader.uniforms.uLandTime = time;
@@ -63,10 +68,7 @@ export async function plantForest(
       stormOpening +
       "\nuniform float uLandTime;uniform vec3 uSun;varying float vBranchLight, vClearing;varying vec3 vTreeWorld;\n" +
       shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <uv_vertex>",
-      "#include <uv_vertex>\n vMapUv.x=(vMapUv.x+mod(float(gl_InstanceID),3.))/3.;",
-    );
+    pickAtlasTree(shader);
     shader.vertexShader = shader.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
@@ -89,43 +91,46 @@ export async function plantForest(
       diffuseColor.rgb *= mix(vec3(.28,.44,.49),vec3(1.45,1.22,.77),lit)*(.49+.52*crown);`,
     );
   };
+  return material;
+}
 
-  const treeDepth = new T.MeshDepthMaterial({
-    map: treeTexture,
-    alphaTest: 0.36,
-    depthPacking: T.RGBADepthPacking,
-  });
-  treeDepth.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <uv_vertex>",
-      "#include <uv_vertex>\n vMapUv.x=(vMapUv.x+mod(float(gl_InstanceID),3.))/3.;",
-    );
-  };
-  const dummy = new T.Object3D(),
-    color = new T.Color();
-  // Spatial batches let every camera (including reflections and shadows) reject unseen forest.
-  const cells = new Map<string, typeof locations>();
-  for (const tree of locations) {
+/** Spatial batches let every camera (including reflections and shadows) reject unseen forest. */
+function batchTrees(trees: Tree[]) {
+  const cells = new Map<string, Tree[]>();
+  for (const tree of trees) {
     const key = `${Math.floor(tree.x / 600)},${Math.floor(tree.z / 600)}`;
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key)!.push(tree);
   }
-  const forest: T.InstancedMesh[] = [];
-  const forestLODs: T.LOD[] = [];
-  const { geometry: nearCanopy, texture: branchTexture } = createNearCanopy();
-  await pause();
-  const nearMaterial = new T.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 1,
-    map: branchTexture,
-    alphaTest: 0.22,
-    alphaToCoverage: !low,
-    side: T.DoubleSide,
-  });
-  for (const trees of cells.values()) {
-    const foliage = new T.InstancedMesh(canopy, treeMaterial, trees.length);
+  return [...cells.values()];
+}
+
+interface TreeModel {
+  geometry: T.BufferGeometry;
+  material: T.Material;
+}
+
+/** Turns and tints each tree, then draws every batch in one of two forms by its distance. */
+function plantBatches(
+  scene: T.Scene,
+  random: () => number,
+  batches: Tree[][],
+  distant: TreeModel & { depth: T.Material },
+  close: TreeModel,
+  farDistance: number,
+) {
+  const dummy = new T.Object3D(),
+    color = new T.Color();
+  const meshes: T.InstancedMesh[] = [];
+  const lods: T.LOD[] = [];
+  for (const trees of batches) {
+    const foliage = new T.InstancedMesh(
+      distant.geometry,
+      distant.material,
+      trees.length,
+    );
     foliage.castShadow = true;
-    foliage.customDepthMaterial = treeDepth;
+    foliage.customDepthMaterial = distant.depth;
     trees.forEach((t, i) => {
       dummy.position.set(t.x, t.y, t.z);
       dummy.scale.set(t.r, t.h, t.r);
@@ -144,7 +149,11 @@ export async function plantForest(
       foliage.setColorAt(i, color);
     });
     foliage.computeBoundingSphere();
-    const near = new T.InstancedMesh(nearCanopy, nearMaterial, trees.length);
+    const near = new T.InstancedMesh(
+      close.geometry,
+      close.material,
+      trees.length,
+    );
     near.instanceMatrix = foliage.instanceMatrix;
     near.instanceColor = foliage.instanceColor;
     near.castShadow = true;
@@ -158,20 +167,26 @@ export async function plantForest(
     near.updateMatrix();
     foliage.matrixAutoUpdate = near.matrixAutoUpdate = false;
     lod.addLevel(near, 0);
-    lod.addLevel(foliage, low ? 600 : 850, 0.12);
+    lod.addLevel(foliage, farDistance, 0.12);
     scene.add(lod);
-    forestLODs.push(lod);
-    forest.push(foliage, near);
+    lods.push(lod);
+    meshes.push(foliage, near);
   }
-  // Dormant saplings respond to the soil reservoir, including remembered moisture.
-  const sprouts: {
-    x: number;
-    y: number;
-    z: number;
-    h: number;
-    r: number;
-    cell: number;
-  }[] = [];
+  return { lods, meshes, lastYaw: dummy.rotation.y };
+}
+
+/** Dormant saplings respond to the soil reservoir, including remembered moisture. They all face
+ * `yaw`. Returns the function that grows them to match the soil. */
+async function plantSaplings(
+  scene: T.Scene,
+  random: () => number,
+  hydrology: Watershed,
+  geometry: T.BufferGeometry,
+  map: T.Texture,
+  yaw: number,
+  pause: () => Promise<void>,
+) {
+  const sprouts: (Tree & { cell: number })[] = [];
   for (let i = 0; i < 15000; i++) {
     const x = (random() - 0.5) * 11000,
       z = (random() - 0.5) * 11500,
@@ -186,29 +201,22 @@ export async function plantForest(
         cell: hydrology.index(x, z),
       });
   }
-  const youngForest = new T.InstancedMesh(
-    canopy,
-    new T.MeshBasicMaterial({
-      color: 0xadc88a,
-      map: treeTexture,
-      alphaTest: 0.42,
-      side: T.DoubleSide,
-    }),
-    sprouts.length,
-  );
-  (youngForest.material as T.MeshBasicMaterial).onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <uv_vertex>",
-      "#include <uv_vertex>\n vMapUv.x=(vMapUv.x+mod(float(gl_InstanceID),3.))/3.;",
-    );
-  };
-  youngForest.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  youngForest.frustumCulled = false;
-  scene.add(youngForest);
+  const material = new T.MeshBasicMaterial({
+    color: 0xadc88a,
+    map,
+    alphaTest: 0.42,
+    side: T.DoubleSide,
+  });
+  material.onBeforeCompile = pickAtlasTree;
+  const saplings = new T.InstancedMesh(geometry, material, sprouts.length);
+  saplings.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  saplings.frustumCulled = false;
+  scene.add(saplings);
   await pause();
-  youngForest.count = 0;
-  /** Grows the saplings to match the soil. */
-  function grow() {
+  saplings.count = 0;
+  const dummy = new T.Object3D();
+  dummy.rotation.y = yaw;
+  return function grow() {
     let active = 0;
     sprouts.forEach((s) => {
       const growth = hydrology.vegetation[s.cell];
@@ -216,27 +224,93 @@ export async function plantForest(
       dummy.position.set(s.x, s.y, s.z);
       dummy.scale.set(s.r * growth, s.h * growth, s.r * growth);
       dummy.updateMatrix();
-      youngForest.setMatrixAt(active++, dummy.matrix);
+      saplings.setMatrixAt(active++, dummy.matrix);
     });
-    youngForest.count = active;
-    youngForest.instanceMatrix.needsUpdate = true;
-  }
+    saplings.count = active;
+    saplings.instanceMatrix.needsUpdate = true;
+  };
+}
+
+/** Plants the forest, and saplings that come up wherever the soil has been watered. `time` is shared
+ * with the ground, so the same gap in the clouds lights both. */
+export async function plantForest(
+  scene: T.Scene,
+  {
+    low,
+    hydrology,
+    landscape,
+    time,
+  }: {
+    low: boolean;
+    hydrology: Watershed;
+    landscape: T.Texture;
+    time: { value: number };
+  },
+  pause: () => Promise<void>,
+) {
+  const random = seededRandom(937);
+  const trees = await scatterTrees(
+    random,
+    low ? LOW_POWER_TREES : 82000,
+    pause,
+  );
+  await pause();
+  const shade = canopyFootprints(trees, inletSun);
+  await pause();
+  const { geometry: canopy, texture: treeTexture } = createCanopy();
+  await pause();
+  const treeMaterial = distantMaterial(treeTexture, low, landscape, time);
+  const treeDepth = new T.MeshDepthMaterial({
+    map: treeTexture,
+    alphaTest: 0.36,
+    depthPacking: T.RGBADepthPacking,
+  });
+  treeDepth.onBeforeCompile = pickAtlasTree;
+  const batches = batchTrees(trees);
+  const { geometry: nearCanopy, texture: branchTexture } = createNearCanopy();
+  await pause();
+  const nearMaterial = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 1,
+    map: branchTexture,
+    alphaTest: 0.22,
+    alphaToCoverage: !low,
+    side: T.DoubleSide,
+  });
+  const farDistance = low ? 600 : 850;
+  const { lods, meshes, lastYaw } = plantBatches(
+    scene,
+    random,
+    batches,
+    { geometry: canopy, material: treeMaterial, depth: treeDepth },
+    { geometry: nearCanopy, material: nearMaterial },
+    farDistance,
+  );
+  const grow = await plantSaplings(
+    scene,
+    random,
+    hydrology,
+    canopy,
+    treeTexture,
+    lastYaw,
+    pause,
+  );
   /** Draws fewer trees, all of them in their simpler form. */
   function setLowPower(value: boolean) {
-    for (const lod of forestLODs)
-      lod.levels[1].distance = value ? 0 : low ? 600 : 850;
-    for (const foliage of forest)
+    for (const lod of lods) lod.levels[1].distance = value ? 0 : farDistance;
+    for (const foliage of meshes)
       foliage.count = value
         ? Math.ceil(
             foliage.instanceMatrix.count *
-              Math.min(1, 22000 / locations.length),
+              Math.min(1, LOW_POWER_TREES / trees.length),
           )
         : foliage.instanceMatrix.count;
   }
   return {
-    treeCount: locations.length,
+    treeCount: trees.length,
     /** Where the trees shade the ground. */
     shade,
+    /** Grows the saplings to match the soil. */
     grow,
     setLowPower,
   };
