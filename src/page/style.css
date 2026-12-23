@@ -1620,6 +1620,11 @@ html:not(.profile-ready) .introduction {
 #scene:focus-visible {
   outline: none;
 }
+/* The scrim lies over the view, and would darken a ring drawn on the scene. */
+#scene.reached-by-key ~ .scrim {
+  outline: 2px solid var(--flight-accent);
+  outline-offset: -4px;
+}
 #experience:fullscreen {
   height: 100vh;
   background: #25484a;

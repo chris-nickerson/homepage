@@ -53,3 +53,27 @@ test("the map's growth button offers only what a click will do", async ({
   await expect(grow).toHaveClass(/\bon\b/);
   await expect(grow).not.toHaveAttribute("aria-pressed");
 });
+
+test("the flight view shows a focus ring only when a key brought focus there", async ({
+  page,
+}) => {
+  await page.goto("./?seed=42");
+  await ready(page);
+  const scene = page.locator("#scene");
+  const ring = page.locator(".scrim");
+  await page.locator("#fly").click();
+  await expect(scene).toBeFocused();
+  await page.keyboard.press("w");
+  await expect(ring, "steering after a click").toHaveCSS(
+    "outline-style",
+    "none",
+  );
+  await page.locator("#autopilot").click();
+  await page.locator("#fly").focus();
+  await page.keyboard.press("Enter");
+  await expect(scene).toBeFocused();
+  await expect(ring).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Tab");
+  await expect(scene).not.toBeFocused();
+  await expect(ring).toHaveCSS("outline-style", "none");
+});

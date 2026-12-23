@@ -329,6 +329,15 @@ document
   .forEach((b) =>
     b.addEventListener("click", () => readStory(b.dataset.story as PlaceId)),
   );
+// Steering after a mouse click also turns :focus-visible on, and would frame the whole flight. The ring
+// is for a visitor who reached the scene from the keyboard, so it is decided once, as focus arrives.
+$("scene").addEventListener("focus", ({ currentTarget }) => {
+  const scene = currentTarget as HTMLElement;
+  scene.classList.toggle("reached-by-key", scene.matches(":focus-visible"));
+});
+$("scene").addEventListener("blur", () =>
+  $("scene").classList.remove("reached-by-key"),
+);
 // The flight keys need the scene focused, so a click or tap on a control hands focus back. Doing it
 // before the control acts means a sheet it opens returns focus to the scene too. A key press has no
 // `detail`, and keeps its place among the controls.
