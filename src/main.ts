@@ -11,7 +11,7 @@ import { createHangar, showAircraft } from "./page/hangar";
 import { createAnnouncements } from "./page/announcements";
 import { Soundscape } from "./page/sound/soundscape";
 import { createPostcard } from "./page/postcard";
-import { $ } from "./page/dom";
+import { $, steersByTouch } from "./page/dom";
 import {
   showControls,
   showInstruments,
@@ -60,7 +60,7 @@ const hangar = createHangar((id) => {
     $("scene").focus({ preventScroll: true });
   toast(
     sim.flight.jet && canDrop && !sim.paused
-      ? matchMedia("(pointer: coarse)").matches
+      ? steersByTouch()
         ? "Kestrel Bloom · Tap the flower to start planting."
         : "Kestrel Bloom · Hold Space to drop flowers."
       : fleet[id].name,
@@ -163,7 +163,7 @@ function setPilot(pilot: boolean) {
     if (sim.map) sim.setMap(false);
     $("scene").focus({ preventScroll: true });
     toast(
-      matchMedia("(pointer:coarse)").matches
+      steersByTouch()
         ? "Push the stick up to lower the nose. Pull down to raise it."
         : "W or ↑ lowers the nose. S or ↓ raises it. A / D to bank.",
     );

@@ -7,6 +7,9 @@ export function setText(el: Element, value: string) {
   if (el.textContent !== value) el.textContent = value;
 }
 
+/** Whether the visitor steers with a finger, so advice names the stick and not the keys. */
+export const steersByTouch = () => matchMedia("(pointer: coarse)").matches;
+
 /** Calls `dismiss` when a dialog's backdrop is pressed. The press must begin there too: selecting text
  * can end past the dialog's edge. */
 export function onBackdropPress(

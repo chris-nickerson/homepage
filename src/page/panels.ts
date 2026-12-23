@@ -1,5 +1,5 @@
 import type { Simulation } from "../simulation/simulation";
-import { $, setText } from "./dom";
+import { $, setText, steersByTouch } from "./dom";
 import { placeContent } from "./profile-view";
 
 /** Shows the controls and panels that fit what the flight is doing, or that there is none. A button whose
@@ -16,26 +16,20 @@ export function showControls(sim?: Simulation) {
   experience.classList.toggle("map-view", map);
   experience.classList.toggle("planting", !!sim?.view.trackingFlowers);
   document.querySelector(".introduction")!.toggleAttribute("inert", pilot);
-  $("pilot-help").toggleAttribute("hidden", !pilot);
-  $("touch-controls").toggleAttribute("hidden", !pilot || map);
+  $("pilot-help").hidden = !pilot;
+  $("touch-controls").hidden = !pilot || map;
   setText(
     $("fly").querySelector("span")!,
     pilot ? "You’re flying" : "Go flying",
   );
-  $("watershed-panel").toggleAttribute("hidden", !map);
+  $("watershed-panel").hidden = !map;
   $("view").classList.toggle("on", map);
   setText(
     $("view").querySelector("span")!,
     map ? "Back to flight" : "Watershed",
   );
-  $("place-panel").toggleAttribute(
-    "hidden",
-    !arrival || arrival.stage === "approach",
-  );
-  $("autopilot").toggleAttribute(
-    "hidden",
-    arrival ? arrival.stage !== "approach" : !pilot,
-  );
+  $("place-panel").hidden = !arrival || arrival.stage === "approach";
+  $("autopilot").hidden = arrival ? arrival.stage !== "approach" : !pilot;
   setText($("autopilot"), arrival ? "Back to the sky" : "Let it fly");
   experience.classList.toggle("on-water", landed);
   experience.classList.toggle(
@@ -50,20 +44,15 @@ export function showControls(sim?: Simulation) {
     "landing-approach",
     !!sim?.manualApproach && !landed,
   );
-  $("reset-view").toggleAttribute("hidden", !sim?.view.look.turned);
-  $("flyby").toggleAttribute(
-    "hidden",
-    !sim?.canFlyby || sim.view.look.turned || sim.paused,
-  );
+  $("reset-view").hidden = !sim?.view.look.turned;
+  $("flyby").hidden = !sim?.canFlyby || sim.view.look.turned || sim.paused;
   const camera = sim?.flyby ? "Chase" : "Flyby";
   $("flyby").classList.toggle("on", !!sim?.flyby);
   $("flyby").setAttribute("aria-label", `${camera} camera`);
   setText($("flyby").querySelector("b")!, camera);
-  $("pilot-power").toggleAttribute("hidden", !!arrival || map || !pilot);
-  $("landing-panel").toggleAttribute(
-    "hidden",
-    !!arrival || map || (!landed && !sim?.manualApproach),
-  );
+  $("pilot-power").hidden = !!arrival || map || !pilot;
+  $("landing-panel").hidden =
+    !!arrival || map || (!landed && !sim?.manualApproach);
   showRainRun(sim);
   const paused = !!sim?.paused,
     releasing = !!sim?.release.requested;
@@ -95,19 +84,15 @@ export function showControls(sim?: Simulation) {
 /** Shows the throttle and how a landing on the water is going. */
 export function showPilot(sim: Simulation) {
   const { flight, landed } = sim;
-  if (document.activeElement !== $("throttle"))
-    $<HTMLInputElement>("throttle").value = String(
-      Math.round(flight.throttle * 100),
-    );
+  $<HTMLInputElement>("throttle").value = String(
+    Math.round(flight.throttle * 100),
+  );
   setText($("power-value"), `${Math.round(flight.throttle * 100)}%`);
-  $("takeoff").toggleAttribute("hidden", !landed);
+  $("takeoff").hidden = !landed;
   $<HTMLButtonElement>("takeoff").disabled = flight.takingOff;
   setText($("takeoff"), flight.takingOff ? "Gathering speed…" : "Take off");
   const nearby = sim.nearestLandingPlace();
-  $("landing-story").toggleAttribute(
-    "hidden",
-    !landed || !nearby || flight.speed > 12,
-  );
+  $("landing-story").hidden = !landed || !nearby || flight.speed > 12;
   setText(
     $("landing-story"),
     nearby ? placeContent[nearby].action : "Read the story",
@@ -135,7 +120,7 @@ export function showPilot(sim: Simulation) {
         ? "Shallow water ahead. Steer back toward the inlet."
         : flight.takingOff
           ? "Full power. Let the floats run, then lift away."
-          : matchMedia("(pointer: coarse)").matches
+          : steersByTouch()
             ? "Power idled. Use the stick to steer."
             : "Use A / D to steer. Add power to taxi."
       : flight.position.y < 26
@@ -145,7 +130,7 @@ export function showPilot(sim: Simulation) {
   setText($("speed-label"), flight.onWater ? "Water speed" : "Airspeed");
 }
 
-/** Shows the readings that change with every frame. */
+/** Shows the readings that follow the aircraft. */
 export function showInstruments(simulation: Simulation) {
   const { flight, presentation } = simulation;
   if (simulation.map || simulation.arrival) return;
@@ -186,10 +171,7 @@ export function showStatus(sim: Simulation) {
   );
   if (map) {
     setText($("watered"), sim.watershed.wateredCells.toString());
-    $("flower-metric").toggleAttribute(
-      "hidden",
-      !flight.jet && !sim.release.bloomCount,
-    );
+    $("flower-metric").hidden = !flight.jet && !sim.release.bloomCount;
     setText($("flowers"), sim.release.bloomCount.toLocaleString());
     setText(
       $("released"),
@@ -209,13 +191,14 @@ export function showStatus(sim: Simulation) {
 }
 
 function showRainRun(sim?: Simulation) {
-  const active = !!sim?.rainRun.active,
-    hidden = !active || !!sim?.map;
-  $("rain-panel").hidden = hidden;
+  const active = !!sim?.rainRun.active;
   $("experience").classList.toggle("rain-running", active);
-  $("water-aim").hidden = hidden;
-  $("grove-label").hidden = hidden;
-  if (!sim || !active) return;
+  if (!sim || !active || sim.map) {
+    for (const id of ["rain-panel", "water-aim", "grove-label"])
+      $(id).hidden = true;
+    return;
+  }
+  $("rain-panel").hidden = false;
   const run = sim.rainRun,
     jet = sim.flight.jet;
   setText($("rain-count"), `Grove ${run.index + 1} of 3`);
@@ -261,7 +244,7 @@ function showRainRun(sim?: Simulation) {
     { visible, x, y }: typeof guide.aim,
     wanted: boolean,
   ) => {
-    $(id).hidden = !wanted || !visible || !!sim.map;
+    $(id).hidden = !wanted || !visible;
     $(id).style.left = `${x}px`;
     $(id).style.top = `${y}px`;
   };
