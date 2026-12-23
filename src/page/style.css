@@ -1030,10 +1030,12 @@ kbd {
       0 0 12px #031e22;
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1030px) {
   .quiet-controls button span {
     display: none;
   }
+}
+@media (max-width: 960px) {
   .bottom-bar button {
     font-size: 12px;
   }
@@ -1058,6 +1060,21 @@ kbd {
   }
   #experience:not(.piloting) .compass {
     display: none;
+  }
+}
+@media (max-width: 880px) {
+  .world-tools button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .world-tools .divider {
+    display: none;
+  }
+  .world-tools button {
+    min-width: 36px;
   }
 }
 @media (max-width: 800px) {
@@ -1131,21 +1148,6 @@ kbd {
 @media (max-width: 680px) {
   .source-link {
     display: none;
-  }
-}
-@media (max-width: 760px) {
-  .world-tools button span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .world-tools .divider {
-    display: none;
-  }
-  .world-tools button {
-    min-width: 36px;
   }
 }
 @media (max-width: 560px) {
