@@ -82,7 +82,7 @@ test("an arrow key leaves an open map and the automatic flight alone", async ({
   const view = page.locator("#view");
   await view.click();
   await page.keyboard.press("ArrowUp");
-  await expect(view).toHaveAttribute("aria-pressed", "true");
+  await expect(view).toHaveAccessibleName("Back to flight");
   expect((await stats(page)).assisted).toBe(true);
   await view.click();
   await page.keyboard.press("ArrowUp");

@@ -84,7 +84,11 @@
       </div>
       <div class="scrim" aria-hidden="true"></div>
       <header class="site-header">
-        <button class="identity" data-open="about" aria-label="About Chris">
+        <button
+          class="identity"
+          data-open="about"
+          aria-label="About Chris Nickerson, Staff engineer at Writer"
+        >
           <svg class="mark" viewBox="0 0 64 50" aria-hidden="true">
             <use href="./icons.svg#biplane"></use>
           </svg>
@@ -194,7 +198,7 @@
             <strong id="flowers">0</strong><span>flowers planted</span>
           </div>
         </div>
-        <button id="grow" class="growth-button" aria-pressed="false">
+        <button id="grow" class="growth-button">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <use href="./icons.svg#growth"></use></svg
           ><span id="growth-label">Watch it grow</span><small>12× time</small>
@@ -272,26 +276,20 @@
           aria-label="Engine power"
         />
       </div>
-      <button
-        id="reset-view"
-        class="reset-view"
-        hidden
-        aria-label="Reset camera view"
-      >
-        Reset view <span>R</span>
+      <button id="reset-view" class="reset-view" hidden aria-keyshortcuts="R">
+        Reset view <span aria-hidden="true">R</span>
       </button>
       <button
         id="flyby"
         class="reset-view"
         aria-keyshortcuts="V"
         aria-label="Flyby camera"
-        aria-pressed="false"
         hidden
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="./icons.svg#flight"></use>
         </svg>
-        <b>Flyby</b> <span>V</span>
+        <b>Flyby</b> <span aria-hidden="true">V</span>
       </button>
       <aside class="instruments" aria-label="Flight instruments">
         <div class="flight-dynamics">
@@ -389,7 +387,7 @@
         <div id="joystick" role="group" aria-label="Touch flight stick">
           <span></span><i></i>
         </div>
-        <button id="touch-water" aria-label="Hold to release water">
+        <button id="touch-water" aria-label="Spray, hold to release water">
           Spray
         </button>
       </div>
@@ -410,7 +408,7 @@
             <span>Take a postcard</span>
           </button>
           <span class="divider"></span>
-          <button id="view" data-flight-control disabled aria-pressed="false">
+          <button id="view" data-flight-control disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <use href="./icons.svg#map"></use></svg
             ><span>Watershed</span></button
@@ -424,7 +422,6 @@
             id="storm"
             data-flight-control
             disabled
-            aria-pressed="false"
             aria-keyshortcuts="T"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -451,7 +448,7 @@
             data-flight-control
             disabled
             aria-pressed="false"
-            aria-label="Enable sound"
+            aria-label="Sound off"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <use href="./icons.svg#speaker"></use>
@@ -462,7 +459,6 @@
             id="pause"
             data-flight-control
             disabled
-            aria-pressed="false"
             aria-label="Pause simulation"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -472,7 +468,7 @@
           ><button
             id="fullscreen"
             aria-pressed="false"
-            aria-label="Enter full screen"
+            aria-label="Full screen"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <use class="icon-off" href="./icons.svg#expand"></use>
@@ -864,7 +860,7 @@
         <section>
           <h3>Presentation generation</h3>
           <p>
-            Effective powerpoint presentation generation is one of the most
+            Effective PowerPoint presentation generation is one of the most
             in-demand and widely used features among enterprise AI users.
             Generating presentations at the quality our users demand, with or
             without a supplied template or “theme,” while being efficient with
@@ -883,7 +879,7 @@
         <section>
           <h3>Alibi Shift</h3>
           <p>
-            Alibi Shift is a (for-fun) deduction game I built for ios. Players
+            Alibi Shift is a (for-fun) deduction game I built for iOS. Players
             get 3 snapshots of the evening, 10 minutes apart, and are told which
             room the theft happened in. They use sightings and clues about who
             moved between rooms to figure out who was there.
@@ -892,7 +888,7 @@
         <section>
           <h3>Anchors</h3>
           <p>
-            Anchors is an ios app I built for saving places. When a friend
+            Anchors is an iOS app I built for saving places. When a friend
             recommends somewhere, I usually want to save what they said about it
             too. If you save a spot from a friend’s list, their advice comes
             with it. You can add your own private note and have it come up when
@@ -944,7 +940,7 @@
           <p>
             It could display buttons in the chat dynamically. If you asked where
             the business was located, it could show a directions button under
-            the address. You could also book a table via opentable right in the
+            the address. You could also book a table via OpenTable right in the
             chat by entering the date, time, and number of people in your party.
           </p>
           <figure>

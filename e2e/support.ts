@@ -114,3 +114,27 @@ export async function startProbe(page: Page, seed = 42) {
     return sim;
   }, module.url());
 }
+
+/** Buttons on screen whose accessible name leaves out words they show, which voice control needs. */
+export const misnamed = (page: Page) =>
+  page.evaluate(() => {
+    const words = (text: string) =>
+      text
+        .toLowerCase()
+        .match(/[\p{L}\p{N}]+/gu)
+        ?.join(" ") ?? "";
+    return Array.from(
+      document.querySelectorAll<HTMLElement>("button[aria-label]"),
+    )
+      .filter((button) => button.checkVisibility())
+      .map((button) => {
+        const seen = Array.from(button.querySelectorAll<HTMLElement>("*"))
+          .concat(button)
+          .filter((el) => !el.closest("[aria-hidden]") && el.checkVisibility())
+          .flatMap((el) => Array.from(el.childNodes))
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .map((node) => words(node.textContent!));
+        return { name: button.ariaLabel!, seen: seen.filter(Boolean) };
+      })
+      .filter(({ name, seen }) => !seen.every((t) => words(name).includes(t)));
+  });

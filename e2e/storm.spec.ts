@@ -85,7 +85,6 @@ test("rain gathers when it is called and clears when it is dismissed", async ({
     .toBe("afterglow");
   const calm = await sceneSamples(page);
   await storm.click();
-  await expect(storm).toHaveAttribute("aria-pressed", "true");
   await expect(storm).toHaveAccessibleName("Clear the sky");
   await expect
     .poll(async () => (await stats(page)).storm.rain, { timeout: 60_000 })
@@ -94,7 +93,7 @@ test("rain gathers when it is called and clears when it is dismissed", async ({
   // Letter shortcuts work only while the flight has focus.
   await page.locator("#scene").focus();
   await page.keyboard.press("t");
-  await expect(storm).toHaveAttribute("aria-pressed", "false");
+  await expect(storm).toHaveAccessibleName("Call the rain");
   await expect
     .poll(async () => (await stats(page)).storm.phase, { timeout: 60_000 })
     .toBe("afterglow");

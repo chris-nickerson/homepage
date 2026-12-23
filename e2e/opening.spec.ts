@@ -177,9 +177,7 @@ test.describe("while the renderer downloads", () => {
         expect(bounds.x + bounds.width).toBeGreaterThanOrEqual(width - 1);
         await expect(chart.locator(".chart-aircraft")).toBeInViewport();
       }
-      await page
-        .getByRole("button", { name: "About Chris", exact: true })
-        .click();
+      await page.getByRole("button", { name: "About Chris" }).click();
       await expect(page.locator("#about")).toBeVisible();
     } finally {
       await route.continue();

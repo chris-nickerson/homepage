@@ -24,9 +24,7 @@ test.describe("desktop", () => {
     await ready(page);
     await expect(page.locator(".loading-screen")).toBeHidden();
 
-    await page
-      .getByRole("button", { name: "About Chris", exact: true })
-      .click();
+    await page.getByRole("button", { name: "About Chris" }).click();
     await expect(
       page.getByRole("heading", { name: "Hi, I’m Chris." }),
     ).toBeVisible();
@@ -149,15 +147,11 @@ test.describe("desktop", () => {
     await page.getByLabel("Rendering", { exact: true }).selectOption("low");
     expect((await stats(page)).pixelRatio).toBe(0.8);
     await page.keyboard.press("Escape");
-    await page
-      .getByRole("button", { name: "Enable sound", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Sound off", exact: true }).click();
     await expect(
-      page.getByRole("button", { name: "Disable sound", exact: true }),
+      page.getByRole("button", { name: "Sound on", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
-    await page
-      .getByRole("button", { name: "Disable sound", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Sound on", exact: true }).click();
 
     expect(errors).toEqual([]);
     const origin = new URL(baseURL!).origin;

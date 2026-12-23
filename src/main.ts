@@ -237,20 +237,12 @@ $("fullscreen").addEventListener("click", async () => {
 document.addEventListener("fullscreenchange", () => {
   const active = Boolean(document.fullscreenElement);
   $("fullscreen").setAttribute("aria-pressed", String(active));
-  $("fullscreen").setAttribute(
-    "aria-label",
-    active ? "Exit full screen" : "Enter full screen",
-  );
 });
 function showSound(enabled: boolean) {
   $("sound").setAttribute("aria-pressed", String(enabled));
-  $("sound").setAttribute(
-    "aria-label",
-    enabled ? "Disable sound" : "Enable sound",
-  );
-  $("sound").querySelector("span")!.textContent = enabled
-    ? "Sound on"
-    : "Sound off";
+  const label = enabled ? "Sound on" : "Sound off";
+  $("sound").setAttribute("aria-label", label);
+  $("sound").querySelector("span")!.textContent = label;
 }
 $("sound").addEventListener("click", async () => {
   try {
@@ -267,7 +259,7 @@ $("quality").addEventListener("change", (e) => {
 $("grow").addEventListener("click", () => {
   if (!sim) return;
   sim.growing = !sim.growing;
-  $("grow").setAttribute("aria-pressed", String(sim.growing));
+  $("grow").classList.toggle("on", sim.growing);
   $("growth-label").textContent = sim.growing
     ? "Normal speed"
     : "Watch it grow";
@@ -337,6 +329,15 @@ document
   .forEach((b) =>
     b.addEventListener("click", () => readStory(b.dataset.story as PlaceId)),
   );
+// Steering after a mouse click also turns :focus-visible on, and would frame the whole flight. The ring
+// is for a visitor who reached the scene from the keyboard, so it is decided once, as focus arrives.
+$("scene").addEventListener("focus", ({ currentTarget }) => {
+  const scene = currentTarget as HTMLElement;
+  scene.classList.toggle("reached-by-key", scene.matches(":focus-visible"));
+});
+$("scene").addEventListener("blur", () =>
+  $("scene").classList.remove("reached-by-key"),
+);
 // The flight keys need the scene focused, so a click or tap on a control hands focus back. Doing it
 // before the control acts means a sheet it opens returns focus to the scene too. A key press has no
 // `detail`, and keeps its place among the controls.

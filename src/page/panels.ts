@@ -2,7 +2,8 @@ import type { Simulation } from "../simulation";
 import { $, setText } from "./dom";
 import { placeContent } from "./profile-view";
 
-/** Shows the controls and panels that fit what the flight is doing, or that there is none. */
+/** Shows the controls and panels that fit what the flight is doing, or that there is none. A button whose
+ * words change to its next action is marked `on`, since "Resume, pressed" would say the opposite. */
 export function showControls(sim?: Simulation) {
   const experience = $("experience");
   const flight = sim?.flight,
@@ -22,7 +23,7 @@ export function showControls(sim?: Simulation) {
     pilot ? "You’re flying" : "Go flying",
   );
   $("watershed-panel").toggleAttribute("hidden", !map);
-  $("view").setAttribute("aria-pressed", String(map));
+  $("view").classList.toggle("on", map);
   setText(
     $("view").querySelector("span")!,
     map ? "Back to flight" : "Watershed",
@@ -54,8 +55,10 @@ export function showControls(sim?: Simulation) {
     "hidden",
     !sim?.canFlyby || sim.view.look.turned || sim.paused,
   );
-  $("flyby").setAttribute("aria-pressed", String(!!sim?.flyby));
-  setText($("flyby").querySelector("b")!, sim?.flyby ? "Chase" : "Flyby");
+  const camera = sim?.flyby ? "Chase" : "Flyby";
+  $("flyby").classList.toggle("on", !!sim?.flyby);
+  $("flyby").setAttribute("aria-label", `${camera} camera`);
+  setText($("flyby").querySelector("b")!, camera);
   $("pilot-power").toggleAttribute("hidden", !!arrival || map || !pilot);
   $("landing-panel").toggleAttribute(
     "hidden",
@@ -65,12 +68,12 @@ export function showControls(sim?: Simulation) {
   const paused = !!sim?.paused,
     releasing = !!sim?.release.requested;
   $("night-flight").setAttribute("aria-pressed", String(!!sim?.night));
-  $("storm").setAttribute("aria-pressed", String(!!sim?.storm.cycle.active));
+  $("storm").classList.toggle("on", !!sim?.storm.cycle.active);
   setText(
     $("storm").querySelector("span")!,
     sim?.storm.cycle.active ? "Clear the sky" : "Call the rain",
   );
-  $("pause").setAttribute("aria-pressed", String(paused));
+  $("pause").classList.toggle("on", paused);
   $("pause").setAttribute(
     "aria-label",
     paused ? "Resume simulation" : "Pause simulation",
