@@ -40,7 +40,6 @@ test("resizing while a bolt shows keeps the scene on screen", async ({
     undefined,
     { polling: "raf", timeout: 30_000 },
   );
-  const before = await sceneSamples(page);
   // The bolt shows from about a third of a second after the discharge until two seconds after it.
   const { width, height } = page.viewportSize()!;
   for (let i = 1; i <= 6; i++) {
@@ -48,8 +47,12 @@ test("resizing while a bolt shows keeps the scene on screen", async ({
     await page.waitForTimeout(150);
   }
   expect(broken).toEqual([]);
-  // A lost target draws black, far from the lit clouds that were there.
-  expect(rgbDifference(before, await sceneSamples(page))).toBeLessThan(40);
+  // A scene that is no longer drawn is black. Flashes come and go between two frames, so a comparison
+  // with an earlier one would measure the lightning.
+  const scene = await sceneSamples(page);
+  const brightness =
+    scene.reduce((sum, value) => sum + value, 0) / scene.length;
+  expect(brightness).toBeGreaterThan(40);
 });
 
 test("opening the map over a paused storm leaves the storm as it was", async ({
