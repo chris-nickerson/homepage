@@ -1168,7 +1168,7 @@ kbd {
 }
 .performance {
   font-size: 12px;
-  color: #6b7c6d;
+  color: var(--field-muted);
   margin-top: 20px;
 }
 .awaiting-flight .no-script,
