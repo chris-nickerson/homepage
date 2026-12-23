@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { Arrival } from "../src/simulation/flight/arrival";
 import { Flight } from "../src/simulation/flight/flight";
 
-test("guided arrivals reach water safely and settle onto their float displacement", async () => {
-  const { Arrival } = await import("../src/simulation/flight/arrival");
+test("guided arrivals reach water safely and settle onto their float displacement", () => {
   for (const id of ["memory", "workshop", "dock"] as const) {
     const f = new Flight(),
       a = new Arrival(id, f);

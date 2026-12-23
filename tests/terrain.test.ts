@@ -1,19 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { terrainHeight } from "../src/simulation/inlet/terrain";
+import {
+  DoubleSide,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  Raycaster,
+  Vector3,
+} from "three";
+import {
+  terrainHeight,
+  terrainMeshHeight,
+  WORLD_SIZE,
+} from "../src/simulation/inlet/terrain";
 
-test("detail boundaries interpolate the actual terrain mesh orientation and triangle diagonal", async () => {
-  const {
-    PlaneGeometry,
-    Raycaster,
-    Vector3,
-    Mesh,
-    MeshBasicMaterial,
-    DoubleSide,
-  } = await import("three");
-  const { terrainMeshHeight, WORLD_SIZE } = await import(
-    "../src/simulation/inlet/terrain"
-  );
+test("detail boundaries interpolate the actual terrain mesh orientation and triangle diagonal", () => {
   const n = 16,
     g = new PlaneGeometry(WORLD_SIZE, WORLD_SIZE, n, n);
   g.rotateX(-Math.PI / 2);

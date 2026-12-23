@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { Raycaster, Scene, Vector3 } from "three";
+import { places, type PlaceId } from "../src/simulation/inlet/places";
 import { terrainHeight } from "../src/simulation/inlet/terrain";
+import { createBuildings } from "../src/simulation/land/buildings";
 
-test("the guided landing lanes clear the terrain and pier, and park beside a boarding deck", async () => {
-  const { Scene, Raycaster, Vector3 } = await import("three");
-  const { createBuildings } = await import("../src/simulation/land/buildings");
-  const { places } = await import("../src/simulation/inlet/places");
+test("the guided landing lanes clear the terrain and pier, and park beside a boarding deck", () => {
   const scene = new Scene();
   const { roots } = createBuildings(scene);
   scene.updateMatrixWorld(true);
@@ -16,7 +16,7 @@ test("the guided landing lanes clear the terrain and pier, and park beside a boa
     const shore = Math.sign(place.x - x);
     function dockTop(dx: number, dz: number) {
       ray.ray.origin.set(x + dx, 100, z + dz);
-      return ray.intersectObject(roots[id])[0]?.point.y ?? -Infinity;
+      return ray.intersectObject(roots[id as PlaceId])[0]?.point.y ?? -Infinity;
     }
     // The scaled biplane has a 44 m wingspan and a 10.9 m outer float width.
     for (let dz = -14; dz <= 204; dz += 3) {
