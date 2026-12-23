@@ -4,7 +4,7 @@ import { KESTREL_VENT as VENT } from "../aircraft/kestrel";
 import { bloom, fallingPetals, pollen } from "./flower-shapes";
 import { flowerMaterials, RIPPLE_DURATION } from "./flower-materials";
 import { terrainHeight } from "../inlet/terrain";
-import { seededRandom } from "../math";
+import { seededRandom, TICK } from "../math";
 
 /** Flower drops per second. Each impact plants a pair of blossoms. */
 export const FLOWERS_PER_SECOND = 26;
@@ -38,8 +38,8 @@ export function predictFlowerImpact(
   p.y += VENT.y;
   p.z += VENT.z;
   const v = launch(velocity);
-  for (let i = 0; i < MAX_FALL * 60; i++) {
-    fall(p, v, wind, 1 / 60);
+  for (let i = 0; i < MAX_FALL / TICK; i++) {
+    fall(p, v, wind, TICK);
     const y = Math.max(0, terrainHeight(p.x, p.z));
     if (p.y <= y) {
       p.y = y + 2;
@@ -227,7 +227,8 @@ export class FlowerRelease {
     mesh.visible = true;
     mesh.geometry.instanceCount = Math.max(mesh.geometry.instanceCount, i + 1);
     patch.rings.geometry.instanceCount = mesh.geometry.instanceCount;
-    if (this.root.y === this.waterLevel) patch.lastLily = birth;
+    if (this.root.y === this.waterLevel)
+      patch.lastLily = Math.max(patch.lastLily, birth);
     bounds.expandByPoint(this.root);
     if (i === PATCH_SIZE - 1) bounds.setFromBufferAttribute(instances.planted);
     bounds.getBoundingSphere(mesh.geometry.boundingSphere!).radius +=
