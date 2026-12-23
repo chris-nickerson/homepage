@@ -222,7 +222,7 @@
           ><button id="end-run">End run</button>
         </div>
         <h2 id="rain-name">The south meadow</h2>
-        <p id="rain-instruction">Follow the small cross on the ground.</p>
+        <p id="rain-instruction"></p>
         <div
           class="rain-progress"
           role="progressbar"
@@ -253,19 +253,14 @@
       >
         <p id="landing-kicker">Your approach</p>
         <h2 id="landing-title">Set it down gently.</h2>
-        <p id="landing-guidance">
-          Lower the power, level the wings, and ease the nose up just above the
-          water.
-        </p>
+        <p id="landing-guidance"></p>
         <div>
           <button id="takeoff" class="primary" hidden>Take off</button
           ><button id="landing-story" hidden>Read the story</button>
         </div>
       </section>
       <div id="pilot-power" class="pilot-power" hidden>
-        <label for="throttle"
-          >Power <output id="power-value">65%</output></label
-        >
+        <label for="throttle">Power <span id="power-value">65%</span></label>
         <input
           id="throttle"
           type="range"
@@ -337,10 +332,12 @@
             />
           </svg>
           <div class="dynamics-values">
-            <span aria-label="Vertical speed"
+            <span role="group" aria-label="Vertical speed"
               ><b id="vertical-speed">0</b> m/s</span
             >
-            <span aria-label="Load factor"><b id="load-factor">1.0</b> g</span>
+            <span role="group" aria-label="Load factor"
+              ><b id="load-factor">1.0</b> g</span
+            >
           </div>
         </div>
         <div>

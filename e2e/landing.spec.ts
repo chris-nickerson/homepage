@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { collectErrors, expectAircraftInFrame, ready, stats } from "./support";
+import {
+  collectErrors,
+  expectAircraftInFrame,
+  flyFor,
+  ready,
+  stats,
+} from "./support";
 
 /** Do two page regions overlap? */
 async function overlap(page: Page, a: string, b: string) {
@@ -56,6 +62,8 @@ for (const [width, height, place] of [
       expect(await page.evaluate(() => document.activeElement?.id)).toBe(
         "scene",
       );
+      await page.locator("#throttle").focus();
+      await page.keyboard.press("ArrowRight");
       // W lowers the nose to descend; S raises it for the flare.
       await page.keyboard.down("w");
       await page.waitForFunction(
@@ -63,7 +71,7 @@ for (const [width, height, place] of [
       );
       await page.keyboard.up("w");
       await page.keyboard.down("s");
-      await page.waitForTimeout(600);
+      await flyFor(page, 0.6);
       await page.keyboard.up("s");
       await page.waitForFunction(
         () => window.__AFTER_RAIN__!.stats().onWater,
@@ -71,12 +79,14 @@ for (const [width, height, place] of [
         { timeout: 30_000 },
       );
       await expect(page.locator("#takeoff")).toBeVisible();
+      // Touchdown idles the engine, and the slider must say so even to the pilot who last held it.
+      await expect(page.locator("#throttle")).toHaveValue("0");
 
       await page.mouse.move(width * 0.4, height * 0.53);
       await page.mouse.down();
       await page.mouse.move(width * 0.8, height * 0.58, { steps: 20 });
       await page.mouse.up();
-      await page.waitForTimeout(1200);
+      await flyFor(page, 1.2);
       const afloat = await stats(page);
       expect(afloat.onWater).toBe(true);
       expect(afloat.arrival).toBe(null);

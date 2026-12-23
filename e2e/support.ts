@@ -25,6 +25,15 @@ export function stats(page: Page) {
   return page.evaluate(() => window.__AFTER_RAIN__!.stats());
 }
 
+/** Waits for this many seconds of flight, however long the machine takes over them. */
+export async function flyFor(page: Page, seconds: number) {
+  const { elapsed } = await stats(page);
+  await page.waitForFunction(
+    (until) => window.__AFTER_RAIN__!.stats().elapsed >= until,
+    elapsed + seconds,
+  );
+}
+
 /** Page errors and console errors, for a test to assert are empty at the end. */
 export function collectErrors(page: Page) {
   const errors: string[] = [];
@@ -101,9 +110,8 @@ export async function startProbe(page: Page, seed = 42) {
   await page.goto(`./?seed=${seed}&fallback`);
   await page.locator(".fallback-mode").waitFor();
   return page.evaluateHandle(async (url) => {
-    const { Simulation }: typeof import("../src/simulation") = await import(
-      url
-    );
+    const { Simulation }: typeof import("../src/simulation/simulation") =
+      await import(url);
     const host = document.createElement("div");
     host.style.cssText = "position:fixed;inset:0";
     document.body.append(host);

@@ -1,5 +1,5 @@
-import type { Simulation } from "../simulation";
-import { $, setText } from "./dom";
+import type { Simulation } from "../simulation/simulation";
+import { $, setText, steersByTouch } from "./dom";
 import { placeContent } from "./profile-view";
 
 /** Shows the controls and panels that fit what the flight is doing, or that there is none. A button whose
@@ -16,26 +16,20 @@ export function showControls(sim?: Simulation) {
   experience.classList.toggle("map-view", map);
   experience.classList.toggle("planting", !!sim?.view.trackingFlowers);
   document.querySelector(".introduction")!.toggleAttribute("inert", pilot);
-  $("pilot-help").toggleAttribute("hidden", !pilot);
-  $("touch-controls").toggleAttribute("hidden", !pilot || map);
+  $("pilot-help").hidden = !pilot;
+  $("touch-controls").hidden = !pilot || map;
   setText(
     $("fly").querySelector("span")!,
     pilot ? "You’re flying" : "Go flying",
   );
-  $("watershed-panel").toggleAttribute("hidden", !map);
+  $("watershed-panel").hidden = !map;
   $("view").classList.toggle("on", map);
   setText(
     $("view").querySelector("span")!,
     map ? "Back to flight" : "Watershed",
   );
-  $("place-panel").toggleAttribute(
-    "hidden",
-    !arrival || arrival.stage === "approach",
-  );
-  $("autopilot").toggleAttribute(
-    "hidden",
-    arrival ? arrival.stage !== "approach" : !pilot,
-  );
+  $("place-panel").hidden = !arrival || arrival.stage === "approach";
+  $("autopilot").hidden = arrival ? arrival.stage !== "approach" : !pilot;
   setText($("autopilot"), arrival ? "Back to the sky" : "Let it fly");
   experience.classList.toggle("on-water", landed);
   experience.classList.toggle(
@@ -50,20 +44,15 @@ export function showControls(sim?: Simulation) {
     "landing-approach",
     !!sim?.manualApproach && !landed,
   );
-  $("reset-view").toggleAttribute("hidden", !sim?.view.look.turned);
-  $("flyby").toggleAttribute(
-    "hidden",
-    !sim?.canFlyby || sim.view.look.turned || sim.paused,
-  );
+  $("reset-view").hidden = !sim?.view.look.turned;
+  $("flyby").hidden = !sim?.canFlyby || sim.view.look.turned || sim.paused;
   const camera = sim?.flyby ? "Chase" : "Flyby";
   $("flyby").classList.toggle("on", !!sim?.flyby);
   $("flyby").setAttribute("aria-label", `${camera} camera`);
   setText($("flyby").querySelector("b")!, camera);
-  $("pilot-power").toggleAttribute("hidden", !!arrival || map || !pilot);
-  $("landing-panel").toggleAttribute(
-    "hidden",
-    !!arrival || map || (!landed && !sim?.manualApproach),
-  );
+  $("pilot-power").hidden = !!arrival || map || !pilot;
+  $("landing-panel").hidden =
+    !!arrival || map || (!landed && !sim?.manualApproach);
   showRainRun(sim);
   const paused = !!sim?.paused,
     releasing = !!sim?.release.requested;
@@ -95,19 +84,15 @@ export function showControls(sim?: Simulation) {
 /** Shows the throttle and how a landing on the water is going. */
 export function showPilot(sim: Simulation) {
   const { flight, landed } = sim;
-  if (document.activeElement !== $("throttle"))
-    $<HTMLInputElement>("throttle").value = String(
-      Math.round(flight.throttle * 100),
-    );
+  $<HTMLInputElement>("throttle").value = String(
+    Math.round(flight.throttle * 100),
+  );
   setText($("power-value"), `${Math.round(flight.throttle * 100)}%`);
-  $("takeoff").toggleAttribute("hidden", !landed);
+  $("takeoff").hidden = !landed;
   $<HTMLButtonElement>("takeoff").disabled = flight.takingOff;
   setText($("takeoff"), flight.takingOff ? "Gathering speed…" : "Take off");
   const nearby = sim.nearestLandingPlace();
-  $("landing-story").toggleAttribute(
-    "hidden",
-    !landed || !nearby || flight.speed > 12,
-  );
+  $("landing-story").hidden = !landed || !nearby || flight.speed > 12;
   setText(
     $("landing-story"),
     nearby ? placeContent[nearby].action : "Read the story",
@@ -135,7 +120,7 @@ export function showPilot(sim: Simulation) {
         ? "Shallow water ahead. Steer back toward the inlet."
         : flight.takingOff
           ? "Full power. Let the floats run, then lift away."
-          : matchMedia("(pointer: coarse)").matches
+          : steersByTouch()
             ? "Power idled. Use the stick to steer."
             : "Use A / D to steer. Add power to taxi."
       : flight.position.y < 26
@@ -145,7 +130,7 @@ export function showPilot(sim: Simulation) {
   setText($("speed-label"), flight.onWater ? "Water speed" : "Airspeed");
 }
 
-/** Shows the readings that change with every frame. */
+/** Shows the readings that follow the aircraft. */
 export function showInstruments(simulation: Simulation) {
   const { flight, presentation } = simulation;
   if (simulation.map || simulation.arrival) return;
@@ -186,10 +171,7 @@ export function showStatus(sim: Simulation) {
   );
   if (map) {
     setText($("watered"), sim.watershed.wateredCells.toString());
-    $("flower-metric").toggleAttribute(
-      "hidden",
-      !flight.jet && !sim.release.bloomCount,
-    );
+    $("flower-metric").hidden = !flight.jet && !sim.release.bloomCount;
     setText($("flowers"), sim.release.bloomCount.toLocaleString());
     setText(
       $("released"),
@@ -209,64 +191,66 @@ export function showStatus(sim: Simulation) {
 }
 
 function showRainRun(sim?: Simulation) {
-  const active = !!sim?.rainRun.active,
-    hidden = !active || !!sim?.map;
-  $("rain-panel").hidden = hidden;
+  const active = !!sim?.rainRun.active;
   $("experience").classList.toggle("rain-running", active);
-  $("water-aim").hidden = hidden;
-  $("grove-label").hidden = hidden;
-  if (!sim || !active) return;
+  if (!sim || !active || sim.map) {
+    for (const id of ["rain-panel", "water-aim", "grove-label"])
+      $(id).hidden = true;
+    return;
+  }
+  $("rain-panel").hidden = false;
   const run = sim.rainRun,
     jet = sim.flight.jet;
-  $("rain-count").textContent = `Grove ${run.index + 1} of 3`;
-  $("rain-name").textContent = run.finished
-    ? jet
-      ? "All three groves in bloom"
-      : "All three groves watered"
-    : run.grove.name;
-  const instruction = $("rain-instruction");
-  if (run.complete)
-    instruction.textContent = jet
-      ? "This grove is in bloom."
-      : "This grove has enough water.";
-  else if (run.missed)
-    instruction.textContent = "You passed the grove. Try another pass.";
-  else if (sim.release.active)
-    instruction.textContent = jet ? "Dropping flowers." : "Releasing water.";
-  else if (run.aimed)
-    instruction.textContent = `Right here. Hold Space or ${jet ? "Bloom" : "Spray"}.`;
-  else
-    instruction.textContent = "Bring the small cross into the outlined grove.";
+  setText($("rain-count"), `Grove ${run.index + 1} of 3`);
+  setText(
+    $("rain-name"),
+    run.finished
+      ? jet
+        ? "All three groves in bloom"
+        : "All three groves watered"
+      : run.grove.name,
+  );
+  setText(
+    $("rain-instruction"),
+    run.complete
+      ? jet
+        ? "This grove is in bloom."
+        : "This grove has enough water."
+      : run.missed
+        ? "You passed the grove. Try another pass."
+        : sim.release.active
+          ? jet
+            ? "Dropping flowers."
+            : "Releasing water."
+          : run.aimed
+            ? `Right here. Hold Space or ${jet ? "Bloom" : "Spray"}.`
+            : "Bring the small cross into the outlined grove.",
+  );
   const percent = Math.round(run.progress * 100);
   $("rain-progress-fill").style.width = `${percent}%`;
   document
     .querySelector(".rain-progress")!
     .setAttribute("aria-valuenow", String(percent));
-  $("rain-percent").textContent = `${percent}% ${jet ? "in bloom" : "watered"}`;
+  setText($("rain-percent"), `${percent}% ${jet ? "in bloom" : "watered"}`);
   $("rain-next").hidden = !run.complete;
-  $("rain-next").textContent = run.finished
-    ? "Land at the field station"
-    : "Next grove";
+  setText(
+    $("rain-next"),
+    run.finished ? "Land at the field station" : "Next grove",
+  );
   $("rain-retry").hidden = run.complete || !run.missed;
   const guide = sim.rainGuide();
-  for (const [id, p] of [
-    ["water-aim", guide.aim],
-    ["grove-label", guide.grove],
-  ] as const) {
-    $(id).hidden =
-      !p.visible ||
-      sim.map ||
-      (id === "grove-label" &&
-        (guide.distance < 350 ||
-          run.complete ||
-          matchMedia("(max-width: 560px)").matches)) ||
-      (id === "water-aim" && jet && run.complete);
-    $(id).style.left = `${p.x}px`;
-    $(id).style.top = `${p.y}px`;
-  }
+  const place = (
+    id: string,
+    { visible, x, y }: typeof guide.aim,
+    wanted: boolean,
+  ) => {
+    $(id).hidden = !wanted || !visible;
+    $(id).style.left = `${x}px`;
+    $(id).style.top = `${y}px`;
+  };
+  place("water-aim", guide.aim, !(jet && run.complete));
+  place("grove-label", guide.grove, guide.distance >= 350 && !run.complete);
   $("water-aim").classList.toggle("on-target", run.aimed);
-  $("grove-label-name").textContent = run.complete
-    ? "Taking root"
-    : run.grove.name;
-  $("grove-distance").textContent = `${Math.round(guide.distance / 10) * 10} m`;
+  setText($("grove-label-name"), run.complete ? "Taking root" : run.grove.name);
+  setText($("grove-distance"), `${Math.round(guide.distance / 10) * 10} m`);
 }

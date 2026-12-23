@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Group, Mesh, Vector3 } from "three";
-import { createAirframe } from "../src/aircraft/airframe";
-import { PropellerMotion } from "../src/aircraft/aircraft-motion";
+import { createAirframe } from "../src/simulation/aircraft/airframe";
+import { PropellerMotion } from "../src/simulation/aircraft/aircraft-motion";
 
 const cruise = {
   steer: 0,

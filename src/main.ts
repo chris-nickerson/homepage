@@ -6,12 +6,12 @@ import {
   populateProfile,
   renderStory,
 } from "./page/profile-view";
-import { fleet } from "./flight/fleet";
+import { fleet } from "./fleet";
 import { createHangar, showAircraft } from "./page/hangar";
 import { createAnnouncements } from "./page/announcements";
-import { Soundscape } from "./sound/soundscape";
+import { Soundscape } from "./page/sound/soundscape";
 import { createPostcard } from "./page/postcard";
-import { $ } from "./page/dom";
+import { $, steersByTouch } from "./page/dom";
 import {
   showControls,
   showInstruments,
@@ -19,8 +19,8 @@ import {
   showStatus,
 } from "./page/panels";
 import { createSheets } from "./page/sheets";
-import type { Quality, Simulation } from "./simulation";
-import type { PlaceId } from "./inlet/places";
+import type { Quality, Simulation } from "./simulation/simulation";
+import type { PlaceId } from "./simulation/inlet/places";
 
 /** The browser tests in e2e/ read the flight and set up landings through this hook. */
 export interface FlightHook {
@@ -60,7 +60,7 @@ const hangar = createHangar((id) => {
     $("scene").focus({ preventScroll: true });
   toast(
     sim.flight.jet && canDrop && !sim.paused
-      ? matchMedia("(pointer: coarse)").matches
+      ? steersByTouch()
         ? "Kestrel Bloom · Tap the flower to start planting."
         : "Kestrel Bloom · Hold Space to drop flowers."
       : fleet[id].name,
@@ -82,12 +82,15 @@ $("skip").addEventListener("click", (event) => {
   $("about-heading").focus();
 });
 function updateUI(refreshInstruments = true) {
+  const focused = document.activeElement;
   showControls(sim);
   if (!sim) return;
   announcements.update(sim);
   showPilot(sim);
   if (refreshInstruments) updateInstruments(sim);
   showStatus(sim);
+  // A button that has just gone away would take the focus with it, and the flight keys need the scene.
+  if (focused?.closest("[hidden]")) $("scene").focus({ preventScroll: true });
 }
 function updateInstruments(sim: Simulation) {
   if (sound.enabled)
@@ -160,7 +163,7 @@ function setPilot(pilot: boolean) {
     if (sim.map) sim.setMap(false);
     $("scene").focus({ preventScroll: true });
     toast(
-      matchMedia("(pointer:coarse)").matches
+      steersByTouch()
         ? "Push the stick up to lower the nose. Pull down to raise it."
         : "W or ↑ lowers the nose. S or ↓ raises it. A / D to bank.",
     );
@@ -252,8 +255,9 @@ $("sound").addEventListener("click", async () => {
     toast("Sound isn’t available in this browser.");
   }
 });
-$("quality").addEventListener("change", (e) => {
-  sim?.setQuality((e.target as HTMLSelectElement).value as Quality);
+const chosenQuality = () => $<HTMLSelectElement>("quality").value as Quality;
+$("quality").addEventListener("change", () => {
+  sim?.setQuality(chosenQuality());
   updateUI();
 });
 $("grow").addEventListener("click", () => {
@@ -377,7 +381,9 @@ function setFlightAvailable(available: boolean) {
     >("[data-flight-control], [data-visit]")
     .forEach((control) => (control.disabled = !available));
 }
-function fallback() {
+/** Leaves the static page. Its note says the browser lacks WebGL 2, unless the flight was `interrupted` by
+ * something else. */
+function fallback(interrupted = false) {
   const focused = document.activeElement;
   if (sim) {
     sim.stop();
@@ -397,9 +403,12 @@ function fallback() {
   experience.classList.add("fallback-mode");
   cancelTravel();
   $("story-visit").hidden = true;
+  if (interrupted)
+    $("fallback-note").textContent =
+      "Flying isn’t available right now. You can still read all three stories.";
   $("fallback-note").hidden = false;
   $("world-status").textContent = "Static view";
-  $("performance").textContent = "Graphics unavailable";
+  $("performance").textContent = "Flight unavailable";
   $("scene").hidden = true;
   if (focused?.closest(":disabled, [hidden], dialog:not([open])")) {
     const sheet = currentSheet();
@@ -412,7 +421,7 @@ function fallback() {
   }
 }
 window.addEventListener("world-context-lost", () => {
-  fallback();
+  fallback(true);
   toast("The graphics context was interrupted. Static view is still here.");
 });
 reduced.addEventListener("change", (e) => {
@@ -430,7 +439,7 @@ requestAnimationFrame(() =>
         fallback();
         return;
       }
-      const { Simulation } = await import("./simulation");
+      const { Simulation } = await import("./simulation/simulation");
       const started = await Simulation.create(
         $("scene"),
         reduced.matches,
@@ -438,6 +447,8 @@ requestAnimationFrame(() =>
       );
       sim = started;
       experience.classList.add("flight-ready");
+      // Safari restores the choice when the visitor comes back to the page.
+      if (chosenQuality() !== "auto") sim.setQuality(chosenQuality());
       showAircraft(sim.aircraftId);
       sim.onUpdate = () => updateUI(false);
       sim.onInstruments = updateInstruments;
@@ -457,7 +468,8 @@ requestAnimationFrame(() =>
       };
     } catch (error) {
       console.error("The world could not start:", error);
-      fallback();
+      const canvas = document.createElement("canvas");
+      fallback(!!canvas.getContext("webgl2"));
     } finally {
       document.documentElement.classList.remove("awaiting-flight");
     }

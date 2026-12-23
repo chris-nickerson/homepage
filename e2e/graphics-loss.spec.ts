@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ready, stats } from "./support";
+import { ready, simulationModule, stats } from "./support";
 
 function loseContext(page: Page) {
   return page.evaluate(() =>
@@ -195,6 +195,16 @@ for (const action of ["fly-in", "departure", "rain run"] as const)
     expect(errors).toEqual([]);
   });
 
+test("a flight that fails to download does not blame the browser", async ({
+  page,
+}) => {
+  await page.route(simulationModule, (route) => route.abort());
+  await page.goto("./");
+  const note = page.locator("#fallback-note");
+  await expect(note).toContainText("Flying isn’t available right now.");
+  await expect(note).not.toContainText("WebGL");
+});
+
 test("without WebGL the chart and the profile stand in for the flight", async ({
   playwright,
   baseURL,
@@ -207,7 +217,7 @@ test("without WebGL the chart and the profile stand in for the flight", async ({
       viewport: { width: 390, height: 844 },
     });
     await page.goto(baseURL!);
-    await expect(page.locator("#fallback-note")).toBeVisible();
+    await expect(page.locator("#fallback-note")).toContainText("WebGL 2");
     await expect(page.locator("#fallback")).toBeVisible();
     await expect(page.locator(".loading-screen")).toBeHidden();
     await expect(page.locator(".flight-chart")).toBeVisible();

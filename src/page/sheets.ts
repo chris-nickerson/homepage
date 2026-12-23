@@ -1,6 +1,6 @@
-import type { Simulation } from "../simulation";
-import type { Soundscape } from "../sound/soundscape";
-import { $ } from "./dom";
+import type { Simulation } from "../simulation/simulation";
+import type { Soundscape } from "./sound/soundscape";
+import { $, onBackdropPress } from "./dom";
 
 interface Page {
   simulation: () => Simulation | undefined;
@@ -50,18 +50,7 @@ export function createSheets({
   const sheets = document.querySelectorAll<HTMLDialogElement>("dialog.sheet");
   sheets.forEach((dialog) => {
     dialog.querySelector(".close")!.addEventListener("click", closeSheet);
-    dialog.addEventListener("click", (e) => {
-      if (e.target === dialog) {
-        const r = dialog.getBoundingClientRect();
-        if (
-          e.clientX < r.left ||
-          e.clientX > r.right ||
-          e.clientY < r.top ||
-          e.clientY > r.bottom
-        )
-          closeSheet();
-      }
-    });
+    onBackdropPress(dialog, closeSheet);
     dialog.addEventListener("close", () => {
       // Replacing one sheet queues its close event after the next sheet opens.
       if (session?.dialog === dialog && !dialog.open) closeSheet();

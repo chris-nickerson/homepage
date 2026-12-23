@@ -1,6 +1,6 @@
-import type { Soundscape } from "../sound/soundscape";
-import type { Simulation } from "../simulation";
-import type { StormPhase } from "../sky/storm-cycle";
+import type { Soundscape } from "./sound/soundscape";
+import type { Simulation } from "../simulation/simulation";
+import type { StormPhase } from "../simulation/sky/storm-cycle";
 
 const stormMessages: Partial<Record<StormPhase, string>> = {
   gathering: "Rain’s on the way.",

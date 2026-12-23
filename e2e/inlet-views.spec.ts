@@ -124,7 +124,7 @@ views.forEach(([seed, width, moment], i) => {
 
     test(`the ${moment} view matches the approved render and steers`, async ({
       page,
-    }) => {
+    }, testInfo) => {
       const errors = collectErrors(page);
       if (moment !== "home")
         await page.clock.install({ time: new Date("2025-01-01T00:00:00Z") });
@@ -157,12 +157,13 @@ views.forEach(([seed, width, moment], i) => {
         style:
           "#experience > :not(#scene),body > :not(#experience) {visibility:hidden!important}",
       });
+      await testInfo.attach("render", { body: shot, contentType: "image/png" });
       const tileWidth = Math.round((tileHeight * width) / height);
       // Matching renders measure about three levels of 255 from their tiles. Six leaves room for driver
       // noise and still rejects a frame partway to another look, which measures about ten.
       expect(
         await differenceFromApproved(page, shot, tileOffsets[i], tileWidth),
-        "inspect the render; if the change is intended, replace its tile in e2e/inlet-views.png",
+        `compare the attached render with tile ${i + 1} from the left in e2e/inlet-views.png; if the change is intended, replace that tile`,
       ).toBeLessThanOrEqual(6);
       if (moment === "home") await launch.click();
       else

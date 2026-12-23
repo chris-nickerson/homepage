@@ -3,6 +3,7 @@ import { profile } from "../src/page/profile";
 import {
   collectErrors,
   expectAircraftInFrame,
+  flyFor,
   expectNoHorizontalScroll,
   ready,
   stats,
@@ -248,7 +249,7 @@ for (const [width, height] of [
           (id) => window.__AFTER_RAIN__!.stats().arrival?.place === id,
           id,
         );
-        await page.waitForTimeout(650);
+        await flyFor(page, 0.65);
         expectAircraftInFrame(await stats(page));
         await expect(page.locator("#place-panel")).toBeVisible({
           timeout: 8000,

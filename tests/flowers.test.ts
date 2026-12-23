@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Scene, Vector3, Mesh, InstancedBufferGeometry } from "three";
-import { Flight } from "../src/flight/flight";
+import { Flight } from "../src/simulation/flight/flight";
 import {
   FlowerRelease,
   FLOWERS_PER_SECOND,
   predictFlowerImpact,
-} from "../src/release/flowers";
-import { terrainHeight } from "../src/inlet/terrain";
+} from "../src/simulation/release/flowers";
+import { inletRoute } from "../src/simulation/inlet/routes";
+import { terrainHeight } from "../src/simulation/inlet/terrain";
 
 const dt = 1 / 60;
 
@@ -66,7 +67,7 @@ test("a brief tap plants lilies and night mode lights them even while paused", (
   const scene = new Scene(),
     f = new Flight();
   const flowers = new FlowerRelease(scene, undefined, () => -9, 0.6);
-  f.enterInlet();
+  f.enterInlet(inletRoute(0).start);
   for (let tap = 1; tap <= 2; tap++) {
     flowers.emit(dt, f);
     for (let i = 0; i < 200; i++) flowers.update(dt, f.wind, 0);
@@ -84,7 +85,7 @@ test("retry discards falling petals but preserves the planted garden until reset
   const scene = new Scene();
   const flowers = new FlowerRelease(scene);
   const f = new Flight();
-  f.enterInlet();
+  f.enterInlet(inletRoute(0).start);
   for (let i = 0; i < 120; i++) {
     flowers.emit(dt, f);
     flowers.update(dt, f.wind, 0);

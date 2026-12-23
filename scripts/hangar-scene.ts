@@ -1,11 +1,17 @@
 import * as T from "three";
-import { createAircraft } from "../src/aircraft/aircraft";
-import { inletSun } from "../src/inlet/light";
-import type { AircraftId } from "../src/flight/fleet";
-import { bakeInletEnvironment } from "../src/sky/inlet-sky";
+import { createAircraft } from "../src/simulation/aircraft/aircraft";
+import {
+  createSkylight,
+  DAY,
+  EXPOSURE,
+  inletSun,
+  SKY_STRENGTH,
+} from "../src/simulation/inlet/light";
+import type { AircraftId } from "../src/fleet";
+import { bakeInletEnvironment } from "../src/simulation/sky/inlet-sky";
 
-export const WIDTH = 840;
-export const HEIGHT = 510;
+const WIDTH = 840;
+const HEIGHT = 510;
 
 /** One aircraft as the hangar shows it: lit like the inlet, three-quarters from the front, on a clear background. */
 export async function renderPreview(id: AircraftId) {
@@ -17,19 +23,18 @@ export async function renderPreview(id: AircraftId) {
   renderer.setSize(WIDTH, HEIGHT);
   renderer.setClearColor(0x9bafb2, 0);
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.94;
+  renderer.toneMappingExposure = EXPOSURE;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
 
   const scene = new T.Scene();
   const sky = await new T.TextureLoader().loadAsync(
-    new URL("../src/sky/storm-sky.webp", import.meta.url).href,
+    new URL("../src/simulation/sky/storm-sky.webp", import.meta.url).href,
   );
   scene.environment = bakeInletEnvironment(renderer, sky).texture;
-  scene.environmentIntensity = 0.8;
-  const fill = new T.HemisphereLight(0xc1d5e8, 0x42574c, 1.2);
-  fill.position.set(-0.62, 1, 0.25);
-  const sun = new T.DirectionalLight(0xffd39a, 3.7);
+  scene.environmentIntensity = SKY_STRENGTH;
+  const fill = createSkylight(1.2);
+  const sun = new T.DirectionalLight(DAY.sun, DAY.sunlight);
   sun.position.copy(inletSun).multiplyScalar(80);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, {

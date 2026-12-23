@@ -30,11 +30,11 @@ test("the aircraft moves on every displayed frame at 60, 120 and 144 Hz", async 
     for (const hz of [60, 120, 144]) {
       // Settle on the new rate first; the measurement is of steady flight.
       step(hz);
-      let previous = sim.aircraft.root.position.clone();
+      let previous = sim["aircraft"].root.position.clone();
       frames[hz] = 0;
       for (let i = 0; i < 240; i++) {
         step(hz);
-        const position = sim.aircraft.root.position;
+        const position = sim["aircraft"].root.position;
         // NaN fails this test too: a pose that cannot be drawn is not motion.
         if (!(position.distanceTo(previous) >= 1e-7)) frames[hz]++;
         previous = position.clone();
@@ -127,7 +127,7 @@ test("a cut draws the aircraft at its new place on the first frame", async ({
   const stepper = await startStepper(page);
   const cuts = await stepper.evaluate(({ sim, step }) => {
     const gap = () =>
-      sim.aircraft.root.position.distanceTo(sim.flight.position);
+      sim["aircraft"].root.position.distanceTo(sim.flight.position);
     sim.startRainRun(0, true);
     step(60);
     sim.flight.position.x = 6801;
@@ -145,12 +145,12 @@ test("a cut draws the aircraft at its new place on the first frame", async ({
     const departure = gap();
 
     sim.setPaused(true);
-    const before = sim.aircraft.root.position.toArray();
+    const before = sim["aircraft"].root.position.toArray();
     sim.view.look.drag(0.7, 0.2, 1);
     sim["updateCamera"](0, true);
-    const orbited = sim.aircraft.root.position.toArray();
+    const orbited = sim["aircraft"].root.position.toArray();
     sim.setMap(true);
-    const mapped = sim.aircraft.root.position.toArray();
+    const mapped = sim["aircraft"].root.position.toArray();
     return { boundary, visit, departure, before, orbited, mapped };
   });
   expect(cuts.boundary, "the edge of the world ends the rain run").toEqual({
@@ -175,9 +175,9 @@ test("resolution changes preserve the paused lens and draw the first resized fra
     sim.setPilot(true);
     sim.toggleFlyby();
     sim.setPaused(true);
-    const lens = sim.camera.fov;
+    const lens = sim["camera"].fov;
     sim.setQuality("low");
-    const pausedLens = sim.camera.fov;
+    const pausedLens = sim["camera"].fov;
     sim.setQuality("auto");
     sim.setPaused(false);
     const initial = sim.renderer.getPixelRatio();
@@ -216,7 +216,7 @@ test("GPU timings lower the pixel ratio and let it recover", async ({
         ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
         : "",
       timerQueries: !!gl.getExtension("EXT_disjoint_timer_query_webgl2"),
-      measured: sim.renderMetrics.gpu(),
+      measured: sim["renderMetrics"].gpu(),
     };
   });
   expect(gpu.renderer, "the browser names its GPU").not.toBe("");
@@ -235,10 +235,10 @@ test("GPU timings lower the pixel ratio and let it recover", async ({
     const run = (seconds: number) => {
       for (let i = 0; i < seconds * 60; i++) step(60);
     };
-    sim.renderMetrics.gpu = () => ({ medianMs: 30, p95Ms: 32 });
+    sim["renderMetrics"].gpu = () => ({ medianMs: 30, p95Ms: 32 });
     run(9);
     const lowered = sim.renderer.getPixelRatio();
-    sim.renderMetrics.gpu = () => ({ medianMs: 6, p95Ms: 7 });
+    sim["renderMetrics"].gpu = () => ({ medianMs: 6, p95Ms: 7 });
     run(36);
     return { base, lowered, recovered: sim.renderer.getPixelRatio() };
   });

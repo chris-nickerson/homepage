@@ -1,3 +1,6 @@
+/* Later sections override earlier ones, so their order matters. */
+
+/* Fonts, colors and elements */
 @font-face {
   font-family: "DM Sans";
   src: url("/fonts/dm-sans.woff2") format("woff2");
@@ -91,6 +94,8 @@ button svg,
 [hidden] {
   display: none !important;
 }
+
+/* The scene, and what stands in for it */
 #experience {
   --edge: clamp(32px, 4.1vw, 86px);
   position: relative;
@@ -124,7 +129,6 @@ button svg,
   display: block;
   width: 100%;
   height: 100%;
-  touch-action: none;
 }
 #fallback {
   overflow: hidden;
@@ -235,6 +239,8 @@ button svg,
     #03191ff5 100%
   );
 }
+
+/* Header */
 .site-header {
   position: absolute;
   top: 32px;
@@ -348,6 +354,8 @@ button svg,
   background: var(--flight-accent);
   box-shadow: 0 0 0 3px #ffb28a26;
 }
+
+/* Introduction */
 .introduction {
   position: absolute;
   bottom: max(152px, 16.5svh);
@@ -510,6 +518,8 @@ button svg,
   background: #fff;
   color: #183b36;
 }
+
+/* Instruments */
 .instruments {
   position: absolute;
   right: var(--edge);
@@ -578,6 +588,8 @@ button svg,
   font-size: 10px;
   color: #f2f2e3;
 }
+
+/* Toolbar */
 .bottom-bar {
   position: absolute;
   bottom: 25px;
@@ -671,6 +683,8 @@ button:is([aria-pressed="true"], .on) .icon-on {
 .kestrel #touch-water:active {
   background: #a33420;
 }
+
+/* Messages and key help */
 .toast {
   position: absolute;
   bottom: 96px;
@@ -721,6 +735,8 @@ kbd {
   bottom: 130px;
   opacity: 1;
 }
+
+/* Watershed */
 .watershed-panel {
   position: absolute;
   left: 45px;
@@ -792,11 +808,37 @@ kbd {
   font-size: 12px;
   color: #e6e8d5;
 }
+.growth-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(245, 246, 224, 0.45);
+  border-radius: 3px;
+  padding: 12px 15px;
+  margin: 22px 0;
+  font-size: 13px;
+  background: rgba(22, 53, 43, 0.3);
+  backdrop-filter: blur(8px);
+}
+.growth-button small {
+  font-size: 10px;
+  opacity: 0.6;
+  margin-left: 10px;
+}
+.growth-button.on {
+  border-color: #bed39a;
+  color: #dbe7bc;
+}
+.growth-button.on small {
+  display: none;
+}
 .map-view .introduction,
 .map-view .instruments,
 .map-view .pilot-help {
   display: none;
 }
+
+/* Touch controls and the skip link */
 .touch-controls {
   display: none;
   /* A held stick or Spray is a long press. Mobile Safari would otherwise select the
@@ -816,6 +858,8 @@ kbd {
 .skip-link:focus {
   top: 10px;
 }
+
+/* Sheets */
 .sheet {
   --sheet-toolbar-height: 64px;
   scroll-padding-top: var(--sheet-toolbar-height);
@@ -1171,6 +1215,8 @@ kbd {
   color: var(--field-muted);
   margin-top: 20px;
 }
+
+/* Before the flight, and without it */
 .awaiting-flight .no-script,
 .profile-ready .no-script,
 html:not(.profile-ready)
@@ -1210,6 +1256,8 @@ html:not(.profile-ready) .introduction {
 .fallback-mode .instruments {
   display: none;
 }
+
+/* Screen sizes */
 @media (min-width: 961px) and (min-height: 651px) {
   #experience {
     --readout-bottom: max(115px, 16.5svh);
@@ -1580,37 +1628,9 @@ html:not(.profile-ready) .introduction {
   .watershed-panel {
     bottom: 105px;
   }
-  .watershed-panel > p {
-    margin: 8px 0;
-  }
-  .map-metrics {
-    margin: 12px 0;
-  }
 }
-.growth-button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid rgba(245, 246, 224, 0.45);
-  border-radius: 3px;
-  padding: 12px 15px;
-  margin: 22px 0;
-  font-size: 13px;
-  background: rgba(22, 53, 43, 0.3);
-  backdrop-filter: blur(8px);
-}
-.growth-button small {
-  font-size: 10px;
-  opacity: 0.6;
-  margin-left: 10px;
-}
-.growth-button.on {
-  border-color: #bed39a;
-  color: #dbe7bc;
-}
-.growth-button.on small {
-  display: none;
-}
+
+/* Autopilot, focus ring and full screen */
 #autopilot {
   margin-left: 15px;
   border-bottom: 1px solid rgba(255, 255, 235, 0.55);
@@ -1634,6 +1654,8 @@ html:not(.profile-ready) .introduction {
     display: none;
   }
 }
+
+/* Arrivals and places */
 #travel-veil {
   position: absolute;
   inset: 0;
@@ -2047,6 +2069,8 @@ html:not(.profile-ready) .introduction {
     flex-basis: min(190px, 100%);
   }
 }
+
+/* Rain run */
 .flight-lessons {
   display: flex;
   flex-wrap: wrap;
@@ -2211,6 +2235,9 @@ html:not(.profile-ready) .introduction {
   }
 }
 @media (max-width: 560px) {
+  #grove-label {
+    display: none;
+  }
   .rain-panel h2 {
     font-size: 20px;
     margin: 8px 0 6px;
@@ -2293,6 +2320,8 @@ html:not(.profile-ready) .introduction {
     top: 89px;
   }
 }
+
+/* Looking around, power and landing on water */
 
 /* Dragging the scene orbits the camera, so the browser must not pan or zoom it. */
 #scene {
@@ -2572,18 +2601,6 @@ html:not(.profile-ready) .introduction {
   }
 }
 
-.personal-copy p,
-.project-stories p,
-#story-body > p:not(.bio) {
-  font-size: 16px;
-  line-height: 1.7;
-  color: #40564b;
-  text-wrap: pretty;
-}
-.personal-copy p {
-  white-space: pre-line;
-}
-
 /* Once the floats settle, leave the shoreline open for looking around. */
 .settled-water .landing-panel {
   width: fit-content;
@@ -2633,6 +2650,19 @@ html:not(.profile-ready) .introduction {
   .planting .instruments {
     opacity: 0;
   }
+}
+
+/* Stories and photos */
+.personal-copy p,
+.project-stories p,
+#story-body > p:not(.bio) {
+  font-size: 16px;
+  line-height: 1.7;
+  color: #40564b;
+  text-wrap: pretty;
+}
+.personal-copy p {
+  white-space: pre-line;
 }
 .project-stories section + section {
   margin-top: 30px;
@@ -2807,6 +2837,8 @@ html:not(.profile-ready) .introduction {
     bottom: 89px;
   }
 }
+
+/* Hangar */
 .hangar-sheet h2 {
   margin-bottom: 12px;
 }
@@ -3007,6 +3039,8 @@ html:not(.profile-ready) .introduction {
     min-height: clamp(91px, 27svh, 135px);
   }
 }
+
+/* Smallest screens */
 @media (max-width: 430px) {
   /* The moon alone, so that every control fits. The label is still read out. */
   #night-flight {
@@ -3115,6 +3149,8 @@ html:not(.profile-ready) .introduction {
     margin-bottom: 8px;
   }
 }
+
+/* Flyby camera and flight dynamics */
 #flyby {
   display: flex;
   align-items: center;
@@ -3162,6 +3198,8 @@ html:not(.profile-ready) .introduction {
     color: #fff7e6;
   }
 }
+
+/* Touch on wider screens */
 @media (pointer: coarse) and (min-width: 561px) {
   #experience.piloting {
     --stick-bottom: clamp(110px, 14svh, 145px);

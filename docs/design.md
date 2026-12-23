@@ -4,9 +4,9 @@ The inlet gives the portfolio a place to explore, but it must never stand betwee
 
 ## The page works before the flight does
 
-The renderer and three.js are most of the site's JavaScript and the inlet takes a moment to build, so the profile does not wait for them. `main.ts` fills in the profile and wires the dialogs, then imports `simulation.ts` on the next frame. An illustrated eclipse covers the scene while it loads and dissolves into the first live frame; the introduction, **Get to know me** and the skip link sit above it and work throughout.
+The renderer and three.js are most of the site's JavaScript and the inlet takes a moment to build, so the profile does not wait for them. `main.ts` fills in the profile and wires the dialogs, then imports `simulation.ts` after the first paint. An illustrated eclipse covers the scene while it loads and dissolves into the first live frame; the introduction, **Get to know me** and the skip link sit above it and work throughout.
 
-Every way the flight can fail ends on the same static page: a relief chart behind the profile, with the flight controls disabled and a note that flying needs WebGL 2. That page appears if WebGL 2 is missing or the GPU context is lost at any point. A slow download is different: if the renderer is still loading after eight seconds, the chart replaces the eclipse while the page keeps loading, and the flight takes over when it is ready. Without JavaScript, the page shows a short bio and profile links.
+Every way the flight can fail ends on the same static page: a relief chart behind the profile, with the flight controls disabled and a note that says so, which names WebGL 2 only when the browser lacks it. That page appears if WebGL 2 is missing or the GPU context is lost at any point. A slow download is different: if the renderer is still loading after eight seconds, the chart replaces the eclipse while the page keeps loading, and the flight takes over when it is ready. Without JavaScript, the page shows a short bio and profile links.
 
 Reduced motion keeps the eclipse still and opens the simulation paused. Sound starts only from a visitor's click.
 
@@ -68,7 +68,7 @@ Storm rain tops up ground the pilot has already watered. Dry hillsides stay dry 
 
 ## Live water
 
-A 307 m square of water around the aircraft is simulated on the GPU (`live-water.ts`). Floats, propwash, released water and the whale press on it; wakes and rings follow from the wave equation. In deep water long waves outrun short ones, which is what spreads a wake into feathers. That relation is not a derivative, so it is applied as a small convolution, as in Tessendorf's iWave. Waves shorter than about eight cells travel within a fifth of their true speed; longer ones run slow because the kernel cannot see them whole.
+A square of water about 300 m across, around the aircraft, is simulated on the GPU (`live-water.ts`). Floats, propwash, released water and the whale press on it; wakes and rings follow from the wave equation. In deep water long waves outrun short ones, which is what spreads a wake into feathers. That relation is not a derivative, so it is applied as a small convolution, as in Tessendorf's iWave. Waves shorter than about eight cells travel within a fifth of their true speed; longer ones run slow because the kernel cannot see them whole.
 
 Everything that presses on the water also raises a ring around itself, so the volume stays the same and no dent is left behind. The solver stops when the water has been left alone for 24 seconds. Phones use a coarser grid.
 
@@ -86,4 +86,4 @@ Everything that presses on the water also raises a ring around itself, so the vo
 
 ## Assets
 
-The terrain, aircraft, swans, buildings, trees and sound are generated in code. The scripts in `scripts/` bake the eclipse illustrations, the fallback chart, and the hangar previews. The sky panorama (`src/sky/storm-sky.webp`) was generated with OpenAI's image model and blended at the seam.
+The terrain, aircraft, swans, buildings, trees and sound are generated in code. The scripts in `scripts/` bake the eclipse illustrations, the fallback chart, and the hangar previews. The sky panorama (`src/simulation/sky/storm-sky.webp`) was generated with OpenAI's image model and blended at the seam.

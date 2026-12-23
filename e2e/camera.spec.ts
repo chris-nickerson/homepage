@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   collectErrors,
   expectAircraftInFrame,
+  flyFor,
   ready,
   stats,
   touchscreen,
@@ -60,7 +61,7 @@ for (const [width, height] of [
         await page.evaluate(() =>
           window.__AFTER_RAIN__!.practiceLanding("workshop"),
         );
-        await page.waitForTimeout(500);
+        await flyFor(page, 0.5);
         const touch = await touchscreen(page);
         const r = (await page.locator("#joystick").boundingBox())!;
         const stick = {
@@ -92,7 +93,7 @@ for (const [width, height] of [
           { timeout: 20_000 },
         );
         await touch("touchMove", [{ ...stick, y: r.y + r.height / 2 + 25 }]);
-        await page.waitForTimeout(600);
+        await flyFor(page, 0.6);
         await touch("touchEnd");
         await page.waitForFunction(
           () => window.__AFTER_RAIN__!.stats().onWater,
