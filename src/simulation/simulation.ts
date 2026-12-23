@@ -30,6 +30,7 @@ import { WingVapor } from "./aircraft/wing-vapor";
 import { Arrival } from "./flight/arrival";
 import { terrainHeight } from "./inlet/terrain";
 import { InletStorm } from "./sky/inlet-storm";
+import { Listener } from "./view/listener";
 import { MapOverlay } from "./view/map-overlay";
 import { stormUniforms } from "./glsl";
 
@@ -96,8 +97,7 @@ export class Simulation {
   private saveClock = 0;
   private uiClock = 0;
   readonly view = new FlightCamera(this.camera, this.scene);
-  private readonly listenerRight = new T.Vector3();
-  private readonly soundOffset = new T.Vector3();
+  private readonly listener = new Listener(this.camera);
   private readonly adaptiveQuality = new AdaptiveQuality();
   private mapOverlay!: MapOverlay;
   private basePixelRatio = 1;
@@ -731,24 +731,15 @@ export class Simulation {
       bottom: Math.min(...points.map((p) => p.y)),
     };
   }
+  /** What the soundscape needs to know about the flight. */
   flightSound() {
-    const right = this.listenerRight.setFromMatrixColumn(
-      this.camera.matrixWorld,
-      0,
-    );
-    const delta = this.soundOffset.subVectors(
-      this.migration.caller,
-      this.presentation.position,
-    );
-    const distance = delta.length();
-    const pan = delta.dot(right) / Math.max(1, distance);
-    const towardEngine = this.soundOffset.subVectors(
-      this.presentation.position,
-      this.camera.position,
-    );
-    const engineDistance = towardEngine.length();
-    towardEngine.normalize();
     return {
+      ...this.listener.hear(
+        this.presentation.position,
+        this.flight.velocity,
+        this.migration.caller,
+        this.flyby,
+      ),
       aircraftId: this.aircraftId,
       speed: this.flight.onWater ? this.flight.speed : this.flight.airspeed,
       bank: this.flight.bank,
@@ -756,11 +747,6 @@ export class Simulation {
       loadFactor: this.flight.loadFactor,
       stall: this.flight.stall,
       releasing: this.release.active,
-      engineDistance,
-      enginePan: towardEngine.dot(right),
-      closingSpeed: this.flyby ? -this.flight.velocity.dot(towardEngine) : 0,
-      distance,
-      pan,
       time: this.elapsed,
       flowers: this.release.bloomCount,
       challenge: this.rainRun.active,
