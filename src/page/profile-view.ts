@@ -25,7 +25,7 @@ export const placeContent: Record<
   dock: {
     title: "The quiet dock",
     subtitle: "Away from the keyboard",
-    copy: "A bit about the floatplane and some trips Taylor and I have taken.",
+    copy: "A bit about my hobbies and some trips Taylor and I have taken.",
     action: "Read more",
   },
 };
