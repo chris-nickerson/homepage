@@ -21,7 +21,7 @@ import { createClouds } from "./sky/clouds";
 import { Runoff } from "./land/runoff";
 import { createRivers } from "./land/rivers";
 import { createBuildings } from "./land/buildings";
-import { places, type PlaceId } from "./inlet/places";
+import { nearestPlace, places, type PlaceId } from "./inlet/places";
 import { RainRun, createGroves } from "./release/rain-run";
 import { SurfaceSpray } from "./aircraft/surface-spray";
 import { Release } from "./release/release";
@@ -406,21 +406,8 @@ export class Simulation {
   get landed() {
     return this.flight.onWater && !this.arrival;
   }
-  nearestLandingPlace(): PlaceId | undefined {
-    if (!this.landed) return;
-    let nearest: PlaceId | undefined,
-      distance = 450;
-    for (const [id, p] of Object.entries(places)) {
-      const d = Math.hypot(
-        p.berth.x - this.flight.position.x,
-        p.berth.z - this.flight.position.z,
-      );
-      if (d < distance) {
-        distance = d;
-        nearest = id as PlaceId;
-      }
-    }
-    return nearest;
+  nearestLandingPlace() {
+    return this.landed ? nearestPlace(this.flight.position) : undefined;
   }
   setMap(value: boolean) {
     this.map = value;

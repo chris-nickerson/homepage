@@ -31,3 +31,17 @@ export const places = {
     color: number;
   }
 >;
+
+/** The place whose berth is nearest, if one is within reach of an aircraft on the water. */
+export function nearestPlace({ x, z }: { x: number; z: number }) {
+  let nearest: PlaceId | undefined,
+    distance = 450;
+  for (const [id, { berth }] of Object.entries(places)) {
+    const d = Math.hypot(berth.x - x, berth.z - z);
+    if (d < distance) {
+      distance = d;
+      nearest = id as PlaceId;
+    }
+  }
+  return nearest;
+}
