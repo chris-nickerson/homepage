@@ -44,7 +44,7 @@ The browser tests render the inlet on the GPU, so they run locally rather than i
 
 `index.html` holds the page, the workshop stories and the no-JavaScript copy. Behind it, `src/` has two halves:
 
-- `src/page/` is what a visitor reads, presses and hears. It works on its own and never waits for three.js. The biography and links are in `profile.ts`, and the hangar's cards in `hangar.ts`.
+- `src/page/` is what a visitor reads, presses and hears. It works on its own and never waits for three.js. The biography, the links and what the page says of each place are in `profile.ts`, and the hangar's cards in `hangar.ts`.
 - `src/simulation/` is the inlet and the flight over it, which load after the page.
 
 `src/main.ts` starts the page and then the flight, and carries what a visitor asks for from one to the other. `src/fleet.ts` lists the four aircraft for both. The page may name the simulation's types but never loads its code, and the simulation knows nothing of the page.

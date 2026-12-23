@@ -1,6 +1,6 @@
 import type { Simulation } from "../simulation/simulation";
 import { $, setText, steersByTouch } from "./dom";
-import { placeContent } from "./profile-view";
+import { placeContent } from "./profile";
 
 /** Shows the controls and panels that fit what the flight is doing, or that there is none. A button whose
  * words change to its next action is marked `on`, since "Resume, pressed" would say the opposite. */

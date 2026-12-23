@@ -1,11 +1,8 @@
 import { bindFlightControls } from "./page/flight-controls";
 import "./page/style.css";
 import { animateEclipse } from "./page/eclipse";
-import {
-  placeContent,
-  populateProfile,
-  renderStory,
-} from "./page/profile-view";
+import { placeContent } from "./page/profile";
+import { populateProfile, renderStory } from "./page/profile-view";
 import { fleet } from "./fleet";
 import { createHangar, showAircraft } from "./page/hangar";
 import { createAnnouncements } from "./page/announcements";
