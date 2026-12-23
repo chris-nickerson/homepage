@@ -86,4 +86,4 @@ Everything that presses on the water also raises a ring around itself, so the vo
 
 ## Assets
 
-The terrain, aircraft, swans, buildings, trees and sound are generated in code. The scripts in `scripts/` bake the eclipse illustrations, the fallback chart, and the hangar previews. The sky panorama (`src/sky/storm-sky.webp`) was generated with OpenAI's image model and blended at the seam.
+The terrain, aircraft, swans, buildings, trees and sound are generated in code. The scripts in `scripts/` bake the eclipse illustrations, the fallback chart, and the hangar previews. The sky panorama (`src/simulation/sky/storm-sky.webp`) was generated with OpenAI's image model and blended at the seam.

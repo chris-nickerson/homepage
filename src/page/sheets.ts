@@ -1,5 +1,5 @@
-import type { Simulation } from "../simulation";
-import type { Soundscape } from "../sound/soundscape";
+import type { Simulation } from "../simulation/simulation";
+import type { Soundscape } from "./sound/soundscape";
 import { $ } from "./dom";
 
 interface Page {

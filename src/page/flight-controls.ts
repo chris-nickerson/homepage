@@ -1,4 +1,4 @@
-import type { Simulation } from "../simulation";
+import type { Simulation } from "../simulation/simulation";
 
 interface FlightControls {
   simulation: () => Simulation | undefined;

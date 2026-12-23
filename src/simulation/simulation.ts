@@ -15,7 +15,7 @@ import { Flight, type FlightInput } from "./flight/flight";
 import { SAVE_KEY, Watershed } from "./land/hydrology";
 import { createWorld } from "./world";
 import { createAircraft } from "./aircraft/aircraft";
-import type { AircraftId } from "./flight/fleet";
+import type { AircraftId } from "../fleet";
 import { createClouds } from "./sky/clouds";
 import { Runoff } from "./land/runoff";
 import { createRivers } from "./land/rivers";

@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Flight, type FlightInput } from "../src/flight/flight";
-import { fleet, type AircraftId } from "../src/flight/fleet";
-import { places } from "../src/inlet/places";
-import { landscapeMap } from "../src/land/landscape";
+import { Flight, type FlightInput } from "../src/simulation/flight/flight";
+import { fleet, type AircraftId } from "../src/fleet";
+import { places } from "../src/simulation/inlet/places";
+import { landscapeMap } from "../src/simulation/land/landscape";
 import {
   riverCenter,
   terrainHeight,
   terrainMeshHeight,
   WORLD_SIZE,
-} from "../src/inlet/terrain";
+} from "../src/simulation/inlet/terrain";
 import { Vector3 } from "three";
 
 const ids = Object.keys(fleet) as AircraftId[];

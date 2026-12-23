@@ -1,4 +1,4 @@
-import { propellerRpm, type AircraftId } from "../flight/fleet";
+import { propellerRpm, type AircraftId } from "../../fleet";
 
 export interface AircraftSound {
   aircraftId: AircraftId;

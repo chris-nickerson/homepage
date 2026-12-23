@@ -1,12 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Scene, Vector3 } from "three";
-import { RainRun } from "../src/release/rain-run";
-import { groves } from "../src/inlet/groves";
-import { WaterRelease, predictWaterImpact } from "../src/release/water-release";
-import { Flight } from "../src/flight/flight";
-import { terrainHeight } from "../src/inlet/terrain";
-import { seededRandom } from "../src/math";
+import { RainRun } from "../src/simulation/release/rain-run";
+import { groves } from "../src/simulation/inlet/groves";
+import {
+  WaterRelease,
+  predictWaterImpact,
+} from "../src/simulation/release/water-release";
+import { Flight } from "../src/simulation/flight/flight";
+import { terrainHeight } from "../src/simulation/inlet/terrain";
+import { seededRandom } from "../src/simulation/math";
 
 test("rain run only credits water that reaches the active land target", () => {
   const run = new RainRun(),

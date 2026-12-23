@@ -2,7 +2,7 @@ import * as T from "three";
 import { createAirframe, surface } from "./airframe";
 import { buildMonoplane } from "./monoplanes";
 import { buildKestrel } from "./kestrel";
-import { fleet, type AircraftId } from "../flight/fleet";
+import { fleet, type AircraftId } from "../../fleet";
 
 export function createAircraft(id: AircraftId) {
   const airframe = createAirframe(fleet[id].name);

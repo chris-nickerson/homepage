@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
-import { Watershed, GRID } from "../src/land/hydrology";
-import { shoreline } from "../src/land/shore";
-import { Runoff } from "../src/land/runoff";
-import { cirqueShelter } from "../src/land/alpine-surface";
-import { canopyFootprints } from "../src/land/canopy";
-import { terrainHeight, WORLD_SIZE } from "../src/inlet/terrain";
-import { seededRandom } from "../src/math";
-import { canPlantTree, forestCover } from "../src/land/landscape";
-import { omitLakeBed, terrainTiles } from "../src/land/height-grid";
+import { Watershed, GRID } from "../src/simulation/land/hydrology";
+import { shoreline } from "../src/simulation/land/shore";
+import { Runoff } from "../src/simulation/land/runoff";
+import { cirqueShelter } from "../src/simulation/land/alpine-surface";
+import { canopyFootprints } from "../src/simulation/land/canopy";
+import { terrainHeight, WORLD_SIZE } from "../src/simulation/inlet/terrain";
+import { seededRandom } from "../src/simulation/math";
+import { canPlantTree, forestCover } from "../src/simulation/land/landscape";
+import { omitLakeBed, terrainTiles } from "../src/simulation/land/height-grid";
 
 test("skipping slope probes preserves seeded tree placement and clearing edges", () => {
   const random = seededRandom(937);

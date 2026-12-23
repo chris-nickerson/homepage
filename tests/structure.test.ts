@@ -3,30 +3,49 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { posix } from "node:path";
 
+const sources = readdirSync("src", {
+  recursive: true,
+  encoding: "utf8",
+}).filter((file) => file.endsWith(".ts"));
+
 /** Every static import in `src/`, including the ones that only name a type. `main.ts` loads the
  * simulation with a dynamic import, which is left out. */
-const imports = readdirSync("src", { recursive: true, encoding: "utf8" })
-  .filter((file) => file.endsWith(".ts"))
-  .flatMap((from) =>
-    [
-      ...readFileSync(`src/${from}`, "utf8").matchAll(
-        /^(?:import|export) (type )?(?:[^"';]*? from )?"([^"]+)"/gm,
-      ),
-    ].map(([, type, path]) => ({
-      from,
-      to: path.startsWith(".")
-        ? posix.join(posix.dirname(from), path).replace(/(\.ts)?$/, ".ts")
-        : path,
-      type: !!type,
-    })),
-  );
+const imports = sources.flatMap((from) =>
+  [
+    ...readFileSync(`src/${from}`, "utf8").matchAll(
+      /^(?:import|export) (type )?(?:[^"';]*? from )?"([^"]+)"/gm,
+    ),
+  ].map(([, type, path]) => ({
+    from,
+    to: path.startsWith(".")
+      ? posix.join(posix.dirname(from), path).replace(/(\.ts)?$/, ".ts")
+      : path,
+    type: !!type,
+  })),
+);
 
-test("folders depend on one another in one direction", () => {
-  // A module outside any folder stands for itself.
-  const owner = (file: string) => file.split("/")[0];
+const inSimulation = (file: string) => file.startsWith("simulation/");
+
+test("only main.ts loads the simulation, and the simulation knows nothing of the page", () => {
+  for (const { from, to, type } of imports)
+    if (inSimulation(from))
+      assert.ok(!/^(page\/|main\.ts)/.test(to), `${from} depends on ${to}`);
+    else if (inSimulation(to))
+      assert.ok(type, `${from} loads ${to}, and may only name its types`);
+  const loaders = sources.filter(
+    (file) =>
+      !inSimulation(file) &&
+      /\bimport\(/.test(readFileSync(`src/${file}`, "utf8")),
+  );
+  assert.deepEqual(loaders, ["main.ts"]);
+});
+
+test("the simulation's folders depend on one another in one direction", () => {
   const needs = new Map<string, Set<string>>();
+  // A module outside any folder stands for itself.
+  const owner = (file: string) => file.split("/")[1];
   for (const { from, to } of imports)
-    if (owner(from) !== owner(to))
+    if ([from, to].every(inSimulation) && owner(from) !== owner(to))
       needs.set(
         owner(from),
         (needs.get(owner(from)) ?? new Set()).add(owner(to)),

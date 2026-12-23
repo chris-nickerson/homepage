@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Group, Mesh, Raycaster, Scene, Vector3 } from "three";
-import { inletSun, sunlightVisibility } from "../src/inlet/light";
-import { createHeadwall } from "../src/land/headwall";
-import { gridHeight } from "../src/land/height-grid";
-import { WingVapor } from "../src/aircraft/wing-vapor";
+import { inletSun, sunlightVisibility } from "../src/simulation/inlet/light";
+import { createHeadwall } from "../src/simulation/land/headwall";
+import { gridHeight } from "../src/simulation/land/height-grid";
+import { WingVapor } from "../src/simulation/aircraft/wing-vapor";
 
 test("the distant headwall dims the sun on low passes up the inlet", () => {
   const camera = new Vector3(300, 120, -5000);

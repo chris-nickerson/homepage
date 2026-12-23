@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Quaternion, Vector3, Euler } from "three";
-import { FlightPresentation } from "../src/flight/flight-presentation";
+import { FlightPresentation } from "../src/simulation/flight/flight-presentation";
 function pose() {
   return {
     position: new Vector3(),

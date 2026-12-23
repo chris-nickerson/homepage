@@ -1,8 +1,8 @@
 import * as T from "three";
-import { createAircraft } from "../src/aircraft/aircraft";
-import { inletSun } from "../src/inlet/light";
-import type { AircraftId } from "../src/flight/fleet";
-import { bakeInletEnvironment } from "../src/sky/inlet-sky";
+import { createAircraft } from "../src/simulation/aircraft/aircraft";
+import { inletSun } from "../src/simulation/inlet/light";
+import type { AircraftId } from "../src/fleet";
+import { bakeInletEnvironment } from "../src/simulation/sky/inlet-sky";
 
 export const WIDTH = 840;
 export const HEIGHT = 510;
@@ -23,7 +23,7 @@ export async function renderPreview(id: AircraftId) {
 
   const scene = new T.Scene();
   const sky = await new T.TextureLoader().loadAsync(
-    new URL("../src/sky/storm-sky.webp", import.meta.url).href,
+    new URL("../src/simulation/sky/storm-sky.webp", import.meta.url).href,
   );
   scene.environment = bakeInletEnvironment(renderer, sky).texture;
   scene.environmentIntensity = 0.8;

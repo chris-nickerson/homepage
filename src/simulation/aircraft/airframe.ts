@@ -6,7 +6,7 @@ import {
   PropellerMotion,
   type AircraftState,
 } from "./aircraft-motion";
-import type { AircraftId } from "../flight/fleet";
+import type { AircraftId } from "../../fleet";
 import { navigationLights } from "./navigation-lights";
 
 export const AIRFRAME_SCALE = 2;

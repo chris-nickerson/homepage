@@ -101,9 +101,8 @@ export async function startProbe(page: Page, seed = 42) {
   await page.goto(`./?seed=${seed}&fallback`);
   await page.locator(".fallback-mode").waitFor();
   return page.evaluateHandle(async (url) => {
-    const { Simulation }: typeof import("../src/simulation") = await import(
-      url
-    );
+    const { Simulation }: typeof import("../src/simulation/simulation") =
+      await import(url);
     const host = document.createElement("div");
     host.style.cssText = "position:fixed;inset:0";
     document.body.append(host);

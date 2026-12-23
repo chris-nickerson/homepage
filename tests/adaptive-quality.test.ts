@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AdaptiveQuality } from "../src/view/adaptive-quality";
+import { AdaptiveQuality } from "../src/simulation/view/adaptive-quality";
 
 for (const timer of [true, false]) {
   test(`adaptive resolution recovers after sustained headroom (GPU timer: ${timer})`, () => {

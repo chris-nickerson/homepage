@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Flight } from "../src/flight/flight";
-import { Watershed, GRID } from "../src/land/hydrology";
-import { terrainHeight } from "../src/inlet/terrain";
+import { Flight } from "../src/simulation/flight/flight";
+import { Watershed, GRID } from "../src/simulation/land/hydrology";
+import { terrainHeight } from "../src/simulation/inlet/terrain";
 
 test("surface flux and infiltration conserve water including sea discharge and evaporation", () => {
   const w = new Watershed();
@@ -90,7 +90,7 @@ test("automatic flight remains finite and above the shared terrain for ten simul
   }
 });
 test("guided arrivals reach water safely and settle onto their float displacement", async () => {
-  const { Arrival } = await import("../src/flight/arrival");
+  const { Arrival } = await import("../src/simulation/flight/arrival");
   for (const id of ["memory", "workshop", "dock"] as const) {
     const f = new Flight(),
       a = new Arrival(id, f);
@@ -127,8 +127,8 @@ test("guided arrivals reach water safely and settle onto their float displacemen
 
 test("the guided landing lanes clear the terrain and pier, and park beside a boarding deck", async () => {
   const { Scene, Raycaster, Vector3 } = await import("three");
-  const { createBuildings } = await import("../src/land/buildings");
-  const { places } = await import("../src/inlet/places");
+  const { createBuildings } = await import("../src/simulation/land/buildings");
+  const { places } = await import("../src/simulation/inlet/places");
   const scene = new Scene();
   const { roots } = createBuildings(scene);
   scene.updateMatrixWorld(true);
@@ -176,7 +176,7 @@ test("detail boundaries interpolate the actual terrain mesh orientation and tria
     DoubleSide,
   } = await import("three");
   const { terrainMeshHeight, WORLD_SIZE } = await import(
-    "../src/inlet/terrain"
+    "../src/simulation/inlet/terrain"
   );
   const n = 16,
     g = new PlaneGeometry(WORLD_SIZE, WORLD_SIZE, n, n);

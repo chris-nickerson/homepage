@@ -1,4 +1,4 @@
-import type { Simulation } from "../simulation";
+import type { Simulation } from "../simulation/simulation";
 import { $, setText } from "./dom";
 import { placeContent } from "./profile-view";
 

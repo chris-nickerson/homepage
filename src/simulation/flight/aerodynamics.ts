@@ -1,5 +1,5 @@
 import { MathUtils } from "three";
-import type { AircraftId } from "./fleet";
+import type { AircraftId } from "../../fleet";
 import { GRAVITY, clamp, smoothstep } from "../math";
 
 /** SI units. Wing loading is mass per square metre. Prop power is shaft watts per kilogram at the propeller, jet thrust is newtons per kilogram. */

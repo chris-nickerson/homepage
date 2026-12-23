@@ -3,7 +3,7 @@ import type { ValleyWind } from "../inlet/valley-wind";
 import { FLOAT_HEIGHT, buoyancy } from "./float-contact";
 import { riverCenter, terrainHeight } from "../inlet/terrain";
 import { clamp, smoothstep, GRAVITY } from "../math";
-import type { AircraftId } from "./fleet";
+import type { AircraftId } from "../../fleet";
 import {
   Controls,
   densityRatio,

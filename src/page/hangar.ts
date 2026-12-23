@@ -1,4 +1,4 @@
-import { fleet, isAircraftId, type AircraftId } from "../flight/fleet";
+import { fleet, isAircraftId, type AircraftId } from "../fleet";
 import { $ } from "./dom";
 
 const storageKey = "chris-home.aircraft";

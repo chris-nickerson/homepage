@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BufferAttribute, Scene } from "three";
-import { Flight } from "../src/flight/flight";
+import { Flight } from "../src/simulation/flight/flight";
 import {
   WaterRelease,
   DROPS_PER_SECOND,
   predictWaterImpact,
-} from "../src/release/water-release";
-import { SurfaceSpray } from "../src/aircraft/surface-spray";
+} from "../src/simulation/release/water-release";
+import { SurfaceSpray } from "../src/simulation/aircraft/surface-spray";
 
 const dt = 1 / 60;
 

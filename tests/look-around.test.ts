@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LookAround } from "../src/view/look-around";
+import { LookAround } from "../src/simulation/view/look-around";
 
 function settle(look: LookAround, seconds: number, still = false) {
   for (let t = 0; t < seconds; t += 1 / 60) look.update(1 / 60, still, false);

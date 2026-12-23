@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Watershed } from "../src/land/hydrology";
-import { WatershedStore } from "../src/land/watershed-store";
+import { Watershed } from "../src/simulation/land/hydrology";
+import { WatershedStore } from "../src/simulation/land/watershed-store";
 
 test("a stale tab cannot save over newer progress or resurrect a reset", () => {
   let saved: string | null = null;

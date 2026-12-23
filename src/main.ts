@@ -6,10 +6,10 @@ import {
   populateProfile,
   renderStory,
 } from "./page/profile-view";
-import { fleet } from "./flight/fleet";
+import { fleet } from "./fleet";
 import { createHangar, showAircraft } from "./page/hangar";
 import { createAnnouncements } from "./page/announcements";
-import { Soundscape } from "./sound/soundscape";
+import { Soundscape } from "./page/sound/soundscape";
 import { createPostcard } from "./page/postcard";
 import { $ } from "./page/dom";
 import {
@@ -19,8 +19,8 @@ import {
   showStatus,
 } from "./page/panels";
 import { createSheets } from "./page/sheets";
-import type { Quality, Simulation } from "./simulation";
-import type { PlaceId } from "./inlet/places";
+import type { Quality, Simulation } from "./simulation/simulation";
+import type { PlaceId } from "./simulation/inlet/places";
 
 /** The browser tests in e2e/ read the flight and set up landings through this hook. */
 export interface FlightHook {
@@ -430,7 +430,7 @@ requestAnimationFrame(() =>
         fallback();
         return;
       }
-      const { Simulation } = await import("./simulation");
+      const { Simulation } = await import("./simulation/simulation");
       const started = await Simulation.create(
         $("scene"),
         reduced.matches,

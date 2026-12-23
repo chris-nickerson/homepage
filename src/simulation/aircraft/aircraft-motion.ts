@@ -1,5 +1,5 @@
 import { MathUtils } from "three";
-import { propellerRpm, type AircraftId } from "../flight/fleet";
+import { propellerRpm, type AircraftId } from "../../fleet";
 
 const { clamp, damp, smoothstep } = MathUtils;
 
