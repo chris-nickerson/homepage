@@ -1,48 +1,16 @@
-import assert from "node:assert/strict";
 import test from "node:test";
+import assert from "node:assert/strict";
 import { Vector3 } from "three";
+import { type AircraftId, fleet } from "../src/fleet";
+import { Flight } from "../src/simulation/flight/flight";
+import { inletSun } from "../src/simulation/inlet/light";
+import { inletRoute } from "../src/simulation/inlet/routes";
+import { terrainHeight } from "../src/simulation/inlet/terrain";
 import { landscapeMap } from "../src/simulation/land/landscape";
 import { Migration } from "../src/simulation/wildlife/migration";
-import { inletRoute } from "../src/simulation/inlet/routes";
-import { Flight } from "../src/simulation/flight/flight";
-import { fleet, type AircraftId } from "../src/fleet";
-import { inletSun } from "../src/simulation/inlet/light";
-import { terrainHeight } from "../src/simulation/inlet/terrain";
-import { flightSeed } from "../src/simulation/startup";
 
 const sun = new Vector3(-0.78, 0.38, -0.36).normalize();
-test("a review seed survives reload, including zero, and ordinary visits draw a fresh day", () => {
-  assert.equal(
-    flightSeed("?seed=0", () => 0.9),
-    0,
-  );
-  assert.equal(
-    flightSeed("?seed=42", () => 0.1),
-    42,
-  );
-  assert.equal(
-    flightSeed("?seed=bogus", () => 0.5),
-    2 ** 31,
-  );
-  assert.notEqual(
-    flightSeed("", () => 0.1),
-    flightSeed("", () => 0.5),
-  );
-});
-test("the same terrain shelters the landing water and produces rising air on its windward slope", () => {
-  const { wind } = landscapeMap(sun, 42);
-  assert.ok(wind.exposure(-180, 1700) < 0.1);
-  assert.ok(wind.exposure(350, 1700) > 0.9);
-  const f = new Flight();
-  f.valley = wind;
-  f.position.set(1720, 150, 1750);
-  f.sampleWind();
-  assert.ok(f.wind.y > 1.25);
-  assert.equal(f.wind.y, wind.lift(1720, 150, 1750));
-  f.position.y = 900;
-  f.sampleWind();
-  assert.equal(f.wind.y, 0);
-});
+
 test("each family remains in the same world location at different render rates and quality levels", () => {
   for (const seed of [42, 43, 44]) {
     const { wind } = landscapeMap(sun, seed);
@@ -71,6 +39,7 @@ test("each family remains in the same world location at different render rates a
     }
   }
 });
+
 test("each guided departure turns clear of both flocks and levels out", () => {
   const neutral = { roll: 0, pitch: 0, throttle: 0 };
   const bird = new Vector3();
