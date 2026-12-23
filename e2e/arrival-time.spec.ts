@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { ready } from "./support";
 
 // The "timing" project runs this file alone, after the other browser tests, so the GPU is not shared.
-test.describe.configure({ mode: "serial" });
+// To run it without them: npx playwright test --project=timing --no-deps
 
 for (const [width, height] of [
   [1440, 900],
