@@ -255,8 +255,9 @@ $("sound").addEventListener("click", async () => {
     toast("Sound isn’t available in this browser.");
   }
 });
-$("quality").addEventListener("change", (e) => {
-  sim?.setQuality((e.target as HTMLSelectElement).value as Quality);
+const chosenQuality = () => $<HTMLSelectElement>("quality").value as Quality;
+$("quality").addEventListener("change", () => {
+  sim?.setQuality(chosenQuality());
   updateUI();
 });
 $("grow").addEventListener("click", () => {
@@ -446,6 +447,8 @@ requestAnimationFrame(() =>
       );
       sim = started;
       experience.classList.add("flight-ready");
+      // Safari restores the choice when the visitor comes back to the page.
+      if (chosenQuality() !== "auto") sim.setQuality(chosenQuality());
       showAircraft(sim.aircraftId);
       sim.onUpdate = () => updateUI(false);
       sim.onInstruments = updateInstruments;

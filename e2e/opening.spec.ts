@@ -316,3 +316,19 @@ test.describe("on a still frame", () => {
     await expect(page.locator("#experience")).toHaveClass(/piloting/);
   });
 });
+
+test("coming back to the page draws the flight as the rendering choice says", async ({
+  page,
+}) => {
+  await page.goto("./?seed=42");
+  await ready(page);
+  await page.locator("#help").click();
+  await page.locator("#quality").selectOption("low");
+  await page.goto("./icons.svg");
+  await page.goBack();
+  await ready(page);
+  // Safari puts the choice back as it was, and Chromium starts it afresh.
+  const low = (await page.locator("#quality").inputValue()) === "low";
+  const scale = expect(page.locator("#performance"));
+  await (low ? scale : scale.not).toContainText("0.80× render scale");
+});
