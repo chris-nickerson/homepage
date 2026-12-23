@@ -1,52 +1,7 @@
 import * as T from "three";
-import { surface, type Airframe } from "./airframe";
+import { hullGeometry, surface, type Airframe, type Station } from "./airframe";
 
 type Point = [number, number, number];
-export type Station = [
-  z: number,
-  halfWidth: number,
-  halfHeight: number,
-  centerY: number,
-];
-
-/** Lofts the body through transverse sections. UVs give longitudinal position and
- * height relative to the section centre, from −1 at the belly to 1 at the crown. */
-export function hullGeometry(stations: Station[], fullness: number) {
-  const positions: number[] = [],
-    uv: number[] = [],
-    indices: number[] = [];
-  const section = new T.CatmullRomCurve3(
-    stations.map(([z, w, h]) => new T.Vector3(w, h, z)),
-  );
-  const spine = new T.CatmullRomCurve3(
-    stations.map(([z, , , y]) => new T.Vector3(0, y, z)),
-  );
-  const rows = (stations.length - 1) * 6,
-    sides = 48;
-  for (let row = 0; row <= rows; row++) {
-    const p = section.getPoint(row / rows),
-      center = spine.getPoint(row / rows);
-    for (let i = 0; i <= sides; i++) {
-      const angle = (i / sides) * Math.PI * 2,
-        x = Math.sin(angle),
-        y = Math.cos(angle);
-      const height = Math.sign(y) * Math.abs(y) ** fullness;
-      positions.push(
-        Math.max(0.001, p.x) * Math.sign(x) * Math.abs(x) ** fullness,
-        center.y + height * Math.max(0.001, p.y),
-        p.z,
-      );
-      uv.push(p.z, height);
-      if (row < rows && i < sides) {
-        const a = row * (sides + 1) + i,
-          b = a + sides + 1;
-        indices.push(a, b, a + 1, b, b + 1, a + 1);
-      }
-    }
-  }
-  return surface(positions, uv, indices);
-}
-
 function paintBands(
   base: T.MeshPhysicalMaterial,
   field: number,

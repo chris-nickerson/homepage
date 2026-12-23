@@ -1,6 +1,11 @@
 import * as T from "three";
-import { AIRFRAME_SCALE, type Airframe, surface } from "./airframe";
-import { hullGeometry, type Station } from "./monoplanes";
+import {
+  AIRFRAME_SCALE,
+  hullGeometry,
+  surface,
+  type Airframe,
+  type Station,
+} from "./airframe";
 import { FLOAT_HEIGHT } from "../flight/float-contact";
 
 /** Starboard tip in local model coordinates, before the aircraft's scale and pose. */
