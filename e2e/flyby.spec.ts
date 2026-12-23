@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { collectErrors, expectAircraftInFrame, ready, stats } from "./support";
+import {
+  collectErrors,
+  expectAircraftInFrame,
+  misnamed,
+  ready,
+  stats,
+} from "./support";
 
 test("a go-around restores free flight and the flyby camera", async ({
   page,
@@ -8,7 +14,7 @@ test("a go-around restores free flight and the flyby camera", async ({
   await ready(page);
   await page.getByRole("button", { name: "How this world works" }).click();
   await page.getByRole("button", { name: "Practice a water landing" }).click();
-  const pass = page.getByRole("button", { name: "Flyby camera" });
+  const pass = page.locator("#flyby");
   await expect(page.locator("#landing-panel")).toBeVisible();
   await expect(pass).toBeHidden();
   await page.locator("#throttle").press("End");
@@ -35,7 +41,7 @@ for (const [width, height] of [
       const errors = collectErrors(page);
       await page.goto("./?seed=42");
       await ready(page);
-      const pass = page.getByRole("button", { name: "Flyby camera" });
+      const pass = page.locator("#flyby");
       await expect(pass).toBeHidden();
       await page.locator("#fly").click();
       if (touch) {
@@ -44,7 +50,9 @@ for (const [width, height] of [
       } else {
         await page.keyboard.press("v");
       }
-      await expect(pass).toHaveAttribute("aria-pressed", "true");
+      await expect(pass).toHaveAccessibleName("Chase camera");
+      await expect(pass).toHaveClass(/\bon\b/);
+      expect(await misnamed(page)).toEqual([]);
       const begin = await stats(page);
       expect(begin.flyby).toBe(true);
       const midway = await page.waitForFunction((t) => {
@@ -55,12 +63,14 @@ for (const [width, height] of [
       expect(side.flyby).toBe(true);
       expect(side.camera.view).not.toEqual(begin.camera.view);
       expectAircraftInFrame(side);
-      await expect(pass).toHaveAttribute("aria-pressed", "false");
+      await expect(pass).toHaveAccessibleName("Flyby camera");
+      await expect(pass).not.toHaveClass(/\bon\b/);
+      expect(await misnamed(page)).toEqual([]);
       const after = await stats(page);
       expect(after.assisted).toBe(false);
       expectAircraftInFrame(after);
       await pass.click();
-      await expect(pass).toHaveAttribute("aria-pressed", "true");
+      await expect(pass).toHaveAccessibleName("Chase camera");
       await page.keyboard.press("r");
       expect((await stats(page)).flyby).toBe(false);
       expect(errors).toEqual([]);

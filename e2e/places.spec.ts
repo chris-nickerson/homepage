@@ -199,15 +199,13 @@ for (const [width, height] of [
         }
         await story.evaluate((sheet) => (sheet.scrollTop = sheet.scrollHeight));
         await expect(story.locator(".close")).toBeInViewport({ ratio: 1 });
-        await expect(page.locator("#pause")).toHaveAttribute(
-          "aria-pressed",
-          "true",
+        await expect(page.locator("#pause")).toHaveAccessibleName(
+          "Resume simulation",
         );
         await page.keyboard.press("Escape");
         if (id === "memory") await expect(introduction).toBeFocused();
-        await expect(page.locator("#pause")).toHaveAttribute(
-          "aria-pressed",
-          String(still),
+        await expect(page.locator("#pause")).toHaveAccessibleName(
+          still ? "Resume simulation" : "Pause simulation",
         );
       }
 
@@ -294,9 +292,8 @@ for (const [width, height] of [
           // Safari does not focus a button when it is clicked, so there it has no focus to return.
           if (browserName === "chromium")
             await expect(page.locator("#place-read")).toBeFocused();
-          await expect(page.locator("#pause")).toHaveAttribute(
-            "aria-pressed",
-            "true",
+          await expect(page.locator("#pause")).toHaveAccessibleName(
+            "Resume simulation",
           );
         } else await page.keyboard.press("Escape");
       }

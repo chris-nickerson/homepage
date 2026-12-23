@@ -68,13 +68,15 @@ test("losing the context in flight restores the static page and frees the render
   await page.goto("./");
   await ready(page);
   await page.getByRole("button", { name: "Go flying", exact: true }).click();
-  await page.getByRole("button", { name: "Enable sound" }).click();
+  await page.getByRole("button", { name: "Sound off" }).click();
   await expect(page.locator("#sound")).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Night flight", exact: true }).click();
   await page.locator("#water").click();
   await page.locator("#pause").click();
   await expect(page.locator("#water")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#pause")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#pause")).toHaveAccessibleName(
+    "Resume simulation",
+  );
   await page.locator("#scene").focus();
   const canvas = await page.evaluateHandle(() => {
     const canvas = document.querySelector("#scene canvas")!;
@@ -86,7 +88,8 @@ test("losing the context in flight restores the static page and frees the render
   await expect(page.locator("#fallback")).toBeVisible();
   await expect(page.locator(".loading-screen")).toBeHidden();
   await expect(page.locator(".flight-chart")).toBeVisible();
-  for (const id of ["pause", "water", "night-flight"])
+  await expect(page.locator("#pause")).toHaveAccessibleName("Pause simulation");
+  for (const id of ["water", "night-flight"])
     await expect(page.locator(`#${id}`)).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -94,7 +97,7 @@ test("losing the context in flight restores the static page and frees the render
   for (const id of ["pause", "water", "sound", "night-flight", "quality"])
     await expect(page.locator(`#${id}`)).toBeDisabled();
   await expect(page.locator("#sound")).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator("#sound")).toHaveAccessibleName("Enable sound");
+  await expect(page.locator("#sound")).toHaveAccessibleName("Sound off");
   await expect(page.locator("#pilot-power")).toBeHidden();
   await expect(
     page.getByRole("button", { name: "Get to know me" }),
@@ -120,7 +123,7 @@ test("losing the context in flight restores the static page and frees the render
       { message: "nothing keeps the lost canvas alive" },
     )
     .toBe(false);
-  await page.getByRole("button", { name: "About Chris", exact: true }).click();
+  await page.getByRole("button", { name: "About Chris" }).click();
   await expect(
     page.getByRole("heading", { name: "Hi, I’m Chris." }),
   ).toBeVisible();
@@ -210,9 +213,7 @@ test("without WebGL the chart and the profile stand in for the flight", async ({
     await expect(page.locator(".flight-chart")).toBeVisible();
     for (const id of ["sound", "pause", "night-flight", "quality"])
       await expect(page.locator(`#${id}`)).toBeDisabled();
-    await page
-      .getByRole("button", { name: "About Chris", exact: true })
-      .click();
+    await page.getByRole("button", { name: "About Chris" }).click();
     await expect(
       page.getByRole("heading", { name: "Hi, I’m Chris." }),
     ).toBeVisible();

@@ -237,20 +237,12 @@ $("fullscreen").addEventListener("click", async () => {
 document.addEventListener("fullscreenchange", () => {
   const active = Boolean(document.fullscreenElement);
   $("fullscreen").setAttribute("aria-pressed", String(active));
-  $("fullscreen").setAttribute(
-    "aria-label",
-    active ? "Exit full screen" : "Enter full screen",
-  );
 });
 function showSound(enabled: boolean) {
   $("sound").setAttribute("aria-pressed", String(enabled));
-  $("sound").setAttribute(
-    "aria-label",
-    enabled ? "Disable sound" : "Enable sound",
-  );
-  $("sound").querySelector("span")!.textContent = enabled
-    ? "Sound on"
-    : "Sound off";
+  const label = enabled ? "Sound on" : "Sound off";
+  $("sound").setAttribute("aria-label", label);
+  $("sound").querySelector("span")!.textContent = label;
 }
 $("sound").addEventListener("click", async () => {
   try {
@@ -267,7 +259,7 @@ $("quality").addEventListener("change", (e) => {
 $("grow").addEventListener("click", () => {
   if (!sim) return;
   sim.growing = !sim.growing;
-  $("grow").setAttribute("aria-pressed", String(sim.growing));
+  $("grow").classList.toggle("on", sim.growing);
   $("growth-label").textContent = sim.growing
     ? "Normal speed"
     : "Watch it grow";

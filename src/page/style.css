@@ -344,7 +344,7 @@ button svg,
     0 0 0 3px #dceeb521,
     0 0 8px #cdeea47d;
 }
-#experience:has(#pause[aria-pressed="true"]) .live-mark {
+#experience:has(#pause.on) .live-mark {
   background: var(--flight-accent);
   box-shadow: 0 0 0 3px #ffb28a26;
 }
@@ -608,7 +608,7 @@ button svg,
   white-space: nowrap;
   text-shadow: inherit;
 }
-.bottom-bar button:is([aria-pressed="true"], :enabled:hover) {
+.bottom-bar button:is([aria-pressed="true"], .on, :enabled:hover) {
   color: #f7c69d;
 }
 .bottom-bar .divider {
@@ -647,10 +647,10 @@ button svg,
   font-size: 13px;
 }
 button .icon-on,
-button[aria-pressed="true"] .icon-off {
+button:is([aria-pressed="true"], .on) .icon-off {
   display: none;
 }
-button[aria-pressed="true"] .icon-on {
+button:is([aria-pressed="true"], .on) .icon-on {
   display: inline;
 }
 .kestrel #water svg {
@@ -1604,9 +1604,12 @@ html:not(.profile-ready) .introduction {
   opacity: 0.6;
   margin-left: 10px;
 }
-.growth-button[aria-pressed="true"] {
+.growth-button.on {
   border-color: #bed39a;
   color: #dbe7bc;
+}
+.growth-button.on small {
+  display: none;
 }
 #autopilot {
   margin-left: 15px;
@@ -3122,7 +3125,7 @@ html:not(.profile-ready) .introduction {
 .dynamics-values b {
   font-weight: 500;
 }
-#flyby[aria-pressed="true"] {
+#flyby.on {
   color: #ffd5aa;
 }
 .instruments .flight-dynamics {

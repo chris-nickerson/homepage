@@ -85,7 +85,7 @@ export function showAircraft(id: AircraftId) {
     .setAttribute("href", jet ? "./icons.svg#flower" : "./icons.svg#drop");
   $("touch-water").setAttribute(
     "aria-label",
-    jet ? "Hold to drop flowers" : "Hold to release water",
+    jet ? "Bloom, hold to drop flowers" : "Spray, hold to release water",
   );
   $("touch-water").textContent = jet ? "Bloom" : "Spray";
   $("release-key").textContent = jet ? "flowers" : "water";

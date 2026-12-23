@@ -30,9 +30,7 @@ for (const [width, height, place] of [
       const errors = collectErrors(page);
       await page.goto("./");
       await ready(page);
-      await page
-        .getByRole("button", { name: "About Chris", exact: true })
-        .click();
+      await page.getByRole("button", { name: "About Chris" }).click();
       await expect(
         page.getByRole("heading", { name: "Hi, I’m Chris." }),
       ).toBeVisible();
