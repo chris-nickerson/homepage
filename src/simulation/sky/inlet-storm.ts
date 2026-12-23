@@ -1,5 +1,4 @@
 import * as T from "three";
-import { createCascades } from "../land/cascades";
 import { Lightning, type Strike } from "./lightning";
 import { Rain } from "./rain";
 import { StormCycle } from "./storm-cycle";
@@ -12,11 +11,8 @@ import { seededRandom, smoothstep } from "../math";
 type Inlet = {
   scene: T.Scene;
   camera: T.PerspectiveCamera;
-  world: {
-    surfaceHeight(x: number, z: number): number;
-    /** Dims the direct and sky light under a deck covering `cover` of the sky. */
-    setStorm(cover: number): void;
-  };
+  /** Dims the direct and sky light under a deck covering `cover` of the sky. */
+  dimLight(cover: number): void;
   /** The scene the cloud pass draws, and what its shaders read. */
   pipeline: { clouds: T.Scene; view: SceneUniforms };
   uniforms: StormUniforms;
@@ -27,7 +23,7 @@ type Inlet = {
 };
 
 /** The storm over the inlet. It runs the weather, chooses where lightning falls, and shows both in the
- * sky, on the land and on the cliffs. */
+ * sky and in the light it leaves the land. */
 export class InletStorm {
   readonly cycle: StormCycle;
   readonly lightning: Lightning;
@@ -38,7 +34,7 @@ export class InletStorm {
   private readonly rain: Rain;
   private readonly random: () => number;
   static async create(inlet: Inlet, pause: () => Promise<void>) {
-    const { scene, low, world, pipeline, uniforms } = inlet;
+    const { low, pipeline, uniforms } = inlet;
     const sky = await createStormSky(
       pipeline.clouds,
       low,
@@ -46,18 +42,11 @@ export class InletStorm {
       uniforms,
       pause,
     );
-    const cascades = await createCascades(
-      scene,
-      world.surfaceHeight,
-      uniforms,
-      pause,
-    );
-    return new InletStorm(inlet, sky, cascades);
+    return new InletStorm(inlet, sky);
   }
   private constructor(
     private readonly inlet: Inlet,
     private readonly sky: Awaited<ReturnType<typeof createStormSky>>,
-    private readonly cascades: Awaited<ReturnType<typeof createCascades>>,
   ) {
     const { scene, pipeline, uniforms, seed, low, still } = inlet;
     this.random = seededRandom(seed ^ 0x2b7e);
@@ -152,7 +141,7 @@ export class InletStorm {
     }: { survey: number; wind: T.Vector3; night: boolean },
   ) {
     const { cycle, lightning } = this;
-    const { scene, camera, world, uniforms: u } = this.inlet;
+    const { scene, camera, uniforms: u } = this.inlet;
     // The survey map reads the ground, so the weather clears out of its way.
     const seen = 1 - survey;
     u.uStorm.value = cycle.cover < 0.003 ? 0 : cycle.cover * seen;
@@ -166,10 +155,9 @@ export class InletStorm {
       (1 - smoothstep(DECK_BASE - 50, DECK_BASE + 650, camera.position.y));
     scene.environmentIntensity = SKY_STRENGTH * (1 - 0.45 * cycle.cover);
     this.sky.update(time, survey);
-    world.setStorm(u.uStorm.value * u.uBelow.value);
+    this.inlet.dimLight(u.uStorm.value * u.uBelow.value);
     // From above the deck, or over the map, only the glow inside the cloud shows.
     lightning.mesh.visible = lightning.lit && u.uBelow.value >= 0.5;
-    this.cascades.update(time, cycle.discharge, survey);
     const { width, height } = lightning.target;
     this.rain.update(time, camera, wind, width, height, night);
   }

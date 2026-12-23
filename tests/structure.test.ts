@@ -61,6 +61,20 @@ test("the simulation's folders depend on one another in one direction", () => {
   for (const name of needs.keys()) visit(name, []);
 });
 
+test("the land and the sky build only on the facts of the inlet", () => {
+  for (const folder of ["land", "sky"]) {
+    const needs = imports.filter(
+      ({ from, to }) =>
+        from.startsWith(`simulation/${folder}/`) &&
+        /^simulation\/\w+\//.test(to) &&
+        !to.startsWith(`simulation/${folder}/`),
+    );
+    assert.ok(needs.length);
+    for (const { from, to } of needs)
+      assert.ok(to.startsWith("simulation/inlet/"), `${from} depends on ${to}`);
+  }
+});
+
 test("the page never waits for three.js", () => {
   const reached = new Set(["main.ts"]);
   for (const file of reached)

@@ -11,7 +11,7 @@ test("a paused map redraws runoff after a storage change and a reset", async ({
   const result = await probe.evaluate((sim, key) => {
     sim.setMap(true);
     const { watershed } = sim;
-    const runoff = sim["runoff"];
+    const runoff = sim.world.runoff;
     const channels = () =>
       runoff.mesh.visible ? runoff.mesh.geometry.drawRange.count : 0;
     const saved = watershed.snapshot();

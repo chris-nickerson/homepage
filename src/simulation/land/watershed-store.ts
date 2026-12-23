@@ -1,4 +1,4 @@
-import { SAVE_KEY, type Watershed } from "./hydrology";
+import { SAVE_KEY, type Watershed } from "./watershed";
 
 export class WatershedStore {
   available = true;

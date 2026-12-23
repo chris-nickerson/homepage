@@ -1,11 +1,8 @@
 import { bindFlightControls } from "./page/flight-controls";
 import "./page/style.css";
 import { animateEclipse } from "./page/eclipse";
-import {
-  placeContent,
-  populateProfile,
-  renderStory,
-} from "./page/profile-view";
+import { placeContent } from "./page/profile";
+import { populateProfile, renderStory } from "./page/profile-view";
 import { fleet } from "./fleet";
 import { createHangar, showAircraft } from "./page/hangar";
 import { createAnnouncements } from "./page/announcements";
@@ -217,7 +214,7 @@ $("postcard-camera").addEventListener("click", takePostcard);
 $("view").addEventListener("click", toggleView);
 function toggleStorm() {
   if (!sim) return;
-  sim.storm.toggle();
+  sim.world.storm.toggle();
   announcements.stormToggled(sim);
   updateUI();
 }
@@ -452,7 +449,7 @@ requestAnimationFrame(() =>
       showAircraft(sim.aircraftId);
       sim.onUpdate = () => updateUI(false);
       sim.onInstruments = updateInstruments;
-      sim.storm.onThunder = (distance, pan, strength) =>
+      sim.world.storm.onThunder = (distance, pan, strength) =>
         sound.thunder(distance, pan, strength);
       setFlightAvailable(true);
       if (currentSheet() || (reduced.matches && !sim.paused))

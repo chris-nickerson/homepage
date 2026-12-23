@@ -45,7 +45,7 @@ function mountainRelief(x: number, z: number) {
   return 140 + mass * (0.5 + ridge * 0.65);
 }
 
-/** One shared height function drives geometry, collisions, trees, and the hydrology. */
+/** One shared height function drives geometry, collisions, trees and the watershed. */
 export function terrainHeight(x: number, z: number) {
   const warp = (fbm(x * 0.0006 + 40, z * 0.0006 + 30, 3) - 0.4) * 260;
   const d = Math.abs(x - riverCenter(z) + warp);

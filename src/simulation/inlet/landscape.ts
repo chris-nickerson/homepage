@@ -1,7 +1,7 @@
-import { ValleyWind } from "../inlet/valley-wind";
+import { ValleyWind } from "./valley-wind";
 import * as T from "three";
-import { groves } from "../inlet/groves";
-import { terrainHeight, WORLD_SIZE } from "../inlet/terrain";
+import { groves } from "./groves";
+import { terrainHeight, WORLD_SIZE } from "./terrain";
 import { clamp, fbm, gridPoint, smoothstep } from "../math";
 
 function forestDensity(x: number, z: number, y: number) {

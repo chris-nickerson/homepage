@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { terrainHeight } from "../src/simulation/inlet/terrain";
-import { canPlantTree, forestCover } from "../src/simulation/land/landscape";
+import { canPlantTree, forestCover } from "../src/simulation/inlet/landscape";
 import { seededRandom } from "../src/simulation/math";
 
 test("skipping slope probes preserves seeded tree placement and clearing edges", () => {

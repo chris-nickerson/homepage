@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
-import { GRID, Watershed } from "../src/simulation/land/hydrology";
+import { GRID, Watershed } from "../src/simulation/land/watershed";
 import { Runoff } from "../src/simulation/land/runoff";
 
 test("runoff uploads the visible channels after they dry, change strength, or reappear", () => {

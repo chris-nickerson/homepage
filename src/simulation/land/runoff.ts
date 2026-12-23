@@ -1,7 +1,7 @@
 import * as T from "three";
 import { terrainHeight, WORLD_SIZE } from "../inlet/terrain";
 import { clamp, gridPoint, hash } from "../math";
-import { GRID, type Watershed } from "./hydrology";
+import { GRID, type Watershed } from "./watershed";
 
 /** Visible runoff is derived from the same reservoir and height grid as infiltration. */
 export class Runoff {

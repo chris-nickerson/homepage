@@ -1,35 +1,6 @@
 import { $, onBackdropPress } from "./dom";
-import { profile } from "./profile";
+import { placeContent, profile } from "./profile";
 import type { PlaceId } from "../simulation/inlet/places";
-
-export const placeContent: Record<
-  PlaceId,
-  {
-    title: string;
-    subtitle: string;
-    copy: string;
-    action: string;
-  }
-> = {
-  memory: {
-    title: "The field station",
-    subtitle: "A little about me",
-    copy: "I grew up in the northeast, studied aerospace, and now work on AI agents.",
-    action: "Read about me",
-  },
-  workshop: {
-    title: "The workshop",
-    subtitle: "A few things I’ve built",
-    copy: "Some of what I’ve built at Writer and on my own time.",
-    action: "Explore my work",
-  },
-  dock: {
-    title: "The quiet dock",
-    subtitle: "Away from the keyboard",
-    copy: "A bit about my hobbies and some trips Taylor and I have taken.",
-    action: "Read more",
-  },
-};
 
 /** One paragraph per blank-line-separated block, as plain text: markup in the profile shows literally. */
 export function renderParagraphs(host: HTMLElement, value: string) {

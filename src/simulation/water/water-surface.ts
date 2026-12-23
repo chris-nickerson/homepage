@@ -3,7 +3,7 @@ import { noiseGLSL, type StormUniforms } from "../glsl";
 import { inletMoon, inletSun, sunlightGLSL } from "../inlet/light";
 import { WATER_SIZE } from "../inlet/terrain";
 import type { ValleyWind } from "../inlet/valley-wind";
-import { landscapeGLSL } from "../land/landscape";
+import { landscapeGLSL } from "../inlet/landscape";
 import { showerGLSL } from "../sky/shower";
 import { LiveWater } from "./live-water";
 import { createWaveSlopeTexture } from "./wave-slopes";

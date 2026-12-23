@@ -1,6 +1,6 @@
 import * as T from "three";
 import { sunlightGLSL } from "../inlet/light";
-import { landscapeGLSL } from "./landscape";
+import { landscapeGLSL } from "../inlet/landscape";
 import { detailRegionGLSL } from "./shore";
 import { noiseGLSL, slopeNormalGLSL } from "../glsl";
 import { seededRandom, clamp, smoothstep } from "../math";
