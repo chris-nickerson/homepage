@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { groves } from "../src/simulation/inlet/groves";
-import { terrainHeight } from "../src/simulation/inlet/terrain";
+import { terrainHeight, WORLD_SIZE } from "../src/simulation/inlet/terrain";
 import { canPlantTree, landscapeMap } from "../src/simulation/inlet/landscape";
 import { seededRandom } from "../src/simulation/math";
 
@@ -53,9 +53,20 @@ test("no tree stands in a grove, above the tree line or at the water's edge", ()
   assert.ok(shore > 100 && heights > 100);
 });
 
-test("the map carries the wind's shelter to the water", () => {
+test("the map carries shade, forest, height and the wind's shelter", () => {
   const { map, wind } = landscapeMap(42);
   const alpha = map.image.data!.filter((_, i) => i % 4 === 3);
   const wrong = alpha.findIndex((value, i) => value !== wind.exposed[i]);
   assert.equal(wrong, -1, "the first cell that differs");
+  const size = map.image.width;
+  const cell = (metres: number) =>
+    Math.round((metres / WORLD_SIZE + 0.5) * (size - 1));
+  const at = (x: number, z: number) => {
+    const i = 4 * (cell(z) * size + cell(x));
+    return [...map.image.data!.subarray(i, i + 3)];
+  };
+  // A wooded hillside that faces away from the sun, and open water in the middle of the inlet.
+  assert.ok(at(-2000, 4650).every((value) => value > 200));
+  assert.ok(at(0, 0).every((value) => value < 50));
+  assert.ok(map.version > 0, "the map is never sent to the graphics card");
 });

@@ -7,7 +7,7 @@ import {
   type SceneUniforms,
   noiseGLSL,
 } from "../glsl";
-import { inletSun } from "../inlet/light";
+import { DAY, inletSun } from "../inlet/light";
 import { smoothstep } from "../math";
 
 /** The shower and its bow along one ray, for any pass that knows where the ray meets the scene.
@@ -70,7 +70,7 @@ export class Shower {
   readonly uniforms = {
     uRainbow: { value: this.texture },
     uAntiSun: { value: new T.Vector3() },
-    uSunColor: { value: new T.Color() },
+    uSunColor: { value: new T.Color(DAY.sun) },
     uShower: { value: new T.Vector4(0, 0, SHOWER_RADIUS, CLOUD_BASE) },
     uRainbowStrength: { value: 0 },
     uShowerTime: { value: 0 },
@@ -85,14 +85,12 @@ export class Shower {
   private readonly down: T.Vector2;
   /** `onReady` runs once the table arrives, so a still frame can be redrawn with it. */
   constructor(
-    sunColor: T.Color,
     scene: SceneUniforms,
     private readonly onReady: () => void,
   ) {
     this.texture.minFilter = this.texture.magFilter = T.LinearFilter;
     this.texture.colorSpace = T.NoColorSpace;
     this.uniforms.uAntiSun.value.copy(inletSun).negate();
-    this.uniforms.uSunColor.value.copy(sunColor);
     this.down = new T.Vector2(-inletSun.x, -inletSun.z).normalize();
     const { uDepth, uNearFar, uProjectionInverse, uCameraWorld, uCamera } =
       scene;

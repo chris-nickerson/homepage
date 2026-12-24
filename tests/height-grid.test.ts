@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
+import { stormUniforms } from "../src/simulation/glsl";
+import { WATER_SIZE } from "../src/simulation/inlet/terrain";
+import { createCloseGround } from "../src/simulation/land/close-ground";
+import { createGround } from "../src/simulation/land/ground";
+import { createHeadwall } from "../src/simulation/land/headwall";
 import { omitLakeBed, terrainTiles } from "../src/simulation/land/height-grid";
+import { Watershed } from "../src/simulation/land/watershed";
 
 test("lake bed culling keeps the shoreline and leaves neighbouring tiles intact", () => {
   const grid = new T.PlaneGeometry(4, 2, 2, 1);
@@ -22,6 +28,31 @@ test("lake bed culling keeps the shoreline and leaves neighbouring tiles intact"
   assert.equal(right.geometry.getIndex(), indices);
   omitLakeBed(right.geometry, 10);
   assert.equal(right.geometry.getIndex()!.count, 0);
+});
+
+test("the inlet's land leaves out what the water hides", async () => {
+  const scene = new T.Scene();
+  const night = { value: 0 };
+  scene.add(createHeadwall(night, true));
+  const ground = await createGround(
+    scene,
+    {
+      low: true,
+      watershed: new Watershed(),
+      landscape: new T.Texture(),
+      storm: stormUniforms(),
+      night,
+      time: { value: 0 },
+    },
+    async () => {},
+  );
+  createCloseGround(scene, true, ground).focus(0, 1800);
+  scene.traverse((object) => {
+    if (!(object instanceof T.Mesh) || !object.geometry.index) return;
+    const drawn = object.geometry.index.count;
+    omitLakeBed(object.geometry, WATER_SIZE);
+    assert.equal(object.geometry.index.count, drawn);
+  });
 });
 
 test("spatial terrain tiles preserve every source triangle and border normal, including partial tiles", () => {

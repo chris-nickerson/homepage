@@ -112,7 +112,7 @@ export async function createWorld(
   const closeGround = createCloseGround(scene, low, ground);
   createShoreDetail(scene);
   await pause();
-  const shower = new Shower(sunlight.color, pipeline.view, onRainbow);
+  const shower = new Shower(pipeline.view, onRainbow);
   const water = createWaterSurface(scene, {
     ...shared,
     wind,
