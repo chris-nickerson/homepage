@@ -5,7 +5,6 @@ import { $, onBackdropPress } from "./dom";
 interface Page {
   simulation: () => Simulation | undefined;
   sound: Soundscape;
-  reduced: MediaQueryList;
   beforeOpen: () => void;
   afterClose: () => void;
 }
@@ -15,29 +14,24 @@ interface Page {
 export function createSheets({
   simulation,
   sound,
-  reduced,
   beforeOpen,
   afterClose,
 }: Page) {
-  let session: { dialog: HTMLDialogElement; pauseOnClose: boolean } | undefined;
+  let current: HTMLDialogElement | undefined;
 
   function closeSheet() {
-    if (!session) return;
-    const { dialog, pauseOnClose } = session;
-    session = undefined;
-    dialog.close();
-    simulation()?.setPaused(pauseOnClose);
+    if (!current) return;
+    current.close();
+    current = undefined;
+    simulation()?.hold(false);
     afterClose();
   }
   function openSheet(id: string) {
     beforeOpen();
-    const sim = simulation();
     const dialog = $<HTMLDialogElement>(id);
-    const pauseOnClose =
-      session?.pauseOnClose ?? sim?.paused ?? reduced.matches;
-    session?.dialog.close();
-    session = { dialog, pauseOnClose };
-    sim?.setPaused(true);
+    current?.close();
+    current = dialog;
+    simulation()?.hold(true);
     sound.setPaused(true);
     dialog.showModal();
     dialog.scrollTop = 0;
@@ -53,16 +47,12 @@ export function createSheets({
     onBackdropPress(dialog, closeSheet);
     dialog.addEventListener("close", () => {
       // Replacing one sheet queues its close event after the next sheet opens.
-      if (session?.dialog === dialog && !dialog.open) closeSheet();
+      if (current === dialog && !dialog.open) closeSheet();
     });
   });
   return {
     openSheet,
     closeSheet,
-    currentSheet: () => session?.dialog,
-    /** Keeps the flight paused after the open sheet closes. */
-    stayPaused() {
-      if (session) session.pauseOnClose = true;
-    },
+    currentSheet: () => current,
   };
 }

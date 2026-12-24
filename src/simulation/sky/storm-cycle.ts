@@ -13,7 +13,7 @@ const DOWNPOUR_SECONDS = 48;
 const BREAKDOWN = 5.2;
 /** Seconds of flight between flashes, so that no two are seen within 2.4 s. That is well under the three a
  * second that can trigger photosensitive seizures. The rest is margin: one frame may carry 0.1 s of
- * flight, and coming back to the tab adds a tick. */
+ * flight. */
 export const FLASH_INTERVAL = 2.6;
 
 const approach = (value: number, target: number, seconds: number, dt: number) =>

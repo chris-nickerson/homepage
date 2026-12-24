@@ -41,11 +41,12 @@ export class Simulation {
   readonly watershed = new Watershed();
   readonly rainRun = new RainRun();
   arrival?: Arrival;
-  manualApproach?: PlaceId;
   release!: Release;
   world!: Awaited<ReturnType<typeof createWorld>>;
   readonly renderer: T.WebGLRenderer;
-  paused = false;
+  /** The visitor's own choice, which an open sheet leaves alone. */
+  private pausedByVisitor: boolean;
+  private held = false;
   night = false;
   map = false;
   growing = false;
@@ -96,23 +97,23 @@ export class Simulation {
   private refreshReflection = false;
   static async create(
     host: HTMLElement,
-    reduced: boolean,
+    paused: boolean,
     aircraftId: AircraftId,
   ) {
-    const simulation = new Simulation(host, reduced, aircraftId);
+    const simulation = new Simulation(host, paused, aircraftId);
     await simulation.start();
     return simulation;
   }
   private constructor(
     private host: HTMLElement,
-    reduced: boolean,
+    paused: boolean,
     aircraftId: AircraftId,
   ) {
     this.flight.aircraftId = aircraftId;
     this.low =
       matchMedia("(max-width: 700px)").matches ||
       (navigator.hardwareConcurrency || 8) <= 4;
-    this.paused = reduced;
+    this.pausedByVisitor = paused;
     this.renderer = new T.WebGLRenderer({
       // Only the final full-screen quad draws directly to the canvas.
       antialias: false,
@@ -120,6 +121,9 @@ export class Simulation {
       alpha: false,
       powerPreference: "high-performance",
     });
+  }
+  get paused() {
+    return this.pausedByVisitor || this.held;
   }
   get aircraftId() {
     return this.flight.aircraftId;
@@ -135,7 +139,7 @@ export class Simulation {
       this.renderMetrics = new RenderMetrics(gl);
       this.skyLight = new SkyLight(this.renderer, this.scene, () => {
         this.refreshReflection = true;
-        if (this.paused && this.ready) this.render();
+        this.redrawIfPaused();
       });
       const storm = stormUniforms();
       this.pipeline = new RenderPipeline(
@@ -171,9 +175,7 @@ export class Simulation {
           seed: this.seed,
           low: this.low,
           still: this.paused,
-          onRainbow: () => {
-            if (this.paused && this.ready) this.render();
-          },
+          onRainbow: () => this.redrawIfPaused(),
         },
         pause,
       );
@@ -344,7 +346,7 @@ export class Simulation {
       !this.rainRun.active &&
       !this.arrival &&
       !this.flight.onWater &&
-      !this.manualApproach
+      !this.flight.approach
     );
   }
   toggleFlyby() {
@@ -363,11 +365,9 @@ export class Simulation {
     }
   }
   practiceLanding(id: PlaceId) {
-    const p = places[id];
     this.endLeg();
-    this.manualApproach = id;
-    this.flight.enterManualApproach(p);
-    this.cutTo(p);
+    this.flight.enterManualApproach(id);
+    this.cutTo(places[id]);
   }
   /** The pilot is on the water under their own control. A guided arrival is afloat without being landed. */
   get landed() {
@@ -388,15 +388,24 @@ export class Simulation {
     }
   }
   setPaused(value: boolean) {
-    this.paused = value;
-    // Redraw the frame that stays on screen, so a bow caught mid-fade settles in full.
-    if (value && this.ready && !this.lifetime.signal.aborted) this.render();
+    this.pausedByVisitor = value;
+    this.redrawIfPaused();
+  }
+  /** Stops the flight behind an open sheet. */
+  hold(value: boolean) {
+    this.held = value;
+    this.redrawIfPaused();
+  }
+  /** Draws a paused flight at once, because nothing else will and a postcard copies the canvas straight
+   * after. A flash ends in that frame, and a bow caught mid-fade settles in full. */
+  private redrawIfPaused() {
+    if (this.paused && this.ready) this.render();
   }
   setPilot(value: boolean) {
     this.flight.assisted = !value;
     if (!value) {
       this.rainRun.stop();
-      this.manualApproach = undefined;
+      this.flight.approach = undefined;
     }
     this.resetView();
   }
@@ -419,7 +428,7 @@ export class Simulation {
   private refreshRunoff() {
     if (!this.ready) return;
     this.world.runoff.update(this.watershed);
-    if (this.paused) this.render();
+    this.redrawIfPaused();
   }
   clear() {
     this.release.clear();
@@ -449,8 +458,6 @@ export class Simulation {
       this.endLeg();
       this.cutTo();
     }
-    if (!this.flight.onWater && !this.flight.onApproach)
-      this.manualApproach = undefined;
     this.surfaceSpray.update(dt, this.flight);
     this.pressWater();
     if (this.flight.onWater) this.rainRun.stop();
@@ -512,15 +519,15 @@ export class Simulation {
     this.flight.enterInlet(inletRoute(this.seed).start);
     this.cutTo();
   }
-  /** A guided arrival, a pilot's approach to a berth, and a rain run exclude one another. */
+  /** A guided arrival, a practice approach and a rain run exclude one another. Every new leg also resets
+   * the flight, which ends an approach. */
   private endLeg() {
     this.rainRun.stop();
     this.arrival = undefined;
-    this.manualApproach = undefined;
   }
   /** Shows a new leg from its first frame. The camera, map, and trail restart so nothing is drawn between the old place and the new one. */
   private cutTo(focus?: { x: number; z: number }) {
-    this.paused = false;
+    this.pausedByVisitor = false;
     this.release.cut();
     this.vapor?.clear();
     this.surfaceSpray.clear();
@@ -620,7 +627,9 @@ export class Simulation {
     if (this.lifetime.signal.aborted) return;
     this.frame = requestAnimationFrame(this.animate);
     if (document.hidden) return;
-    const rawDelta = this.last ? (now - this.last) / 1000 : TICK,
+    // The first frame, and the first after time in another tab, count no time. Otherwise switching tabs
+    // quickly would run the storm ahead of the clock and bring its flashes closer together.
+    const rawDelta = this.last ? (now - this.last) / 1000 : 0,
       delta = Math.min(rawDelta, 0.1);
     this.last = now;
     if (!this.paused) {
@@ -637,7 +646,7 @@ export class Simulation {
       this.aircraft.root.quaternion.copy(this.presentation.quaternion);
       this.updateAircraft(delta);
       this.updateCamera(delta);
-      this.adaptiveQuality.record(rawDelta);
+      if (rawDelta) this.adaptiveQuality.record(rawDelta);
       if (this.quality === "auto") {
         const current = this.renderer.getPixelRatio();
         const next = this.adaptiveQuality.nextRatio(
@@ -719,7 +728,7 @@ export class Simulation {
     this.world.setNight(value);
     this.release.setNight(value);
     this.landingLight.intensity = value ? 56000 : 0;
-    if (this.paused) this.render();
+    this.redrawIfPaused();
   }
   /** The state the browser tests in e2e/ read. */
   stats() {
@@ -745,7 +754,7 @@ export class Simulation {
       arrival: this.arrival
         ? { place: this.arrival.place, stage: this.arrival.stage }
         : null,
-      manualApproach: this.manualApproach ?? null,
+      manualApproach: this.flight.approach ?? null,
       assisted: this.flight.assisted,
       onWater: this.flight.onWater,
       position: this.flight.position.toArray(),

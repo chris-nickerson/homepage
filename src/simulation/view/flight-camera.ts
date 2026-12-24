@@ -103,7 +103,7 @@ export class FlightCamera {
     if (passing && (look.dragging || !shot.canPass)) framing.stopPass();
     const following =
       flight.assisted ||
-      flight.onApproach ||
+      flight.approach ||
       rainRun.active ||
       shot.map ||
       look.turned ||
@@ -152,7 +152,7 @@ export class FlightCamera {
     );
     if (this.flowerMix < 0.001) this.flowerMix = 0;
     const { velocity } = flight;
-    const bearing = flight.onApproach
+    const bearing = flight.approach
       ? Math.atan2(velocity.x, -velocity.z)
       : presentation.heading;
     framing.follow(p, {

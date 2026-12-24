@@ -4,6 +4,7 @@ import {
   expectAircraftInFrame,
   flyFor,
   ready,
+  startProbe,
   stats,
 } from "./support";
 
@@ -120,3 +121,20 @@ for (const [width, height, place] of [
     });
   });
 }
+
+test("letting the aircraft fly itself ends a practice approach before the next tick", async ({
+  page,
+}) => {
+  const probe = await startProbe(page);
+  const [during, after] = await probe.evaluate((sim) => {
+    const look = () => [sim.flight.approach, sim.canFlyby];
+    sim.practiceLanding("dock");
+    sim.setPilot(true);
+    const during = look();
+    sim.setPilot(false);
+    sim.setPilot(true);
+    return [during, look()];
+  });
+  expect(during).toEqual(["dock", false]);
+  expect(after).toEqual([undefined, true]);
+});

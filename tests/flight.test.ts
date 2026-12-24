@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { type AircraftId, fleet } from "../src/fleet";
 import { Flight, type FlightInput } from "../src/simulation/flight/flight";
 import { FLOAT_HEIGHT } from "../src/simulation/flight/float-contact";
-import { places } from "../src/simulation/inlet/places";
+import { places, type PlaceId } from "../src/simulation/inlet/places";
 import {
   riverCenter,
   terrainHeight,
@@ -19,6 +19,7 @@ import { gridPoint } from "../src/simulation/math";
 import { RainRun } from "../src/simulation/release/rain-run";
 
 const ids = Object.keys(fleet) as AircraftId[];
+const placeIds = Object.keys(places) as PlaceId[];
 const dt = 1 / 60;
 const neutral = { pitch: 0, roll: 0, throttle: 0 };
 
@@ -161,13 +162,15 @@ test("a slow pull can stall, then releasing the stick and adding power restores 
 test("every aircraft can flare, taxi to a story, and lift off in valley wind", () => {
   const { wind } = landscapeMap(inletSun, 42);
   for (const id of ids)
-    for (const place of Object.values(places)) {
+    for (const placeId of placeIds) {
+      const place = places[placeId];
       const f = manual(id);
       f.valley = wind;
-      f.enterManualApproach(place);
+      f.enterManualApproach(placeId);
       for (let i = 0; i < 60 * 22 && !f.onWater; i++)
         f.step(dt, { ...neutral, pitch: f.position.y > 20 ? -1 : 1 });
       assert.ok(f.onWater && f.touchdownSink < 3, id);
+      assert.equal(f.approach, undefined, id);
       fly(f, 7);
       assert.ok(
         Math.hypot(f.position.x - place.berth.x, f.position.z - place.berth.z) <
@@ -222,11 +225,10 @@ test("the opening bank starts in trim and crosswind changes drift without changi
 });
 
 test("crosswind approaches and liftoffs keep the nose moving smoothly", () => {
-  const place = Object.values(places)[0];
   for (const id of ids) {
     const f = manual(id);
     f.wind.set(3, 0, -0.5);
-    f.enterManualApproach(place);
+    f.enterManualApproach("memory");
     const attitude = f.quaternion.clone();
     assert.equal(f.airspeed, f.velocity.distanceTo(f.wind));
     fly(f, dt);
@@ -332,10 +334,34 @@ test("water taxi responds to steering and keeps the floats out of a bank", () =>
   assert.ok(f.position.y < 7);
 });
 
+test("advancing the power past 60% ends a practice approach", () => {
+  for (const id of ids) {
+    const f = manual(id);
+    f.enterManualApproach("dock");
+    f.setThrottle(0.6);
+    fly(f, 1);
+    assert.equal(f.approach, "dock", id);
+    f.setThrottle(0.61);
+    fly(f, dt);
+    assert.equal(f.approach, undefined, id);
+  }
+});
+
+test("moving to another place ends a practice approach", () => {
+  const f = manual("survey");
+  f.enterManualApproach("dock");
+  f.enterInlet(inletRoute(0).start);
+  assert.equal(f.approach, undefined);
+  f.enterManualApproach("dock");
+  f.enterRun(0, 300, 0);
+  assert.equal(f.approach, undefined);
+});
+
 test("manual destination approaches leave a clear float-width water run beside the berths", () => {
-  for (const [id, place] of Object.entries(places)) {
+  for (const id of placeIds) {
+    const place = places[id];
     const flight = new Flight();
-    flight.enterManualApproach(place);
+    flight.enterManualApproach(id);
     assert.equal(flight.assisted, false);
     assert.equal(flight.heading, 0);
     assert.ok(flight.velocity.z < 0 && flight.velocity.y < 0);
