@@ -8,7 +8,7 @@ export function buoyancy(
   velocity: Vector3,
   time: number,
   dt: number,
-  exposure = 0.2,
+  exposure: number,
 ) {
   const surface =
     FLOAT_HEIGHT +

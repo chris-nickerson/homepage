@@ -58,7 +58,7 @@ export function fbm(x: number, z: number, octaves = 5) {
   return v;
 }
 
-export function seededRandom(seed = 1234) {
+export function seededRandom(seed: number) {
   return () => {
     seed |= 0;
     seed = (seed + 0x6d2b79f5) | 0;
