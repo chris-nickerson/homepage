@@ -278,7 +278,7 @@ for (const [width, height] of [
         await expect(page.locator("#story")).toBeVisible();
         if (phone && id === "workshop") {
           // Turning on reduced motion while a story is open keeps the flight paused when it closes.
-          // Close only after the page has seen the change, so the open sheet has to remember it.
+          // Close only after the page has seen the change, so that it arrives behind the sheet.
           await page.evaluate(() =>
             matchMedia("(prefers-reduced-motion: reduce)").addEventListener(
               "change",
