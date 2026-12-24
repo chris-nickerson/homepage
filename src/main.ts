@@ -463,6 +463,8 @@ requestAnimationFrame(() =>
       };
     } catch (error) {
       console.error("The world could not start:", error);
+      // Losing the graphics also stops the start, and the page has already said why.
+      if (experience.classList.contains("fallback-mode")) return;
       const canvas = document.createElement("canvas");
       fallback(!!canvas.getContext("webgl2"));
     } finally {

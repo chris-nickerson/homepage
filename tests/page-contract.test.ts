@@ -124,7 +124,7 @@ test("words that a script fills in are not also written on the page", () => {
     `scene world-status performance power-value watered flowers
     released altitude airspeed vertical-speed load-factor`.split(/\s+/),
   );
-  const target = String.raw`\$\("([\w-]+)"\)(?:\s*\.querySelector\("(\w+)"\)!)?`;
+  const target = String.raw`\$(?:<\w+>)?\("([\w-]+)"\)(?:\s*\.querySelector\("(\w+)"\)!)?`;
   const fills = [
     String.raw`(?:setText|render\w+)\(\s*${target}`,
     String.raw`${target}\s*\.(?:textContent =|replaceChildren\()`,
