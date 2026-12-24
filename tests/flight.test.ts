@@ -347,6 +347,16 @@ test("advancing the power past 60% ends a practice approach", () => {
   }
 });
 
+test("moving to another place ends a practice approach", () => {
+  const f = manual("survey");
+  f.enterManualApproach("dock");
+  f.enterInlet(inletRoute(0).start);
+  assert.equal(f.approach, undefined);
+  f.enterManualApproach("dock");
+  f.enterRun(0, 300, 0);
+  assert.equal(f.approach, undefined);
+});
+
 test("manual destination approaches leave a clear float-width water run beside the berths", () => {
   for (const id of placeIds) {
     const place = places[id];
