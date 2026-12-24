@@ -177,7 +177,7 @@ test("every profile link is an HTTPS address", () => {
 
 test("external links in the page open in a new tab without an opener", () => {
   for (const [tag, url] of page.matchAll(
-    /<a\s[^>]*?\bhref="((?:\w+:)?\/\/[^"]+)"[^>]*>/g,
+    /<a\s[^>]*?\bhref="\s*((?:\w+:)?\/\/[^"]+)"[^>]*>/g,
   )) {
     assert.match(url, /^https:/, url);
     assert.match(tag, /\btarget="_blank"/, url);
