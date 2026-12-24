@@ -81,8 +81,12 @@ export class FlightCamera {
     this.look.clear();
     this.framing.stopPass();
   }
-  /** Moves the camera, and returns whether it jumped. */
-  update(dt: number, instant: boolean, shot: Shot) {
+  /** Moves the camera on by `seconds`, and returns whether it jumped. Without them it jumps to where it
+   * is going, and the turns to the map and the flowers stay as far as they are. A frame that took no time
+   * is not a jump. */
+  update(seconds: number | undefined, shot: Shot) {
+    const dt = seconds ?? 0;
+    let instant = seconds === undefined;
     const { flight, presentation, arrival, rainRun, width, height } = shot;
     const { look, framing } = this;
     const p = presentation.position;

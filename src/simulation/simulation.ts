@@ -203,7 +203,7 @@ export class Simulation {
       );
       // The window may have changed size while the programs compiled.
       this.resize();
-      this.updateCamera(1, true);
+      this.updateCamera();
       this.storage.refresh(this.watershed);
       // Draw the shadow map once now. Otherwise allocating it and compiling its programs lands in the
       // first frame below 45 m.
@@ -227,7 +227,7 @@ export class Simulation {
       signal,
       () => this.paused,
       () => {
-        this.updateCamera(0, true);
+        this.updateCamera();
         this.render();
       },
     );
@@ -294,7 +294,7 @@ export class Simulation {
     this.flight.aircraftId = id;
     this.configureAircraft();
     this.updateAircraft(0);
-    this.updateCamera(0, true);
+    this.updateCamera();
     this.render();
   }
   private configureAircraft() {
@@ -330,7 +330,7 @@ export class Simulation {
     if (this.paused && this.ready) {
       if (sizeChanged) {
         this.view.settleMap(this.map);
-        this.updateCamera(0, true);
+        this.updateCamera();
       }
       this.render();
     }
@@ -352,14 +352,14 @@ export class Simulation {
     if (!this.canFlyby || this.paused) return;
     if (this.flyby) this.view.stopPass();
     else this.view.beginPass(this.presentation, this.flight, this.elapsed);
-    this.updateCamera(0, true);
+    this.updateCamera();
   }
   resetView() {
     const passing = this.flyby;
     this.view.reset();
-    if (passing && !this.paused) this.updateCamera(0, true);
+    if (passing && !this.paused) this.updateCamera();
     if (this.paused) {
-      this.updateCamera(0, true);
+      this.updateCamera();
       this.render();
     }
   }
@@ -382,7 +382,7 @@ export class Simulation {
     this.mapOverlay.show(value);
     if (this.paused) {
       this.view.settleMap(value);
-      this.updateCamera(1, true);
+      this.updateCamera();
       this.render();
     }
   }
@@ -532,7 +532,7 @@ export class Simulation {
     this.mapOverlay.restart();
     this.view.cut();
     this.resetPresentation();
-    this.updateCamera(1, true);
+    this.updateCamera();
   }
   private resetPresentation() {
     this.accumulator = 0;
@@ -541,8 +541,9 @@ export class Simulation {
     this.aircraft.root.quaternion.copy(this.presentation.quaternion);
     this.updateAircraft(0);
   }
-  private updateCamera(dt: number, instant = false) {
-    const jumped = this.view.update(dt, instant, {
+  /** Moves the camera on by `dt` seconds, or straight to where it is going without them. */
+  private updateCamera(dt?: number) {
+    const jumped = this.view.update(dt, {
       flight: this.flight,
       presentation: this.presentation,
       arrival: this.arrival,
