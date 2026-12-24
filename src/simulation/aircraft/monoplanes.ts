@@ -4,6 +4,179 @@ import type { Airframe } from "./airframe";
 import { hullGeometry, surface, type Station } from "./shapes";
 
 type Point = [number, number, number];
+type CabinFrame = [
+  z: number,
+  sillHalfWidth: number,
+  roofHalfWidth: number,
+  sillY: number,
+  roofY: number,
+];
+
+/** The numbers and colors that make one monoplane differ from the other. Lengths are in model
+ * units. */
+interface Plan {
+  colors: {
+    body: number;
+    trim: number;
+    /** The hull above its stripe. */
+    hullTop: number;
+    wing: number;
+    wingtip: number;
+    wingStripe: number;
+    ink: string;
+  };
+  hull: { stations: Station[]; fullness: number };
+  cabin: CabinFrame[];
+  wing: {
+    span: number;
+    chord: number;
+    y: number;
+    z: number;
+    /** Where the left flap starts and ends, counted in the 72 segments of the wing. */
+    flaps: [number, number];
+    lightX: number;
+  };
+  engine: {
+    /** One engine for each position. */
+    x: number[];
+    y: number;
+    front: number;
+    end: number;
+    radius: number;
+    /** Half the width and height of the rear end, as shares of `radius`. */
+    rear: [number, number];
+    propellerScale: number;
+  };
+  tail: {
+    y: number;
+    span: number;
+    elevatorHalfSpan: number;
+    /** One fin and rudder for each position. */
+    finX: number[];
+    finTop: number;
+  };
+  beaconY: number;
+}
+
+const alderGreen = 0x195244,
+  alderGold = 0xd5aa61,
+  marlinGold = 0xf6aa39;
+const plans: Record<"alder" | "marlin", Plan> = {
+  alder: {
+    colors: {
+      body: alderGreen,
+      trim: alderGold,
+      hullTop: 0xf0e3c7,
+      wing: 0xe9dfc9,
+      wingtip: alderGreen,
+      wingStripe: alderGold,
+      ink: "#224c40",
+    },
+    hull: {
+      stations: [
+        [-3.58, 0.86, 0.83, 0.02],
+        [-2.76, 1.02, 0.95, 0.04],
+        [-1.15, 1.1, 0.91, 0.02],
+        [1.18, 1.04, 0.85, 0.03],
+        [2.55, 0.76, 0.65, 0.15],
+        [4.35, 0.39, 0.4, 0.33],
+        [5.92, 0.035, 0.08, 0.46],
+      ],
+      fullness: 0.72,
+    },
+    cabin: [
+      [-2.36, 0.99, 0.83, 0.35, 0.83],
+      [-1.59, 1.06, 0.89, 0.34, 1.69],
+      [-0.32, 1.08, 0.91, 0.32, 1.8],
+      [0.99, 1.04, 0.89, 0.34, 1.79],
+      [1.94, 0.92, 0.77, 0.43, 1.54],
+      [2.64, 0.73, 0.55, 0.48, 1.02],
+    ],
+    wing: {
+      span: 21,
+      chord: 2.88,
+      y: 1.79,
+      z: -0.61,
+      flaps: [21, 29],
+      lightX: 10.42,
+    },
+    engine: {
+      x: [0],
+      y: 0.04,
+      front: -4.55,
+      end: -2.75,
+      radius: 0.98,
+      rear: [0.85, 0.85],
+      propellerScale: 0.98,
+    },
+    tail: {
+      y: 0.55,
+      span: 6.7,
+      elevatorHalfSpan: 2.94,
+      finX: [0],
+      finTop: 2.87,
+    },
+    beaconY: 0.83,
+  },
+  marlin: {
+    colors: {
+      body: 0x164877,
+      trim: marlinGold,
+      hullTop: 0xd7dfe0,
+      wing: 0x225b85,
+      wingtip: marlinGold,
+      wingStripe: 0xe4ded0,
+      ink: "#ede4c8",
+    },
+    hull: {
+      stations: [
+        [-5.55, 0.015, 0.018, -0.06],
+        [-4.95, 0.58, 0.53, -0.07],
+        [-3.55, 0.99, 0.84, -0.06],
+        [-1.55, 1.18, 0.93, -0.06],
+        [1, 1.1, 0.89, 0.02],
+        [3, 0.77, 0.63, 0.18],
+        [4.95, 0.35, 0.33, 0.32],
+        [6.1, 0.03, 0.07, 0.41],
+      ],
+      fullness: 0.88,
+    },
+    cabin: [
+      [-3.52, 0.84, 0.56, 0.27, 0.94],
+      [-2.15, 1.03, 0.85, 0.34, 1.64],
+      [-0.82, 1.13, 0.94, 0.39, 1.77],
+      [0.38, 1.1, 0.92, 0.42, 1.72],
+      [1.61, 0.98, 0.79, 0.45, 1.47],
+      [2.65, 0.77, 0.58, 0.48, 1.01],
+    ],
+    wing: {
+      span: 21.6,
+      chord: 3.38,
+      y: -0.08,
+      z: -0.45,
+      flaps: [28, 32],
+      lightX: 10.71,
+    },
+    engine: {
+      x: [-3.32, 3.32],
+      y: 0.16,
+      front: -3.24,
+      end: 1.62,
+      radius: 0.71,
+      rear: [0.035, 0.05],
+      propellerScale: 0.77,
+    },
+    tail: {
+      y: 0.52,
+      span: 7.8,
+      elevatorHalfSpan: 3.52,
+      finX: [-2.38, 2.38],
+      finTop: 2.24,
+    },
+    beaconY: 0.81,
+  },
+};
+
 function paintBands(
   base: T.MeshPhysicalMaterial,
   field: number,
@@ -36,14 +209,14 @@ function paintBands(
   return m;
 }
 
-export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
+export function buildMonoplane(a: Airframe, id: keyof typeof plans) {
   const twin = id === "marlin";
   const { root, mesh, wing, ellipsoid, rod, metal, black, cream, enamel } = a;
-  const color = twin ? 0x164877 : 0x195244;
-  const accent = twin ? 0xf6aa39 : 0xd5aa61;
-  enamel.color.setHex(color);
+  const plan = plans[id];
+  const { colors, hull, cabin, engine, tail } = plan;
+  enamel.color.setHex(colors.body);
   const trim = new T.MeshStandardMaterial({
-    color: accent,
+    color: colors.trim,
     metalness: 0.32,
     roughness: 0.36,
   });
@@ -63,48 +236,11 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
       material,
     );
   }
-  const stations: Station[] = twin
-    ? [
-        [-5.55, 0.015, 0.018, -0.06],
-        [-4.95, 0.58, 0.53, -0.07],
-        [-3.55, 0.99, 0.84, -0.06],
-        [-1.55, 1.18, 0.93, -0.06],
-        [1, 1.1, 0.89, 0.02],
-        [3, 0.77, 0.63, 0.18],
-        [4.95, 0.35, 0.33, 0.32],
-        [6.1, 0.03, 0.07, 0.41],
-      ]
-    : [
-        [-3.58, 0.86, 0.83, 0.02],
-        [-2.76, 1.02, 0.95, 0.04],
-        [-1.15, 1.1, 0.91, 0.02],
-        [1.18, 1.04, 0.85, 0.03],
-        [2.55, 0.76, 0.65, 0.15],
-        [4.35, 0.39, 0.4, 0.33],
-        [5.92, 0.035, 0.08, 0.46],
-      ];
   mesh(
-    hullGeometry(stations, twin ? 0.88 : 0.72),
-    paintBands(enamel, twin ? 0xd7dfe0 : 0xf0e3c7, accent),
+    hullGeometry(hull.stations, hull.fullness),
+    paintBands(enamel, colors.hullTop, colors.trim),
   );
   // The windscreen, quarter lights, sliding windows and roof share exact frame vertices.
-  const cabin = twin
-    ? [
-        [-3.52, 0.84, 0.56, 0.27, 0.94],
-        [-2.15, 1.03, 0.85, 0.34, 1.64],
-        [-0.82, 1.13, 0.94, 0.39, 1.77],
-        [0.38, 1.1, 0.92, 0.42, 1.72],
-        [1.61, 0.98, 0.79, 0.45, 1.47],
-        [2.65, 0.77, 0.58, 0.48, 1.01],
-      ]
-    : [
-        [-2.36, 0.99, 0.83, 0.35, 0.83],
-        [-1.59, 1.06, 0.89, 0.34, 1.69],
-        [-0.32, 1.08, 0.91, 0.32, 1.8],
-        [0.99, 1.04, 0.89, 0.34, 1.79],
-        [1.94, 0.92, 0.77, 0.43, 1.54],
-        [2.64, 0.73, 0.55, 0.48, 1.02],
-      ];
   for (let i = 0; i < cabin.length - 1; i++) {
     const [z, w, r, b, h] = cabin[i],
       [zz, ww, rr, bb, hh] = cabin[i + 1];
@@ -157,8 +293,6 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
       panel([head, crest, [0, height - 0.23, z + reach], foot], cockpitFrame);
     }
   }
-  const wingY = twin ? -0.08 : 1.79,
-    wingZ = twin ? -0.45 : -0.61;
   const stencil = document.createElement("canvas");
   stencil.width = 512;
   stencil.height = 192;
@@ -166,28 +300,28 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
   ink.font = "600 112px Helvetica, Arial, sans-serif";
   ink.textBaseline = "middle";
   ink.textAlign = "center";
-  ink.fillStyle = twin ? "#ede4c8" : "#224c40";
+  ink.fillStyle = colors.ink;
   ink.fillText(twin ? "MT–03" : "AC–02", 256, 96);
   const marking = new T.CanvasTexture(stencil);
   marking.colorSpace = T.SRGBColorSpace;
   const wingPaint = paintBands(
     enamel,
-    twin ? accent : color,
-    twin ? 0xe4ded0 : accent,
+    colors.wingtip,
+    colors.wingStripe,
     marking,
   );
-  wingPaint.color.setHex(twin ? 0x225b85 : 0xe9dfc9);
-  wing(twin ? 21.6 : 21, twin ? 3.38 : 2.88, wingY, wingZ, wingPaint, {
+  wingPaint.color.setHex(colors.wing);
+  wing(plan.wing.span, plan.wing.chord, plan.wing.y, plan.wing.z, wingPaint, {
     braced: !twin,
-    flaps: twin ? [28, 32] : [21, 29],
+    flaps: plan.wing.flaps,
   });
   for (const side of [-1, 1]) {
-    const tip = side * (twin ? 10.71 : 10.42);
+    const tip = side * plan.wing.lightX;
     a.wingtipLight(
       ellipsoid(
         tip,
-        wingY + 0.16,
-        wingZ,
+        plan.wing.y + 0.16,
+        plan.wing.z,
         0.12,
         0.085,
         0.16,
@@ -203,7 +337,7 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
       for (const z of [-1.48, -0.18])
         rod(
           [side * 0.88, -0.57, 0.12],
-          [side * 6.55, wingY + 0.08, z],
+          [side * 6.55, plan.wing.y + 0.08, z],
           0.072,
           metal,
         );
@@ -217,25 +351,15 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
       );
     }
   }
-  function engine(
-    x: number,
-    y: number,
-    front: number,
-    radius: number,
-    end: number,
-  ) {
+  for (const x of engine.x) {
+    const { y, front, end, radius } = engine;
     const length = end - front;
     const nacelle: Station[] = [
       [front, radius * 0.87, radius * 0.87, 0],
       [front + 0.13, radius, radius, 0],
       [front + length * 0.29, radius * 0.98, radius * 0.98, 0],
       [front + length * 0.66, radius * 0.83, radius * 0.82, 0.03],
-      [
-        end,
-        radius * (twin ? 0.035 : 0.85),
-        radius * (twin ? 0.05 : 0.85),
-        0.06,
-      ],
+      [end, radius * engine.rear[0], radius * engine.rear[1], 0.06],
     ];
     mesh(hullGeometry(nacelle, 1), twin ? metal : enamel, x, y);
     const face = mesh(
@@ -295,22 +419,19 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
       x,
       y,
       z: front - 0.19,
-      scale: twin ? 0.77 : 0.98,
+      scale: engine.propellerScale,
       blades: 3,
       bladeMaterial: black,
       hubMaterial: twin ? trim : metal,
     });
   }
-  if (twin) {
-    for (const side of [-1, 1]) engine(side * 3.32, 0.16, -3.24, 0.71, 1.62);
-  } else engine(0, 0.04, -4.55, 0.98, -2.75);
 
-  const tailY = twin ? 0.52 : 0.55;
-  wing(twin ? 7.8 : 6.7, 1.62, tailY, 4.92, twin ? metal : cream);
+  const tailSkin = twin ? metal : cream;
+  wing(tail.span, 1.62, tail.y, 4.92, tailSkin);
   const elevator = new T.Group();
-  elevator.position.set(0, tailY + 0.07, 5.52);
+  elevator.position.set(0, tail.y + 0.07, 5.52);
   root.add(elevator);
-  ellipsoid(0, 0, 0.12, twin ? 3.52 : 2.94, 0.069, 0.35, enamel, elevator);
+  ellipsoid(0, 0, 0.12, tail.elevatorHalfSpan, 0.069, 0.35, enamel, elevator);
   const rudders: T.Group[] = [];
   function finPiece(points: number[][], x: number, mat: T.Material) {
     const shape = new T.Shape(points.map(([z, y]) => new T.Vector2(z, y)));
@@ -324,17 +445,17 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
     g.rotateY(-Math.PI / 2);
     mesh(g, mat, x + 0.048, 0, 0);
   }
-  for (const x of twin ? [-2.38, 2.38] : [0]) {
-    const h = twin ? 2.24 : 2.87,
+  for (const x of tail.finX) {
+    const h = tail.finTop,
       crown = h - 0.32,
       hinge = 5.61;
     finPiece(
       [
-        [3.53, tailY],
-        [4.24, tailY + 0.44],
+        [3.53, tail.y],
+        [4.24, tail.y + 0.44],
         [5.02, crown],
         [hinge, crown],
-        [hinge, tailY],
+        [hinge, tail.y],
       ],
       x,
       enamel,
@@ -351,12 +472,12 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
       trim,
     );
     const rudder = new T.Group();
-    rudder.position.set(x, tailY, hinge);
+    rudder.position.set(x, tail.y, hinge);
     root.add(rudder);
     const shape = new T.Shape();
     shape.moveTo(0, 0);
-    shape.lineTo(0, h - tailY);
-    shape.quadraticCurveTo(0.44, h - tailY, 0.46, h - tailY - 0.38);
+    shape.lineTo(0, h - tail.y);
+    shape.quadraticCurveTo(0.44, h - tail.y, 0.46, h - tail.y - 0.38);
     shape.lineTo(0.41, 0.31);
     shape.quadraticCurveTo(0.39, 0, 0.12, 0);
     shape.closePath();
@@ -367,8 +488,8 @@ export function buildMonoplane(a: Airframe, id: "alder" | "marlin") {
       bevelSegments: 2,
     });
     g.rotateY(-Math.PI / 2);
-    mesh(g, twin ? metal : cream, 0.039, 0, 0.075, rudder);
+    mesh(g, tailSkin, 0.039, 0, 0.075, rudder);
     rudders.push(rudder);
   }
-  return a.finish(elevator, rudders, new T.Vector3(0, twin ? 0.81 : 0.83, 3));
+  return a.finish(elevator, rudders, new T.Vector3(0, plan.beaconY, 3));
 }
