@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { lighthouseCenter } from "../src/simulation/land/buildings";
 import {
   collectErrors,
   rgbDifference,
@@ -114,7 +115,7 @@ test.describe("night lighting", () => {
       "pixel counts are calibrated on Chromium",
     );
     const probe = await startProbe(page);
-    const lit = await probe.evaluate((sim) => {
+    const lit = await probe.evaluate((sim, tower) => {
       sim.setNight(true);
       const gl = sim.renderer.getContext();
       function pixels(x: number, y: number, width: number, height: number) {
@@ -149,8 +150,9 @@ test.describe("night lighting", () => {
       const landing = count(litWater, (i) => litWater[i] - unlitWater[i] > 12);
 
       const dock = sim.world.buildings.roots.dock.position;
-      sim["camera"].position.set(dock.x - 22, dock.y + 46, dock.z + 180);
-      sim["camera"].lookAt(dock.x - 22, dock.y + 46, dock.z - 27);
+      const towerX = dock.x + tower.x;
+      sim["camera"].position.set(towerX, dock.y + 46, dock.z + 180);
+      sim["camera"].lookAt(towerX, dock.y + 46, dock.z + tower.z);
       const seaward = () => pixels(96, 260, 280, 80);
       const beam = seaward();
       const update = sim.world.buildings.update;
@@ -171,7 +173,7 @@ test.describe("night lighting", () => {
           marker[i + 1] - dark[i + 1] > 25 && marker[i + 1] - marker[i] > 8,
       );
       return { aurora, landing, lighthouse, dockLamp };
-    });
+    }, lighthouseCenter);
     // Each minimum is a small fraction of what the scene draws (about 44,000, 730, 600 and 270 pixels),
     // so a light that goes missing fails while a change of shade does not.
     expect(lit.aurora, "a green aurora in the north sky").toBeGreaterThan(800);
