@@ -110,14 +110,17 @@ export async function createWorld(
   const closeGround = createCloseGround(scene, low, ground);
   createShoreDetail(scene);
   await pause();
-  const water = createWaterSurface(scene, { ...shared, wind });
+  const shower = new Shower(inletSun, sunlight.color, pipeline.view, onRainbow);
+  const water = createWaterSurface(scene, {
+    ...shared,
+    wind,
+    shower: shower.uniforms,
+  });
   const upstream = gridHeight(headwall.geometry, -Infinity);
   const skylineHeight = (x: number, z: number) =>
     Math.max(Math.abs(x), Math.abs(z)) <= WORLD_SIZE / 2
       ? closeGround.heightAt(x, z)
       : Math.max(upstream(x, z), ground.farHeightAt(x, z));
-  const shower = new Shower(inletSun, sunlight.color, pipeline.view, onRainbow);
-  water.addUniforms(shower.uniforms);
   const migration = new Migration(wind, low);
   const whale = new Whale(wind, low);
   scene.add(whale.root);
