@@ -161,7 +161,10 @@ void main() {
  #include <colorspace_fragment>
 }`;
 
-export function createInletSky(storm = stormUniforms()) {
+export function createInletSky(
+  storm = stormUniforms(),
+  night: T.IUniform<number> = { value: 0 },
+) {
   const skyMat = new T.ShaderMaterial({
     vertexShader: skyVertex,
     fragmentShader: skyFragment,
@@ -172,7 +175,7 @@ export function createInletSky(storm = stormUniforms()) {
       uMoon: { value: inletMoon },
       uCloudDeck: { value: null },
       uSkyReady: { value: 0 },
-      uNight: { value: 0 },
+      uNight: night,
     },
     side: T.BackSide,
     depthWrite: false,
