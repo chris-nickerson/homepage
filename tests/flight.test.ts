@@ -307,6 +307,21 @@ test("a takeoff accelerates on water, rotates, and climbs continuously without r
   assert.equal(f.landingCount, 1);
 });
 
+test("the floats plane as soon as the throttle opens, before the engine has spooled up", () => {
+  const slowed = (throttle: number) => {
+    const f = approach();
+    f.onWater = true;
+    f.position.y = 6.6;
+    f.velocity.set(0, 0, -20);
+    f.setThrottle(throttle);
+    f.power = 0;
+    f.step(dt, neutral);
+    assert.ok(f.power < 0.1);
+    return 20 - f.speed;
+  };
+  assert.ok(slowed(1) < 0.7 * slowed(0.5));
+});
+
 test("water taxi responds to steering and keeps the floats out of a bank", () => {
   const f = approach();
   f.onWater = true;
