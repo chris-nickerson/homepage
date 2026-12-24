@@ -33,6 +33,7 @@ export class InletStorm {
   onThunder?: (distance: number, pan: number, strength: number) => void;
   private readonly rain: Rain;
   private readonly random: () => number;
+  private readonly reduced = matchMedia("(prefers-reduced-motion: reduce)");
   static async create(inlet: Inlet, pause: () => Promise<void>) {
     const { low, pipeline, uniforms } = inlet;
     const sky = await createStormSky(
@@ -105,10 +106,6 @@ export class InletStorm {
       );
       if (this.inSight(origin.x, crawler ? origin.y : 350, origin.z)) break;
     }
-    this.lightning.brightness = matchMedia("(prefers-reduced-motion: reduce)")
-      .matches
-      ? 0.2
-      : 1;
     this.lightning.strike(origin, crawler, (strike) => this.thunder(strike));
   }
   /** Whether no mountain stands between the camera and a point. */
@@ -138,7 +135,8 @@ export class InletStorm {
       survey,
       wind,
       night,
-    }: { survey: number; wind: T.Vector3; night: boolean },
+      paused,
+    }: { survey: number; wind: T.Vector3; night: boolean; paused: boolean },
   ) {
     const { cycle, lightning } = this;
     const { scene, camera, uniforms: u } = this.inlet;
@@ -148,16 +146,20 @@ export class InletStorm {
     u.uRain.value = cycle.rain < 0.003 ? 0 : cycle.rain * seen;
     u.uWet.value = cycle.wet;
     u.uAfterglow.value = cycle.afterglow * seen;
-    u.uFlash.value = lightning.flash * seen;
-    u.uFlashAt.value.copy(lightning.light);
     u.uBelow.value =
       seen *
       (1 - smoothstep(DECK_BASE - 50, DECK_BASE + 650, camera.position.y));
+    // From above the deck, or over the map, only the glow inside the cloud shows.
+    const channelInView = u.uBelow.value >= 0.5;
+    // A paused frame stays on screen, so a flash ends at once in it.
+    const limit = paused ? 0 : seen * (this.reduced.matches ? 0.2 : 1);
+    lightning.show(limit, channelInView);
+    lightning.mesh.visible = lightning.lit && channelInView;
+    u.uFlash.value = lightning.flash;
+    u.uFlashAt.value.copy(lightning.light);
     scene.environmentIntensity = SKY_STRENGTH * (1 - 0.45 * cycle.cover);
     this.sky.update(time, survey);
     this.inlet.dimLight(u.uStorm.value * u.uBelow.value);
-    // From above the deck, or over the map, only the glow inside the cloud shows.
-    lightning.mesh.visible = lightning.lit && u.uBelow.value >= 0.5;
     const { width, height } = lightning.target;
     this.rain.update(time, camera, wind, width, height, night);
   }

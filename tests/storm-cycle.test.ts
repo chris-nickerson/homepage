@@ -1,10 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  FLASH_INTERVAL,
-  flashLight,
-  StormCycle,
-} from "../src/simulation/sky/storm-cycle";
+import { flashLight, StormCycle } from "../src/simulation/sky/storm-cycle";
 
 const DT = 1 / 60;
 
@@ -80,7 +76,7 @@ test("lightning cannot flash fast enough to trigger photosensitive seizures", ()
       strikes = 0;
     for (let t = 0; t < 120; t += DT)
       if (storm.step(DT)) {
-        assert.ok(t - last > FLASH_INTERVAL - 2 * DT, `${t - last} s apart`);
+        assert.ok(t - last >= 2.4, `${t - last} s apart`);
         last = t;
         strikes++;
       }

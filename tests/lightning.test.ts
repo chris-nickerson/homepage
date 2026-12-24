@@ -4,43 +4,103 @@ import * as T from "three";
 import { terrainHeight } from "../src/simulation/inlet/terrain";
 import { seededRandom } from "../src/simulation/math";
 import { Leader, Lightning } from "../src/simulation/sky/lightning";
-import { FLASH_INTERVAL } from "../src/simulation/sky/storm-cycle";
 
 const DT = 1 / 60;
 
-test("flashes keep their distance however quickly the leaders form, and only fade", () => {
+test("no two flashes are seen within 2.4 seconds, and each only fades", () => {
   for (let seed = 1; seed <= 6; seed++) {
     const lightning = new Lightning(new T.Scene(), null, seed, terrainHeight);
-    lightning.brightness = 0.2;
     const random = seededRandom(seed);
     const origin = new T.Vector3();
     let last = -Infinity,
-      next = 0,
+      strokes = 0,
       flashes = 0,
       before = 0,
-      rises = 0,
-      rising = false;
-    // Declared outside the loop: a stroke's callback would otherwise see the time it was requested.
-    let t = 0;
-    for (; t < 40; t += DT) {
-      if (t >= next) {
+      rising = false,
+      striking = false;
+    for (let t = 0; t < 40; ) {
+      // The next strike is always asked for at once, so only the limit holds it back.
+      if (!striking) {
+        striking = true;
         origin.set(900 * random(), 1340, 900 * random());
-        lightning.strike(origin, flashes % 3 === 2, () => {
-          assert.ok(t - last > FLASH_INTERVAL - 2 * DT, `${t - last} s apart`);
-          last = t;
-          flashes++;
+        lightning.strike(origin, strokes % 3 === 2, () => {
+          striking = false;
+          strokes++;
         });
-        next = t + FLASH_INTERVAL;
       }
-      lightning.step(DT);
-      assert.ok(lightning.flash <= 0.2 + 1e-9);
-      if (lightning.flash > before && !rising) rises++;
-      rising = lightning.flash > before;
-      before = lightning.flash;
+      // A frame carries one to six ticks of flight, and only the last of them is seen.
+      const ticks = 1 + Math.floor(random() * 6);
+      for (let i = 0; i < ticks; i++) lightning.step(DT);
+      t += ticks * DT;
+      lightning.show(0.2);
+      const { flash } = lightning;
+      assert.ok(flash <= 0.2 + 1e-9);
+      if (flash > before && !rising) {
+        assert.ok(t - last >= 2.4, `${t - last} s apart`);
+        last = t;
+        flashes++;
+      }
+      rising = flash > before;
+      before = flash;
     }
-    assert.ok(flashes > 8);
-    assert.ok(Math.abs(rises - flashes) <= 1, `${rises} rises`);
+    assert.ok(flashes > 8, `${flashes} flashes`);
+    assert.ok(strokes - flashes <= 1, `${strokes} strokes`);
   }
+});
+
+/** Steps until a stroke lands. */
+function strike(lightning: Lightning) {
+  let struck = false;
+  lightning.strike(new T.Vector3(300, 1340, 300), false, () => {
+    struck = true;
+  });
+  while (!struck) lightning.step(DT);
+}
+
+test("a flash dimmed while it is rising does not rise again", () => {
+  const lightning = new Lightning(new T.Scene(), null, 1, terrainHeight);
+  strike(lightning);
+  lightning.step(DT);
+  lightning.show(1);
+  assert.ok(lightning.brightening);
+  // On a fast display a frame can pass without a tick while the map opens.
+  lightning.show(0.85);
+  const dimmed = lightning.flash;
+  lightning.step(DT);
+  lightning.show(0.8);
+  assert.ok(lightning.flash <= dimmed);
+  assert.ok(!lightning.brightening);
+});
+
+test("a flash that has been hidden stays dark until the next stroke", () => {
+  const lightning = new Lightning(new T.Scene(), null, 1, terrainHeight);
+  strike(lightning);
+  lightning.step(DT);
+  lightning.step(DT);
+  lightning.show(1);
+  assert.ok(lightning.flash > 0.5);
+  lightning.show(0.2);
+  const dimmed = lightning.flash;
+  assert.ok(dimmed > 0 && dimmed < 0.2);
+  lightning.show(1);
+  assert.equal(lightning.flash, dimmed);
+  lightning.show(0);
+  lightning.show(1);
+  assert.equal(lightning.flash, 0);
+  strike(lightning);
+  lightning.step(DT);
+  lightning.step(DT);
+  lightning.show(1);
+  assert.ok(lightning.flash > 0.5, "the next stroke shows in full");
+  assert.ok(lightning.lit);
+  lightning.show(1, false);
+  lightning.show(1);
+  assert.ok(!lightning.lit, "a channel that left the view does not return");
+  assert.ok(lightning.flash > 0.5, "its light on the cloud goes on");
+  lightning.cut();
+  lightning.show(1);
+  assert.equal(lightning.flash, 0);
+  assert.ok(!lightning.lit, "no channel is left hanging over the new place");
 });
 
 test("a leader reaches the ground along one connected channel", () => {
