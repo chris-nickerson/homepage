@@ -130,7 +130,7 @@ float density(vec3 p,bool detail){
   // The base sags where the cloud is thickest.
   float folds=textureLod(uBillows,q*2.6+.11,0.).r;
   float sag=260.*(wide-.45)+150.*(a.r-.5)+120.*(folds-.5);
-  thin=smoothstep(.62,.30,.40*a.r+.22*wide+.38*folds);
+  thin=1.-smoothstep(.30,.62,.40*a.r+.22*wide+.38*folds);
   float h=(p.y-BASE+sag)/(TOP-BASE);
   if(h<=0.||h>=1.)return 0.;
   float crown=.12+.36*wide+.52*folds;

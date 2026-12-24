@@ -340,7 +340,7 @@ ${noiseGLSL}
 void main(){
   vec2 q=vAt*1.7+vSeed*50.+vec2(uTime*.10,-uTime*.26);
   float wisps=noise2(q)*.6+noise2(q*2.6)*.4;
-  float a=smoothstep(1.,.1,length(vAt)+.55*(wisps-.5))*(.35+.9*wisps);
+  float a=(1.-smoothstep(.1,1.,length(vAt)+.55*(wisps-.5)))*(.35+.9*wisps);
   vec3 c=mix(vec3(.62,.60,.60),vec3(.30,.38,.46),uStorm)*(1.+1.5*uFlash);
   gl_FragColor=vec4(c,a*vShown*.34);
 }`,

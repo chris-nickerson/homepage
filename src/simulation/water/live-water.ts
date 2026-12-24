@@ -4,7 +4,9 @@ import { GRAVITY, TICK } from "../math";
 
 /** Taps on each side of the centre of the dispersion kernel. */
 const REACH = 4;
-const SOURCES = 16;
+/** Presses kept for one frame. A frame runs up to six ticks, and in each the floats press four times and the
+ * whale once. That leaves two for falling water. */
+const SOURCES = 32;
 /** Waves left alone fade below notice in about this long, after which the solver rests. */
 const SETTLE_SECONDS = 24;
 

@@ -1,8 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import * as T from "three";
+import { Flight } from "../src/simulation/flight/flight";
+import { pressWake } from "../src/simulation/aircraft/wake";
 import {
   dispersionKernel,
   kernelResponse,
+  LiveWater,
 } from "../src/simulation/water/live-water";
 
 const DT = 1 / 60;
@@ -27,4 +31,26 @@ test("the wave kernel ignores still water and makes long waves outrun short ones
       DT <
       2,
   );
+});
+
+test("the water keeps every press of the longest frame", () => {
+  const water = new LiveWater(true, new T.Texture());
+  const flight = new Flight();
+  flight.onWater = true;
+  flight.speed = 14;
+  // The whale presses once a tick, and `simulation.ts` runs at most six ticks before a frame.
+  for (let tick = 0; tick < 6; tick++) {
+    pressWake(flight, water);
+    water.press(0, 0, 1, 0);
+    water.tick();
+  }
+  let kept = 0;
+  const { uniforms } = water["material"];
+  const renderer = {
+    getRenderTarget: () => null,
+    setRenderTarget() {},
+    render: () => (kept = Math.max(kept, uniforms.uCount.value)),
+  } as unknown as T.WebGLRenderer;
+  water.update(renderer, 0, 0, 0);
+  assert.equal(kept, 6 * (4 + 1));
 });
