@@ -118,6 +118,46 @@ test("flight chart markers follow the inlet destinations at eight metres per pix
   }
 });
 
+test("words that a script fills in are not also written on the page", () => {
+  // The scene is named before any flight loads. The rest are status lines and readings.
+  const written = new Set(
+    `scene world-status performance power-value watered flowers
+    released altitude airspeed vertical-speed load-factor`.split(/\s+/),
+  );
+  const target = String.raw`\$\("([\w-]+)"\)(?:\s*\.querySelector\("(\w+)"\)!)?`;
+  const fills = [
+    String.raw`(?:setText|render\w+)\(\s*${target}`,
+    String.raw`${target}\s*\.(?:textContent =|replaceChildren\()`,
+  ];
+  const labels = String.raw`${target}\s*\.setAttribute\(\s*"aria-label"`;
+  const code = sources("src", /\.ts$/)
+    .map(({ text }) => text)
+    .join("\n");
+  const targets = (pattern: string) =>
+    [...code.matchAll(new RegExp(pattern, "g"))].filter(
+      ([, id]) => !written.has(id),
+    );
+  const element = (id: string) =>
+    page.match(new RegExp(`<(\\w+)[^>]*\\sid="${id}"[^>]*>[^]*?</\\1>`))![0];
+
+  const filled = fills.flatMap(targets);
+  assert.ok(filled.length > 30, `only ${filled.length} were found`);
+  for (const [, id, child] of filled)
+    assert.match(
+      element(id),
+      child ? new RegExp(`<${child}></${child}>`) : /^<[^>]*><\//,
+      `a script fills in #${id}`,
+    );
+  const labelled = targets(labels);
+  assert.ok(labelled.length > 4, `only ${labelled.length} were found`);
+  for (const [, id] of labelled)
+    assert.doesNotMatch(
+      element(id),
+      /^<[^>]*\saria-label=/,
+      `a script labels #${id}`,
+    );
+});
+
 test("every profile link is an HTTPS address", () => {
   // The page lists profile.links as written, so an insecure or relative address would ship.
   // "https:host/path" parses as a URL but a page resolves it as a relative path, so require the slashes.

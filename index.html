@@ -126,7 +126,7 @@
       <div class="world-caption">
         <span class="live-mark" aria-hidden="true"></span>
         <span id="world-status">Loading the inlet…</span>
-        <button id="autopilot" hidden>Let it fly</button>
+        <button id="autopilot" hidden></button>
       </div>
       <section class="introduction" aria-labelledby="title">
         <p class="small-intro">
@@ -172,7 +172,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <use href="./icons.svg#flight"></use>
             </svg>
-            <span>Go flying</span>
+            <span></span>
           </button>
         </div>
       </section>
@@ -183,10 +183,7 @@
         hidden
       >
         <h2 id="watershed-title">The watershed</h2>
-        <p class="watershed-intro" id="watershed-intro">
-          Water the hillside and you can watch the runoff make its way down to
-          the inlet.
-        </p>
+        <p class="watershed-intro" id="watershed-intro"></p>
         <div class="map-metrics">
           <div>
             <strong id="watered">0</strong><span>patches taking root</span>
@@ -201,12 +198,12 @@
         <button id="grow" class="growth-button">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <use href="./icons.svg#growth"></use></svg
-          ><span id="growth-label">Watch it grow</span><small>12× time</small>
+          ><span id="growth-label"></span><small>12× time</small>
         </button>
         <p class="map-legend">
           <span></span> Moisture in the soil <i></i> Your flight path
         </p>
-        <p id="persistence-note">Soil moisture is saved on this device.</p>
+        <p id="persistence-note"></p>
         <button id="reset-world" class="text-button">
           Reset the watershed
         </button>
@@ -218,15 +215,14 @@
         aria-label="Rain run progress"
       >
         <div class="rain-topline">
-          <span id="rain-count">Grove 1 of 3</span
-          ><button id="end-run">End run</button>
+          <span id="rain-count"></span><button id="end-run">End run</button>
         </div>
-        <h2 id="rain-name">The south meadow</h2>
+        <h2 id="rain-name"></h2>
         <p id="rain-instruction"></p>
         <div
+          id="rain-progress"
           class="rain-progress"
           role="progressbar"
-          aria-label="Grove watered"
           aria-valuemin="0"
           aria-valuemax="100"
           aria-valuenow="0"
@@ -234,8 +230,7 @@
           <i id="rain-progress-fill"></i>
         </div>
         <div class="rain-bottom">
-          <span id="rain-percent">0% watered</span
-          ><button id="rain-next" hidden>Next grove</button
+          <span id="rain-percent"></span><button id="rain-next" hidden></button
           ><button id="rain-retry" hidden>Try this pass again</button>
         </div>
       </section>
@@ -251,12 +246,12 @@
         hidden
         aria-label="Water landing"
       >
-        <p id="landing-kicker">Your approach</p>
-        <h2 id="landing-title">Set it down gently.</h2>
+        <p id="landing-kicker"></p>
+        <h2 id="landing-title"></h2>
         <p id="landing-guidance"></p>
         <div>
-          <button id="takeoff" class="primary" hidden>Take off</button
-          ><button id="landing-story" hidden>Read the story</button>
+          <button id="takeoff" class="primary" hidden></button
+          ><button id="landing-story" hidden></button>
         </div>
       </section>
       <div id="pilot-power" class="pilot-power" hidden>
@@ -274,17 +269,11 @@
       <button id="reset-view" class="reset-view" hidden aria-keyshortcuts="R">
         Reset view <span aria-hidden="true">R</span>
       </button>
-      <button
-        id="flyby"
-        class="reset-view"
-        aria-keyshortcuts="V"
-        aria-label="Flyby camera"
-        hidden
-      >
+      <button id="flyby" class="reset-view" aria-keyshortcuts="V" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="./icons.svg#flight"></use>
         </svg>
-        <b>Flyby</b> <span aria-hidden="true">V</span>
+        <b></b> <span aria-hidden="true">V</span>
       </button>
       <aside class="instruments" aria-label="Flight instruments">
         <div class="flight-dynamics">
@@ -346,7 +335,7 @@
         </div>
         <span class="instrument-rule"></span>
         <div>
-          <span id="speed-label">Airspeed</span>
+          <span id="speed-label"></span>
           <p><strong id="airspeed">103</strong><small>kn</small></p>
         </div>
         <div class="compass" aria-hidden="true">
@@ -376,7 +365,7 @@
       <div id="pilot-help" class="pilot-help" hidden>
         <span><kbd>W</kbd><kbd>S</kbd> nose down / up</span
         ><span><kbd>A</kbd><kbd>D</kbd> bank</span
-        ><span><kbd>Space</kbd> <span id="release-key">water</span></span
+        ><span><kbd>Space</kbd> <span id="release-key"></span></span
         ><span><kbd>R</kbd> reset view</span
         ><span><kbd>Esc</kbd> let it fly</span>
       </div>
@@ -384,9 +373,7 @@
         <div id="joystick" role="group" aria-label="Touch flight stick">
           <span></span><i></i>
         </div>
-        <button id="touch-water" aria-label="Spray, hold to release water">
-          Spray
-        </button>
+        <button id="touch-water"></button>
       </div>
       <div class="bottom-bar">
         <div class="world-tools">
@@ -408,12 +395,12 @@
           <button id="view" data-flight-control disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <use href="./icons.svg#map"></use></svg
-            ><span>Watershed</span></button
+            ><span></span></button
           ><span class="divider"></span
           ><button id="water" data-flight-control disabled aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <use href="./icons.svg#drop"></use></svg
-            ><span>Release water</span></button
+            ><span></span></button
           ><span class="divider"></span
           ><button
             id="storm"
@@ -423,7 +410,7 @@
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <use href="./icons.svg#storm"></use></svg
-            ><span>Call the rain</span>
+            ><span></span>
           </button>
         </div>
         <div class="quiet-controls">
@@ -440,28 +427,17 @@
             </svg>
             <span>Night flight</span>
           </button>
-          <button
-            id="sound"
-            data-flight-control
-            disabled
-            aria-pressed="false"
-            aria-label="Sound off"
-          >
+          <button id="sound" data-flight-control disabled aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <use href="./icons.svg#speaker"></use>
               <use class="icon-off" href="./icons.svg#mute"></use>
               <use class="icon-on" href="./icons.svg#waves"></use></svg
-            ><span>Sound off</span></button
-          ><button
-            id="pause"
-            data-flight-control
-            disabled
-            aria-label="Pause simulation"
-          >
+            ><span></span></button
+          ><button id="pause" data-flight-control disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <use class="icon-off" href="./icons.svg#pause"></use>
               <use class="icon-on" href="./icons.svg#play"></use></svg
-            ><span>Pause</span></button
+            ><span></span></button
           ><button
             id="fullscreen"
             aria-pressed="false"
@@ -493,14 +469,12 @@
         <h2 id="place-title"></h2>
         <p id="place-copy"></p>
         <div>
-          <button id="place-read" class="primary">Read the story</button
+          <button id="place-read" class="primary"></button
           ><button id="leave-place">Back to the sky</button>
         </div>
       </section>
       <div id="toast" class="toast" role="status" aria-live="polite"></div>
-      <p id="fallback-note" hidden>
-        Flying requires WebGL 2. You can still read all three stories.
-      </p>
+      <p id="fallback-note" hidden></p>
     </main>
     <dialog
       id="postcard"
@@ -573,7 +547,7 @@
       aria-labelledby="rain-heading"
     >
       <div class="sheet-tools">
-        <button class="close" aria-label="Close rain run">
+        <button class="close" id="rain-brief-close">
           Close
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <use href="./icons.svg#close"></use>
@@ -581,10 +555,8 @@
         </button>
       </div>
       <div class="sheet-inner">
-        <h2 id="rain-heading">The rain run</h2>
-        <p class="bio" id="run-goal">
-          See if you can water all three groves from the plane.
-        </p>
+        <h2 id="rain-heading"></h2>
+        <p class="bio" id="run-goal"></p>
         <svg class="rain-diagram" viewBox="0 0 440 170" aria-hidden="true">
           <path class="diagram-route" d="M10 48c95-30 170-22 270 5" />
           <path
@@ -608,13 +580,10 @@
             <span>Watch the cross</span> It shows where your drop will land.
             Keep it inside the outlined grove.
           </li>
-          <li id="run-drop">
-            <span>Release water</span> Hold Space or Spray. Drops count when
-            they hit the grove.
-          </li>
+          <li id="run-drop"></li>
         </ol>
         <p class="contact-note">You can retry a pass as often as you like.</p>
-        <button id="start-run" class="dark-button">Start the rain run</button>
+        <button id="start-run" class="dark-button"></button>
       </div>
     </dialog>
     <dialog
@@ -999,9 +968,7 @@
           class="dark-button"
           data-flight-control
           disabled
-        >
-          Visit this place
-        </button>
+        ></button>
       </div>
     </dialog>
     <dialog id="about" class="sheet" aria-labelledby="about-heading">
@@ -1073,9 +1040,7 @@
             data-flight-control
             data-open="rain-brief"
             disabled
-          >
-            Try a rain run
-          </button>
+          ></button>
           <button
             class="text-button"
             id="practice-landing"

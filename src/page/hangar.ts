@@ -72,7 +72,7 @@ export function createHangar(pick: (id: AircraftId) => void) {
   return { saved, choose };
 }
 
-/** Puts the page in the aircraft's terms: the Kestrel plants flowers, and the floatplanes release water. */
+/** Names the aircraft that is flying, and puts the page in its terms. */
 export function showAircraft(id: AircraftId) {
   const jet = isJet(id);
   $("experience").classList.toggle("kestrel", jet);
@@ -83,6 +83,13 @@ export function showAircraft(id: AircraftId) {
   $("water")
     .querySelector("use")!
     .setAttribute("href", jet ? "./icons.svg#flower" : "./icons.svg#drop");
+  describeRelease(id);
+}
+
+/** Fills in the words that depend on what the aircraft drops: the Kestrel plants flowers, and the
+ * floatplanes release water. */
+export function describeRelease(id: AircraftId) {
+  const jet = isJet(id);
   $("touch-water").setAttribute(
     "aria-label",
     jet ? "Bloom, hold to drop flowers" : "Spray, hold to release water",
@@ -96,9 +103,10 @@ export function showAircraft(id: AircraftId) {
     ? "Try a flower run"
     : "Try a rain run";
   $("rain-heading").textContent = jet ? "The flower run" : "The rain run";
-  $("rain-brief")
-    .querySelector(".close")!
-    .setAttribute("aria-label", jet ? "Close flower run" : "Close rain run");
+  $("rain-brief-close").setAttribute(
+    "aria-label",
+    jet ? "Close flower run" : "Close rain run",
+  );
   $("run-goal").textContent = jet
     ? "See if you can bring all three groves into bloom."
     : "See if you can water all three groves from the plane.";
@@ -113,7 +121,8 @@ export function showAircraft(id: AircraftId) {
   $("start-run").textContent = jet
     ? "Start the flower run"
     : "Start the rain run";
-  document
-    .querySelector(".rain-progress")!
-    .setAttribute("aria-label", jet ? "Grove in bloom" : "Grove watered");
+  $("rain-progress").setAttribute(
+    "aria-label",
+    jet ? "Grove in bloom" : "Grove watered",
+  );
 }

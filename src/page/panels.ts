@@ -28,6 +28,8 @@ export function showControls(sim?: Simulation) {
     $("view").querySelector("span")!,
     map ? "Back to flight" : "Watershed",
   );
+  $("grow").classList.toggle("on", !!sim?.growing);
+  setText($("growth-label"), sim?.growing ? "Normal speed" : "Watch it grow");
   $("place-panel").hidden = !arrival || arrival.stage === "approach";
   $("autopilot").hidden = arrival ? arrival.stage !== "approach" : !pilot;
   setText($("autopilot"), arrival ? "Back to the sky" : "Let it fly");
@@ -50,6 +52,7 @@ export function showControls(sim?: Simulation) {
   $("flyby").classList.toggle("on", !!sim?.flyby);
   $("flyby").setAttribute("aria-label", `${camera} camera`);
   setText($("flyby").querySelector("b")!, camera);
+  setText($("speed-label"), flight?.onWater ? "Water speed" : "Airspeed");
   $("pilot-power").hidden = !!arrival || map || !pilot;
   $("landing-panel").hidden =
     !!arrival || map || (!landed && !sim?.manualApproach);
@@ -127,7 +130,6 @@ export function showPilot(sim: Simulation) {
         ? "Gently lift the nose. Let the floats meet the water."
         : "Keep the wings level. Ease the nose down toward the open water.",
   );
-  setText($("speed-label"), flight.onWater ? "Water speed" : "Airspeed");
 }
 
 /** Shows the readings that follow the aircraft. */
@@ -228,9 +230,7 @@ function showRainRun(sim?: Simulation) {
   );
   const percent = Math.round(run.progress * 100);
   $("rain-progress-fill").style.width = `${percent}%`;
-  document
-    .querySelector(".rain-progress")!
-    .setAttribute("aria-valuenow", String(percent));
+  $("rain-progress").setAttribute("aria-valuenow", String(percent));
   setText($("rain-percent"), `${percent}% ${jet ? "in bloom" : "watered"}`);
   $("rain-next").hidden = !run.complete;
   setText(
@@ -251,6 +251,6 @@ function showRainRun(sim?: Simulation) {
   place("water-aim", guide.aim, !(jet && run.complete));
   place("grove-label", guide.grove, guide.distance >= 350 && !run.complete);
   $("water-aim").classList.toggle("on-target", run.aimed);
-  setText($("grove-label-name"), run.complete ? "Taking root" : run.grove.name);
+  setText($("grove-label-name"), run.grove.name);
   setText($("grove-distance"), `${Math.round(guide.distance / 10) * 10} m`);
 }
