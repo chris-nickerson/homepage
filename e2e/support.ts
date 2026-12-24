@@ -143,27 +143,40 @@ export function expectNoHorizontalScroll(page: Page) {
     .toBe(true);
 }
 
-/** The rendered scene alone, reduced to 32 × 24 RGB values so lighting changes show and noise does not. */
-export async function sceneSamples(
-  page: Page,
-  clip?: { x: number; y: number; width: number; height: number },
-) {
-  const screenshot = await page.screenshot({
-    clip,
-    style:
-      "#experience > :not(#scene), body > :not(#experience) {visibility:hidden!important}",
-  });
-  return page.evaluate(async (png) => {
-    const image = new Image();
-    image.src = "data:image/png;base64," + png;
-    await image.decode();
-    const ctx = new OffscreenCanvas(32, 24).getContext("2d")!;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(image, 0, 0, 32, 24);
-    return Array.from(ctx.getImageData(0, 0, 32, 24).data).filter(
-      (_, i) => i % 4 !== 3,
-    );
-  }, screenshot.toString("base64"));
+/** Hides everything but the rendered scene in a screenshot. */
+export const sceneOnly =
+  "#experience > :not(#scene), body > :not(#experience) {visibility:hidden!important}";
+
+type Region = { x: number; y: number; width: number; height: number };
+
+/** A picture, or a region of it, reduced to 32 × 24 RGB values so lighting changes show and noise does not. */
+export function samples(page: Page, png: Buffer, region?: Region) {
+  return page.evaluate(
+    async ({ png, region }) => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + png;
+      await image.decode();
+      const ctx = new OffscreenCanvas(32, 24).getContext("2d", {
+        willReadFrequently: true,
+      })!;
+      ctx.imageSmoothingQuality = "high";
+      const { x, y, width, height } = region ?? {
+        x: 0,
+        y: 0,
+        width: image.width,
+        height: image.height,
+      };
+      ctx.drawImage(image, x, y, width, height, 0, 0, 32, 24);
+      return Array.from(ctx.getImageData(0, 0, 32, 24).data).filter(
+        (_, i) => i % 4 !== 3,
+      );
+    },
+    { png: png.toString("base64"), region },
+  );
+}
+
+export async function sceneSamples(page: Page, clip?: Region) {
+  return samples(page, await page.screenshot({ clip, style: sceneOnly }));
 }
 
 /** Mean absolute difference per RGB channel, on a 0–255 scale. */
