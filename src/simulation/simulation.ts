@@ -226,10 +226,7 @@ export class Simulation {
       this.host,
       signal,
       () => this.paused,
-      () => {
-        this.updateCamera();
-        this.render();
-      },
+      () => this.reframeIfPaused(),
     );
     this.host.addEventListener("dblclick", () => this.resetView(), options);
     window.addEventListener("resize", this.resize, options);
@@ -358,10 +355,7 @@ export class Simulation {
     const passing = this.flyby;
     this.view.reset();
     if (passing && !this.paused) this.updateCamera();
-    if (this.paused) {
-      this.updateCamera();
-      this.render();
-    }
+    this.reframeIfPaused();
   }
   practiceLanding(id: PlaceId) {
     this.endLeg();
@@ -380,11 +374,8 @@ export class Simulation {
     // The storm comes back into view as the map closes.
     if (!value) this.endFlash();
     this.mapOverlay.show(value);
-    if (this.paused) {
-      this.view.settleMap(value);
-      this.updateCamera();
-      this.render();
-    }
+    if (this.paused) this.view.settleMap(value);
+    this.reframeIfPaused();
   }
   setPaused(value: boolean) {
     this.pausedByVisitor = value;
@@ -399,6 +390,11 @@ export class Simulation {
    * after. A flash ends in that frame, and a bow caught mid-fade settles in full. */
   private redrawIfPaused() {
     if (this.paused && this.ready) this.render();
+  }
+  /** Moves the camera of a paused flight straight to its new view, and draws it. */
+  private reframeIfPaused() {
+    if (this.paused) this.updateCamera();
+    this.redrawIfPaused();
   }
   setPilot(value: boolean) {
     this.flight.assisted = !value;
