@@ -237,8 +237,10 @@ export class Simulation {
       () => {
         // A tab hidden during startup comes back with its first frame still queued.
         cancelAnimationFrame(this.frame);
-        if (document.hidden) this.save();
-        else {
+        if (document.hidden) {
+          this.save();
+          this.endFlash();
+        } else {
           this.last = 0;
           this.frame = requestAnimationFrame(this.animate);
         }
@@ -376,6 +378,8 @@ export class Simulation {
   }
   setMap(value: boolean) {
     this.map = value;
+    // The storm comes back into view as the map closes.
+    if (!value) this.endFlash();
     this.mapOverlay.show(value);
     if (this.paused) {
       this.view.settleMap(value);
@@ -385,7 +389,6 @@ export class Simulation {
   }
   setPaused(value: boolean) {
     this.paused = value;
-    this.last = 0;
     // Redraw the frame that stays on screen, so a bow caught mid-fade settles in full.
     if (value && this.ready && !this.lifetime.signal.aborted) this.render();
   }
@@ -522,6 +525,7 @@ export class Simulation {
     this.vapor?.clear();
     this.surfaceSpray.clear();
     this.world.water.liveWater.clear();
+    this.world.storm.lightning.cut();
     this.world.focus(focus?.x, focus?.z);
     this.release.refreshGround();
     this.setMap(false);
@@ -552,7 +556,13 @@ export class Simulation {
       width: this.host.clientWidth,
       height: this.host.clientHeight,
     });
-    if (jumped) this.refreshReflection = true;
+    if (jumped) this.endFlash();
+  }
+  /** Puts out any lightning, in the reflection too. After a sudden change of view, or time in another
+   * tab, what is left of a flash could look like a second one. */
+  private endFlash() {
+    this.world.storm.lightning.show(0);
+    this.refreshReflection = true;
   }
   private render(drawShadows = false) {
     this.renderMetrics.begin();
@@ -592,7 +602,9 @@ export class Simulation {
     if (
       this.frames % (this.low || this.quality === "low" ? 3 : 2) === 0 ||
       this.paused ||
-      this.refreshReflection
+      this.refreshReflection ||
+      // A reflection that took up a flash late would brighten the view a second time.
+      this.world.storm.lightning.brightening
     ) {
       this.world.reflect();
       this.refreshReflection = false;
@@ -702,7 +714,7 @@ export class Simulation {
   setNight(value: boolean) {
     if (value === this.night) return;
     this.night = value;
-    this.refreshReflection = true;
+    this.endFlash();
     this.updateAircraft(0);
     this.world.setNight(value);
     this.release.setNight(value);

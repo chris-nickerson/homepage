@@ -78,6 +78,133 @@ test("opening the map over a paused storm leaves the storm as it was", async ({
   expect(after).toEqual(before);
 });
 
+test("a flash that has been held still, hidden or dimmed never shows again", async ({
+  page,
+}) => {
+  const probe = await startProbe(page);
+  /** Flies until a stroke is at its brightest, and returns the light the scene is drawn with. */
+  const flash = () =>
+    probe.evaluate((sim) => {
+      const { storm } = sim.world;
+      sim.setPaused(false);
+      if (!storm.cycle.active) storm.toggle();
+      for (let i = 0; i < 60 * 120; i++) {
+        storm.step(1 / 60);
+        const age = storm.lightning["strokeAge"];
+        if (age > 0.03 && age < 0.04) break;
+      }
+      sim["render"]();
+      return storm["inlet"].uniforms.uFlash.value;
+    });
+  const shown = () =>
+    probe.evaluate((sim) => {
+      sim.setPaused(false);
+      sim["render"]();
+      return sim.world.storm["inlet"].uniforms.uFlash.value;
+    });
+
+  expect(await flash()).toBeGreaterThan(0.5);
+  const paused = await probe.evaluate((sim) => {
+    const light = sim.world.storm["inlet"].uniforms.uFlash;
+    sim.setPaused(true);
+    const still = light.value;
+    sim.setMap(true);
+    sim.setMap(false);
+    return [still, light.value];
+  });
+  expect(paused).toEqual([0, 0]);
+  expect(await shown()).toBe(0);
+
+  expect(await flash()).toBeGreaterThan(0.5);
+  await probe.evaluate((sim) => {
+    for (const hidden of [true, false]) {
+      Object.defineProperty(document, "hidden", {
+        value: hidden,
+        configurable: true,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+    cancelAnimationFrame(sim["frame"]);
+  });
+  expect(await shown()).toBe(0);
+
+  // WebKit updates a media query with the next frame.
+  const nextFrame = () =>
+    page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+  const full = await flash();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await nextFrame();
+  expect(await shown()).toBeLessThanOrEqual(full * 0.2 + 1e-9);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await nextFrame();
+  expect(await shown()).toBeLessThanOrEqual(full * 0.2 + 1e-9);
+
+  expect(await flash()).toBeGreaterThan(0.5);
+  await probe.evaluate((sim) => sim.setNight(true));
+  expect(await shown()).toBe(0);
+
+  expect(await flash()).toBeGreaterThan(0.5);
+  await probe.evaluate((sim) => sim.depart());
+  expect(await shown()).toBe(0);
+});
+
+test("pausing and resuming never makes the storm run ahead of the clock", async ({
+  page,
+}) => {
+  const probe = await startProbe(page);
+  const [flown, passed] = await probe.evaluate((sim) => {
+    let now = 1000;
+    const frame = (ms: number) => {
+      sim["animate"]((now += ms));
+      cancelAnimationFrame(sim["frame"]);
+    };
+    sim.setPaused(false);
+    frame(0);
+    const { elapsed } = sim.stats();
+    // A 240 Hz display, with a pause and a resume between every two frames.
+    for (let i = 0; i < 60; i++) {
+      sim.setPaused(true);
+      sim.setPaused(false);
+      frame(1000 / 240);
+    }
+    return [sim.stats().elapsed - elapsed, (now - 1000) / 1000];
+  });
+  expect(flown).toBeGreaterThan(passed - 0.05);
+  expect(flown).toBeLessThan(passed + 0.02);
+});
+
+test("the water reflects a stroke in the frame that first shows it", async ({
+  page,
+}) => {
+  const probe = await startProbe(page);
+  const frames = await probe.evaluate((sim) => {
+    const { storm } = sim.world;
+    let reflected = false;
+    const reflect = sim.world.reflect;
+    sim.world.reflect = () => {
+      reflected = true;
+      reflect();
+    };
+    sim.setPaused(false);
+    sim["render"]();
+    storm.toggle();
+    let struck = false;
+    storm.onThunder = () => {
+      struck = true;
+    };
+    while (!struck) storm.step(1 / 60);
+    // Frames on which the water would otherwise keep its last reflection.
+    sim["frames"] = 1;
+    return [0, 1, 2, 3, 4, 5].map(() => {
+      reflected = false;
+      sim["render"]();
+      storm.step(1 / 60);
+      return reflected;
+    });
+  });
+  expect(frames).toEqual([true, true, true, false, false, false]);
+});
+
 test("rain gathers when it is called and clears when it is dismissed", async ({
   page,
 }) => {

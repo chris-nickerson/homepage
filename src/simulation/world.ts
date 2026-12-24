@@ -193,7 +193,7 @@ export async function createWorld(
     ) {
       const { position, heading } = aircraft;
       const dark = light === NIGHT;
-      storm.show(time, { survey, wind: aircraft.wind, night: dark });
+      storm.show(time, { survey, wind: aircraft.wind, night: dark, paused });
       cascades.update(time, storm.cycle.discharge, survey);
       migration.update(time);
       whale.update(time, position);

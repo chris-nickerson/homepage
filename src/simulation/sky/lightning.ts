@@ -195,11 +195,12 @@ export class Lightning {
   });
   readonly scene = new T.Scene();
   readonly reflected: T.Mesh;
-  /** Dims the stroke, its glare and the light it throws, for visitors who prefer less motion. The
-   * leader before it is already faint. */
-  brightness = 1;
+  /** How much of the last stroke may still be seen. It only falls until the next stroke. */
+  private exposure = 0;
   /** Light on the rest of the scene. */
   flash = 0;
+  /** Set once the flash has dimmed, so that it cannot rise again before the next stroke. */
+  private fading = false;
   readonly light = new T.Vector3(0, 1200, 0);
   private readonly geometry = new T.InstancedBufferGeometry();
   private readonly starts = new T.InstancedBufferAttribute(
@@ -329,6 +330,9 @@ void main(){
   private stroke(ground?: T.Vector3) {
     this.strength = ground ? 1 : 0.62;
     this.strokeAge = 0;
+    this.exposure = 1;
+    this.flash = 0;
+    this.fading = false;
     this.onStroke?.({ light: this.light, ground });
   }
   private write(leader: Leader) {
@@ -366,12 +370,11 @@ void main(){
   }
   /** Whether a channel is growing or still glowing. */
   get lit() {
-    return this.written && (this.strokeAge < GLOW_SECONDS || !!this.leader);
+    const glowing = this.exposure > 0 && this.strokeAge < GLOW_SECONDS;
+    return this.written && (glowing || !!this.leader);
   }
   step(dt: number) {
     this.strokeAge += dt;
-    this.flash = flashLight(this.strokeAge) * this.strength * this.brightness;
-    if (this.strokeAge > FLASH_INTERVAL) this.flash = 0;
     const { leader } = this;
     if (!leader) return;
     if (!this.written) {
@@ -392,16 +395,38 @@ void main(){
       this.stroke(ground);
     }
   }
-  /** The channel only ever dims after its stroke, because its glare covers much of the view. */
-  draw(renderer: T.WebGLRenderer, camera: T.Camera) {
+  /** Whether a flash may still be growing brighter. */
+  get brightening() {
+    return this.exposure > 0 && !this.fading;
+  }
+  /** Drops the strike when the view moves to another place. */
+  cut() {
+    this.leader = undefined;
+    this.written = false;
+    this.exposure = 0;
+  }
+  /** Sets the light of the next frame, before anything draws or reflects it. `limit` is the most that may
+   * show. The channel only ever dims after its stroke, because its glare covers much of the view. Once it has
+   * been out of view, it stays away. */
+  show(limit: number, channelInView = true) {
+    this.exposure = Math.min(this.exposure, limit);
+    if (!channelInView && !this.leader) this.written = false;
     const age = this.strokeAge;
-    const light = age > GLOW_SECONDS ? 0 : this.brightness;
+    const flash =
+      age > FLASH_INTERVAL
+        ? 0
+        : flashLight(age) * this.strength * this.exposure;
+    this.fading ||= flash < this.flash;
+    this.flash = this.fading ? Math.min(flash, this.flash) : flash;
+    const light = age > GLOW_SECONDS ? 0 : this.exposure;
     this.uniforms.uAge.value = Math.min(age, 9);
     this.uniforms.uStroke.value.set(
       light * Math.exp(-age / 0.34),
       light * Math.exp(-age / 0.15),
     );
     this.uniforms.uViewport.value.set(this.target.width, this.target.height);
+  }
+  draw(renderer: T.WebGLRenderer, camera: T.Camera) {
     if (!this.mesh.visible) return;
     renderer.setRenderTarget(this.target);
     renderer.clear();
