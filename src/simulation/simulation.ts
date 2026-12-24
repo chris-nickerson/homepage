@@ -1,7 +1,7 @@
 import { SkyLight } from "./sky/sky-light";
 import { createLens } from "./view/camera-framing";
 import { FlightCamera } from "./view/flight-camera";
-import { WatershedStore } from "./land/watershed-store";
+import { SAVE_KEY, WatershedStore } from "./land/watershed-store";
 import { AdaptiveQuality } from "./view/adaptive-quality";
 import { inletRoute } from "./inlet/routes";
 import { flightSeed, nextTask } from "./startup";
@@ -10,7 +10,7 @@ import { FlightPresentation } from "./flight/flight-presentation";
 import { RenderMetrics } from "./view/render-metrics";
 import { RenderPipeline } from "./view/render-pipeline";
 import { Flight, type FlightInput } from "./flight/flight";
-import { SAVE_KEY, Watershed } from "./land/watershed";
+import { Watershed } from "./land/watershed";
 import { createWorld } from "./world";
 import { createAircraft } from "./aircraft/aircraft";
 import type { AircraftId } from "../fleet";
@@ -205,7 +205,6 @@ export class Simulation {
       this.resize();
       this.updateCamera(1, true);
       this.storage.refresh(this.watershed);
-      this.world.runoff.update(this.watershed);
       // Draw the shadow map once now. Otherwise allocating it and compiling its programs lands in the
       // first frame below 45 m.
       this.render(true);
@@ -256,7 +255,7 @@ export class Simulation {
           (event.key === SAVE_KEY || event.key === null) &&
           this.storage.refresh(this.watershed)
         )
-          this.refreshRunoff();
+          this.redrawIfPaused();
       },
       options,
     );
@@ -423,19 +422,14 @@ export class Simulation {
     this.resize();
   }
   save(reason: "periodic" | "blur" = "periodic") {
-    if (this.storage.save(this.watershed, reason)) this.refreshRunoff();
-  }
-  private refreshRunoff() {
-    if (!this.ready) return;
-    this.world.runoff.update(this.watershed);
-    this.redrawIfPaused();
+    if (this.storage.save(this.watershed, reason)) this.redrawIfPaused();
   }
   clear() {
     this.release.clear();
     this.watershed.clear();
     this.view.leaveFlowers();
     this.storage.save(this.watershed, "reset");
-    this.refreshRunoff();
+    this.redrawIfPaused();
   }
   /** Everything that touches the inlet pushes on the same water. */
   private pressWater() {
@@ -471,7 +465,6 @@ export class Simulation {
       for (let i = 0; i < passes; i++)
         this.watershed.step(groundDelta / passes);
       this.groundTime += groundDelta;
-      this.world.runoff.update(this.watershed);
       this.groundClock = 0;
     }
     this.mapOverlay.step(dt, this.flight.position);

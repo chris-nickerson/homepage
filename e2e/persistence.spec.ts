@@ -12,6 +12,7 @@ test("a paused map redraws runoff after a storage change and a reset", async ({
     sim.setMap(true);
     const { watershed } = sim;
     const runoff = sim.world.runoff;
+    // The channels change only when a frame is drawn, so these counts also show that one was.
     const channels = () =>
       runoff.mesh.visible ? runoff.mesh.geometry.drawRange.count : 0;
     const saved = watershed.snapshot();

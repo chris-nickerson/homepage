@@ -210,6 +210,7 @@ export async function createWorld(
       if (watershed.dirty) {
         forest.grow();
         ground.showSoil();
+        runoff.update(watershed);
         watershed.dirty = false;
       }
       ground.survey.value = survey;

@@ -1,9 +1,10 @@
 import { terrainHeight, WORLD_SIZE } from "../inlet/terrain";
 import { clamp, gridPoint } from "../math";
 export const GRID = 128;
-export const SAVE_KEY = "after-rain.watershed.v1";
+/** The version of the save's format, which changes with what `snapshot` writes. */
+const VERSION = 1;
 interface SavedWatershed {
-  version: 1;
+  version: typeof VERSION;
   moisture: number[];
   delivered: number;
 }
@@ -108,23 +109,26 @@ export class Watershed {
   }
   snapshot(): SavedWatershed {
     return {
-      version: 1,
+      version: VERSION,
       moisture: Array.from(this.moisture, (v) => Math.round(v * 1000) / 1000),
       delivered: this.delivered,
     };
   }
-  restore(raw: unknown) {
+  /** Takes up a save. One that is "newer" was written by a later version of the site, and it or an
+   * "unreadable" one leaves the soil as it was. */
+  restore(raw: unknown): "restored" | "newer" | "unreadable" {
     const s = raw as SavedWatershed;
+    if (Number.isInteger(s?.version) && s.version > VERSION) return "newer";
     if (
       !s ||
-      s.version !== 1 ||
+      s.version !== VERSION ||
       !Array.isArray(s.moisture) ||
       s.moisture.length !== GRID * GRID ||
       !Number.isFinite(s.delivered) ||
       s.delivered < 0 ||
       s.moisture.some((v) => !Number.isFinite(v) || v < 0 || v > 1000000)
     )
-      return false;
+      return "unreadable";
     this.surface.fill(0);
     this.seaDischarge = 0;
     this.evaporated = 0;
@@ -133,7 +137,7 @@ export class Watershed {
     for (let i = 0; i < this.moisture.length; i++)
       this.vegetation[i] = clamp(this.moisture[i] / 12, 0, 1);
     this.step(0);
-    return true;
+    return "restored";
   }
   clear() {
     this.moisture.fill(0);
