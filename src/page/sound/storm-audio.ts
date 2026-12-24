@@ -43,7 +43,7 @@ export function createStormAudio(ctx: AudioContext, output: AudioNode) {
       filter.type = "lowpass";
       filter.frequency.setValueAtTime(130 + 2400 * near, at);
       filter.frequency.exponentialRampToValueAtTime(75, at + seconds * 0.7);
-      stereo.pan.value = Math.max(-1, Math.min(1, pan)) * 0.7;
+      stereo.pan.value = pan * 0.7;
       const peak = strength * (0.8 + 2.4 * near);
       envelope.gain.setValueAtTime(0.0001, at);
       let t = at + 0.02 + 0.1 * (1 - near);

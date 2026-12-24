@@ -10,14 +10,14 @@ export class Listener {
   hear(engine: Vector3, velocity: Vector3, caller: Vector3, passing: boolean) {
     const right = this.right.setFromMatrixColumn(this.camera.matrixWorld, 0);
     const toCaller = this.offset.subVectors(caller, engine);
-    const distance = toCaller.length();
-    const pan = toCaller.dot(right) / Math.max(1, distance);
+    const swanDistance = toCaller.length();
+    const swanPan = toCaller.dot(right) / Math.max(1, swanDistance);
     const toEngine = this.offset.subVectors(engine, this.camera.position);
     const engineDistance = toEngine.length();
     toEngine.normalize();
     return {
-      distance,
-      pan,
+      swanDistance,
+      swanPan,
       engineDistance,
       enginePan: toEngine.dot(right),
       closingSpeed: passing ? -velocity.dot(toEngine) : 0,

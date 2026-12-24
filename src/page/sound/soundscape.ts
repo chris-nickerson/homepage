@@ -4,9 +4,9 @@ import { createStormAudio, SPEED_OF_SOUND } from "./storm-audio";
 
 /** What the flight sounds like from the camera. */
 interface FlightSound extends AircraftSound {
-  /** To the calling swan, in metres. */
-  distance: number;
-  pan: number;
+  /** Metres from the aircraft to the calling swan. */
+  swanDistance: number;
+  swanPan: number;
   flowers: number;
   /** A rain or flower run, which sounds its own success. */
   challenge: boolean;
@@ -90,9 +90,9 @@ export class Soundscape {
   }
   private trumpet(
     { ctx, master }: ReturnType<typeof openOutput>,
-    { distance, pan, time }: FlightSound,
+    { swanDistance, swanPan, time }: FlightSound,
   ) {
-    if (time < this.nextCall || distance > 800) return;
+    if (time < this.nextCall || swanDistance > 800) return;
     this.nextCall =
       (time > 65 ? 9 : 0) +
       time +
@@ -103,13 +103,13 @@ export class Soundscape {
     const envelope = ctx.createGain(),
       stereo = ctx.createStereoPanner();
     const now = ctx.currentTime,
-      delay = distance / SPEED_OF_SOUND;
-    const level = 0.21 / (1 + (distance / 160) ** 1.7);
+      delay = swanDistance / SPEED_OF_SOUND;
+    const level = 0.21 / (1 + (swanDistance / 160) ** 1.7);
     const base = 326 + 44 * Math.sin(time * 1.07);
     voice.type = "sawtooth";
     filter.type = "lowpass";
-    filter.frequency.value = 680 + 600 / (1 + distance / 100);
-    stereo.pan.value = Math.max(-1, Math.min(1, pan)) * 0.85;
+    filter.frequency.value = 680 + 600 / (1 + swanDistance / 100);
+    stereo.pan.value = swanPan * 0.85;
     const at = now + delay;
     envelope.gain.value = 0.0001;
     for (const [offset, length, strength, hz] of [
