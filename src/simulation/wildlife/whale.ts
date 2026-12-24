@@ -229,11 +229,8 @@ export class Whale {
   private readonly spray;
   private readonly pool: T.Vector3;
   constructor(wind: ValleyWind, low: boolean) {
-    const {
-      start: [x, , z],
-      kind,
-    } = inletRoute(wind.seed);
-    this.pool = new T.Vector3(x + 116, 0, z - (kind === "island" ? 580 : 625));
+    const [x, z] = inletRoute(wind.seed).whalePool;
+    this.pool = new T.Vector3(x, 0, z);
     this.spray = splash(wind, low);
     this.root.add(this.body, this.spray);
   }

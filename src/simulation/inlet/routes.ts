@@ -1,21 +1,38 @@
-/** The swans cross the inlet and settle in the cove. */
-const crossing = [
-  [-48, 164, 2415],
-  [22, 171, 2345],
-  [73, 159, 2210],
-  [59, 149, 2100],
-  [-19, 120, 1980],
-  [-113, 68, 1810],
-  [-133, 31, 1650],
-  [-118, 8, 1460],
-  [-144, 1.3, 1340],
-];
-/** The three ways a visit can open: where the aircraft starts, and the path the swans fly past it. */
-const routes = [
-  { kind: "cove", start: [30, 108, 2750], points: crossing },
+type Point = [x: number, y: number, z: number];
+
+interface Route {
+  /** Where the aircraft starts. */
+  start: Point;
+  /** Whether the swans come down to rest on the water where their path ends. */
+  settles: boolean;
+  /** The whale breaches around this point, in open water within sight of `start`. */
+  whalePool: [x: number, z: number];
+  /** The path the swans fly past the aircraft. */
+  points: Point[];
+}
+
+/** The three ways a visit can open. */
+const routes: Route[] = [
   {
-    kind: "slope",
+    start: [30, 108, 2750],
+    settles: true,
+    whalePool: [146, 2125],
+    points: [
+      [-48, 164, 2415],
+      [22, 171, 2345],
+      [73, 159, 2210],
+      [59, 149, 2100],
+      [-19, 120, 1980],
+      [-113, 68, 1810],
+      [-133, 31, 1650],
+      [-118, 8, 1460],
+      [-144, 1.3, 1340],
+    ],
+  },
+  {
     start: [1260, 125, 2650],
+    settles: false,
+    whalePool: [1376, 2025],
     points: [
       [1337, 178, 2290],
       [1251, 185, 2220],
@@ -36,8 +53,9 @@ const routes = [
     ],
   },
   {
-    kind: "island",
     start: [-672, 100, 90],
+    settles: false,
+    whalePool: [-556, -490],
     points: [
       [-729, 152, -295],
       [-654, 159, -368],

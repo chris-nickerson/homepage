@@ -221,16 +221,15 @@ interface SwanPose {
   /** How far the wings are folded, from 0 to 1. */
   folded: number;
   size: number;
-  /** How grey the feathers are, from 0 to 1 in a young bird. */
-  grey: number;
 }
 
 export class SwanFlock {
   readonly mesh: T.InstancedMesh;
   private readonly motion: T.InstancedBufferAttribute;
   private readonly transform = new T.Object3D();
-  private readonly color = new T.Color();
-  constructor(count: number) {
+  /** `greys` has one entry per bird: how grey its feathers are, from 0 to 1 in a young bird. */
+  constructor(greys: number[]) {
+    const count = greys.length;
     const geometry = swanGeometry();
     this.motion = new T.InstancedBufferAttribute(
       new Float32Array(count * 3),
@@ -292,7 +291,11 @@ export class SwanFlock {
     this.mesh = new T.InstancedMesh(geometry, plumage, count);
     this.mesh.name = "Trumpeter swans";
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    for (let i = 0; i < count; i++) this.mesh.setColorAt(i, this.color);
+    const color = new T.Color();
+    greys.forEach((grey, i) => {
+      color.setRGB(1 - 0.52 * grey, 1 - 0.54 * grey, 1 - 0.54 * grey);
+      this.mesh.setColorAt(i, color);
+    });
   }
   setBird(
     index: number,
@@ -305,7 +308,6 @@ export class SwanFlock {
       amplitude,
       folded,
       size,
-      grey,
     }: SwanPose,
   ) {
     this.transform.position.copy(position);
@@ -314,12 +316,9 @@ export class SwanFlock {
     this.transform.updateMatrix();
     this.mesh.setMatrixAt(index, this.transform.matrix);
     this.motion.setXYZ(index, phase, amplitude, folded);
-    this.color.setRGB(1 - 0.52 * grey, 1 - 0.54 * grey, 1 - 0.54 * grey);
-    this.mesh.setColorAt(index, this.color);
   }
   commit() {
     this.mesh.instanceMatrix.needsUpdate = true;
-    this.mesh.instanceColor!.needsUpdate = true;
     this.motion.needsUpdate = true;
   }
 }
