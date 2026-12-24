@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Raycaster, Vector3 } from "three";
 import { inletSun, sunlightVisibility } from "../src/simulation/inlet/light";
-import { WORLD_SIZE } from "../src/simulation/inlet/terrain";
+import { WATER_SIZE, WORLD_SIZE } from "../src/simulation/inlet/terrain";
 import { createHeadwall } from "../src/simulation/land/headwall";
-import { gridHeight } from "../src/simulation/land/height-grid";
+import { gridHeight, omitLakeBed } from "../src/simulation/land/height-grid";
 
 test("the distant headwall dims the sun on low passes up the inlet", () => {
   const camera = new Vector3(300, 120, -5000);
@@ -28,6 +28,13 @@ test("the headwall goes dark with the rest of the inlet", () => {
   const { uniforms } = createHeadwall(night, true).material;
   night.value = 1;
   assert.equal(uniforms.uNight.value, 1);
+});
+
+test("the headwall leaves out what the water hides", () => {
+  const { geometry } = createHeadwall({ value: 0 }, true);
+  const drawn = geometry.getIndex()!.count;
+  omitLakeBed(geometry, WATER_SIZE);
+  assert.equal(geometry.getIndex()!.count, drawn);
 });
 
 test("sunbeams fade through a crest and clear the far side", () => {

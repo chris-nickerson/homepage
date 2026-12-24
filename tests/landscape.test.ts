@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { groves } from "../src/simulation/inlet/groves";
 import { terrainHeight } from "../src/simulation/inlet/terrain";
-import { canPlantTree } from "../src/simulation/inlet/landscape";
+import { canPlantTree, landscapeMap } from "../src/simulation/inlet/landscape";
 import { seededRandom } from "../src/simulation/math";
 
 /** Close to 0, which would plant on bare ground too. */
@@ -51,4 +51,11 @@ test("no tree stands in a grove, above the tree line or at the water's edge", ()
     assert.equal(canPlantTree(x, z, y, ROLL), false);
   }
   assert.ok(shore > 100 && heights > 100);
+});
+
+test("the map carries the wind's shelter to the water", () => {
+  const { map, wind } = landscapeMap(42);
+  const alpha = map.image.data!.filter((_, i) => i % 4 === 3);
+  const wrong = alpha.findIndex((value, i) => value !== wind.exposed[i]);
+  assert.equal(wrong, -1, "the first cell that differs");
 });

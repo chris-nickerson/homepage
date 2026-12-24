@@ -93,7 +93,7 @@ export async function createWorld(
   sunlight.shadow.radius = 2;
   // Made after the headwall, so that it is drawn after it and its shader skips what the headwall hides.
   // Three.js draws solid meshes in the order their materials were made.
-  const sky = createInletSky(uniforms, night);
+  const sky = createInletSky(night, uniforms);
   let light = DAY;
   let keyLight = inletSun;
   scene.add(sky);
@@ -112,7 +112,7 @@ export async function createWorld(
   const closeGround = createCloseGround(scene, low, ground);
   createShoreDetail(scene);
   await pause();
-  const shower = new Shower(inletSun, sunlight.color, pipeline.view, onRainbow);
+  const shower = new Shower(sunlight.color, pipeline.view, onRainbow);
   const water = createWaterSurface(scene, {
     ...shared,
     wind,
