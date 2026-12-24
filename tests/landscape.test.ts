@@ -1,22 +1,54 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { groves } from "../src/simulation/inlet/groves";
 import { terrainHeight } from "../src/simulation/inlet/terrain";
-import { canPlantTree, forestCover } from "../src/simulation/inlet/landscape";
+import { canPlantTree } from "../src/simulation/inlet/landscape";
 import { seededRandom } from "../src/simulation/math";
 
-test("skipping slope probes preserves seeded tree placement and clearing edges", () => {
+/** Close to 0, which would plant on bare ground too. */
+const ROLL = 0.001;
+
+test("trees cover the hillsides and leave the cliffs bare", () => {
   const random = seededRandom(937);
-  for (let i = 0; i < 5000; i++) {
-    const x = i % 2 ? -900 + random() * 170 : (random() - 0.5) * 11500;
-    const z = i % 2 ? 2400 : (random() - 0.5) * 12500;
+  const hillside: boolean[] = [];
+  const cliff: boolean[] = [];
+  for (let i = 0; i < 20000; i++) {
+    const x = (random() - 0.5) * 11500;
+    const z = (random() - 0.5) * 12500;
     const y = terrainHeight(x, z);
-    const roll = random();
+    if (y < 40 || y > 500) continue;
     const slope =
-      Math.abs(terrainHeight(x + 12, z) - y) +
-      Math.abs(terrainHeight(x, z + 12) - y);
-    assert.equal(
-      canPlantTree(x, z, y, roll),
-      roll <= forestCover(x, z, y, slope / 17),
-    );
+      Math.hypot(
+        terrainHeight(x + 6, z) - terrainHeight(x - 6, z),
+        terrainHeight(x, z + 6) - terrainHeight(x, z - 6),
+      ) / 12;
+    if (slope > 0.4 && slope < 0.5) hillside.push(canPlantTree(x, z, y, ROLL));
+    if (slope > 1.3) cliff.push(canPlantTree(x, z, y, ROLL));
   }
+  assert.ok(cliff.length > 100);
+  assert.ok(!cliff.includes(true));
+  assert.ok(hillside.filter(Boolean).length > 0.75 * hillside.length);
+});
+
+test("no tree stands in a grove, above the tree line or at the water's edge", () => {
+  for (const { x, z, radius } of groves)
+    for (let angle = 0; angle < 6; angle++)
+      for (const r of [0, 0.5 * radius, 0.9 * radius]) {
+        const px = x + r * Math.cos(angle);
+        const pz = z + r * Math.sin(angle);
+        assert.equal(canPlantTree(px, pz, terrainHeight(px, pz), ROLL), false);
+      }
+  const random = seededRandom(938);
+  let shore = 0;
+  let heights = 0;
+  for (let i = 0; i < 20000; i++) {
+    const x = (random() - 0.5) * 11500;
+    const z = (random() - 0.5) * 12500;
+    const y = terrainHeight(x, z);
+    if (y >= 6 && y <= 1040) continue;
+    if (y < 6) shore++;
+    else heights++;
+    assert.equal(canPlantTree(x, z, y, ROLL), false);
+  }
+  assert.ok(shore > 100 && heights > 100);
 });

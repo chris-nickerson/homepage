@@ -1,5 +1,4 @@
 import { HemisphereLight, Vector3 } from "three";
-import { WORLD_SIZE } from "./terrain";
 import { smoothstep } from "../math";
 
 export const inletSun = new Vector3(-0.14, 0.17, -1).normalize();
@@ -35,11 +34,12 @@ export const SKY_STRENGTH = 0.8;
 
 export const EXPOSURE = 0.94;
 
-/** Fraction of the sun's angular halo that clears the ridgeline. */
+/** Fraction of the sun's angular halo that clears the ridgeline. `height` is asked out to `edge` metres
+ * from the middle of the inlet. */
 export function sunlightVisibility(
   eye: Vector3,
   height: (x: number, z: number) => number,
-  edge = WORLD_SIZE / 2,
+  edge: number,
 ) {
   const radius = 0.028;
   let clearance = radius;

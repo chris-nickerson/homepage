@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { Vector3 } from "three";
 import { type AircraftId, fleet } from "../src/fleet";
 import { Flight } from "../src/simulation/flight/flight";
-import { inletSun } from "../src/simulation/inlet/light";
 import { inletRoute } from "../src/simulation/inlet/routes";
 import { terrainHeight } from "../src/simulation/inlet/terrain";
 import { landscapeMap } from "../src/simulation/inlet/landscape";
@@ -11,7 +10,7 @@ import { Migration } from "../src/simulation/wildlife/migration";
 
 test("each family remains in the same world location at different render rates and quality levels", () => {
   for (const seed of [42, 43, 44]) {
-    const { wind } = landscapeMap(inletSun, seed);
+    const { wind } = landscapeMap(seed);
     const full = new Migration(wind, false),
       small = new Migration(wind, true);
     const { start } = inletRoute(seed);
@@ -42,7 +41,7 @@ test("each guided departure turns clear of both flocks and levels out", () => {
   const neutral = { roll: 0, pitch: 0, throttle: 0 };
   const bird = new Vector3();
   for (const seed of [42, 43, 44]) {
-    const { wind } = landscapeMap(inletSun, seed);
+    const { wind } = landscapeMap(seed);
     const flock = new Migration(wind, false);
     const departures = (Object.keys(fleet) as AircraftId[]).map((id) => {
       const flight = new Flight();
@@ -71,7 +70,7 @@ test("each guided departure turns clear of both flocks and levels out", () => {
 });
 
 test("settled swans rest on navigable water and paddle clear of their neighbours", () => {
-  const m = new Migration(landscapeMap(inletSun, 42).wind, false);
+  const m = new Migration(landscapeMap(42).wind, false);
   for (let t = 85; t < 240; t += 2) {
     m.update(t);
     const poses = m.birds.mesh.instanceMatrix.array;

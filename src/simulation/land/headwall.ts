@@ -1,7 +1,9 @@
 import * as T from "three";
-import { WORLD_SIZE } from "../inlet/terrain";
+import { inletSun } from "../inlet/light";
+import { WATER_SIZE, WORLD_SIZE } from "../inlet/terrain";
 import { fbm, noise, smoothstep } from "../math";
 import { alpenglowGLSL } from "./alpine-surface";
+import { omitLakeBed } from "./height-grid";
 import { noiseGLSL } from "../glsl";
 
 const summits = [
@@ -59,7 +61,9 @@ function headwall(x: number, z: number) {
   };
 }
 
-export function createHeadwall(sun: T.Vector3, low: boolean) {
+/** The range at the head of the inlet. `night` is the uniform the whole scene shares, so it is passed to
+ * the material as it is and never cloned. */
+export function createHeadwall(night: T.IUniform<number>, low: boolean) {
   const geometry = new T.PlaneGeometry(
     24000,
     10200,
@@ -78,12 +82,14 @@ export function createHeadwall(sun: T.Vector3, low: boolean) {
   }
   geometry.setAttribute("glacier", new T.BufferAttribute(glacier, 2));
   geometry.computeVertexNormals();
+  omitLakeBed(geometry, WATER_SIZE);
   const material = new T.ShaderMaterial({
     fog: true,
-    uniforms: T.UniformsUtils.merge([
-      T.UniformsLib.fog,
-      { uSun: { value: sun } },
-    ]),
+    uniforms: {
+      ...T.UniformsUtils.clone(T.UniformsLib.fog),
+      uSun: { value: inletSun },
+      uNight: night,
+    },
     vertexShader: `
       #include <fog_pars_vertex>
       attribute vec2 glacier;

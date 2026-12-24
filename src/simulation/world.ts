@@ -10,14 +10,14 @@ import {
   NIGHT,
   sunlightVisibility,
 } from "./inlet/light";
-import { terrainHeight, WATER_SIZE, WORLD_SIZE } from "./inlet/terrain";
+import { terrainHeight, WORLD_SIZE } from "./inlet/terrain";
 import { createBuildings } from "./land/buildings";
 import { createCascades } from "./land/cascades";
 import { createCloseGround } from "./land/close-ground";
 import { plantForest } from "./land/forest";
 import { createGround } from "./land/ground";
 import { createHeadwall } from "./land/headwall";
-import { gridHeight, omitLakeBed } from "./land/height-grid";
+import { gridHeight } from "./land/height-grid";
 import { createRivers } from "./land/rivers";
 import { Runoff } from "./land/runoff";
 import { createShoreDetail } from "./land/shore-detail";
@@ -66,11 +66,12 @@ export async function createWorld(
   }: Setting,
   pause: () => Promise<void>,
 ) {
-  const headwall = createHeadwall(inletSun, low);
-  omitLakeBed(headwall.geometry, WATER_SIZE);
+  const sky = createInletSky(uniforms);
+  const night = sky.material.uniforms.uNight;
+  const headwall = createHeadwall(night, low);
   scene.add(headwall);
   scene.fog = new T.FogExp2(DAY.haze, HAZE_DENSITY);
-  const { map: landscape, wind } = landscapeMap(inletSun, seed);
+  const { map: landscape, wind } = landscapeMap(seed);
   await pause();
   const hemi = createSkylight(DAY.skylight);
   scene.add(hemi);
@@ -91,10 +92,6 @@ export async function createWorld(
   sunlight.shadow.bias = -0.0001;
   sunlight.shadow.normalBias = 0.35;
   sunlight.shadow.radius = 2;
-  const sky = createInletSky(uniforms);
-  const night = sky.material.uniforms.uNight;
-  // The headwall was built before the sky, whose switch it shares.
-  headwall.material.uniforms.uNight = night;
   let light = DAY;
   let keyLight = inletSun;
   scene.add(sky);
