@@ -3,19 +3,24 @@ import type { Flight } from "../flight/flight";
 import { FLOAT_OFFSET } from "../flight/float-contact";
 import { GRAVITY } from "../math";
 
+/** The most drops in the air at once. After that, each new one replaces the oldest. */
+const CAPACITY = 420;
+
 /** Spray thrown up by the floats. It is visual only and never reaches the watershed. */
 export class SurfaceSpray {
-  private positions = new Float32Array(420 * 3);
+  private positions = new Float32Array(CAPACITY * 3);
   private readonly buffer = new T.BufferAttribute(this.positions, 3).setUsage(
     T.DynamicDrawUsage,
   );
-  private velocities = new Float32Array(420 * 3);
-  private life = new Float32Array(420);
+  private velocities = new Float32Array(CAPACITY * 3);
+  private life = new Float32Array(CAPACITY);
   private cursor = 0;
   private clock = 0;
   private wasWet = false;
   readonly mesh: T.Points;
   constructor(scene: T.Scene) {
+    // Three.js sorts transparent things by a sphere around every point, drawn or not. These
+    // usually put the spray behind the others.
     this.positions.fill(-10000);
     const g = new T.BufferGeometry();
     g.setAttribute("position", this.buffer);
