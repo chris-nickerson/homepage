@@ -17,7 +17,7 @@ export class Migration {
   readonly birds: SwanFlock;
   readonly wakes?: SwanWakes;
 
-  readonly kind: string;
+  private readonly settles: boolean;
   private readonly members;
   private readonly spine: Vector3[] = [];
   private readonly spacing: number;
@@ -32,7 +32,7 @@ export class Migration {
   ) {
     const random = seededRandom(wind.seed);
     const route = inletRoute(wind.seed);
-    this.kind = route.kind;
+    this.settles = route.settles;
     const points = route.points.map(([x, y, z]) => new Vector3(x, y, z));
     const curve = new CatmullRomCurve3(points);
     curve.arcLengthDivisions = Math.ceil(
@@ -48,7 +48,7 @@ export class Migration {
     this.spacing = length / count;
     for (let j = 0; j <= count; j++) {
       const p = curve.getPointAt(j / count);
-      if (this.kind !== "cove") {
+      if (!this.settles) {
         const ground = Math.max(
           ...[-50, 0, 50].flatMap((dx) =>
             [-44, 0, 44].map((dz) => terrainHeight(p.x + dx, p.z + dz)),
@@ -60,7 +60,7 @@ export class Migration {
     }
     // Start climbing before the steepest part of a distant ridge. A broad
     // envelope avoids pitching the formation at every little terrain ripple.
-    if (this.kind !== "cove") {
+    if (!this.settles) {
       for (let j = count - 1; j >= 0; j--)
         this.spine[j].y = Math.max(
           this.spine[j].y,
@@ -89,15 +89,15 @@ export class Migration {
         grey: rank === 4 || rank === 5 ? 0.7 + random() * 0.3 : random() * 0.1,
       };
     });
-    if (this.kind === "cove") this.wakes = new SwanWakes(this.members.length);
-    this.birds = new SwanFlock(this.members.length);
+    if (this.settles) this.wakes = new SwanWakes(this.members.length);
+    this.birds = new SwanFlock(this.members.map((m) => m.grey));
     this.birds.mesh.boundingSphere = new Sphere();
     this.birds.mesh.frustumCulled = true;
   }
   update(time: number) {
     const last = this.spine.length - 1;
     const length = last * this.spacing;
-    const settling = this.kind === "cove";
+    const { settles } = this;
     const bounds = this.birds.mesh.boundingSphere!;
     let radiusSq = 0;
     let onSurface = false;
@@ -107,7 +107,7 @@ export class Migration {
       // Ease out, then paddle slowly in the cove.
       const braking = length - BRAKING;
       const run =
-        settling && distance > braking
+        settles && distance > braking
           ? braking + BRAKING * (1 - Math.exp(-(distance - braking) / BRAKING))
           : distance;
       const sample = Math.max(0, Math.min(last, run / this.spacing));
@@ -127,11 +127,11 @@ export class Migration {
         .subVectors(this.spine[Math.min(last, index + 4)], this.spine[index])
         .normalize();
       if (distance < 0) this.pos.addScaledVector(this.tangent, distance);
-      if (!settling && distance > length)
+      if (!settles && distance > length)
         this.pos.addScaledVector(this.tangent, distance - length);
-      if (distance > length && !settling)
+      if (distance > length && !settles)
         this.pos.y = Math.max(this.pos.y, this.spine[last].y);
-      const folded = settling ? smoothstep(length - 38, length - 6, run) : 0;
+      const folded = settles ? smoothstep(length - 38, length - 6, run) : 0;
       const paddle = Math.max(0, (distance - length) / speed);
       const course = Math.atan2(this.tangent.x, -this.tangent.z);
       const swimPhase = paddle * 0.07 + m.phase;
@@ -140,7 +140,7 @@ export class Migration {
       const heading =
         course +
         folded * Math.atan2(Math.sin(turnAfloat), Math.cos(turnAfloat));
-      const split = settling
+      const split = settles
         ? smoothstep(420, 980, run) * (m.family ? 67 : -10)
         : 0;
       const spacing =
@@ -149,7 +149,7 @@ export class Migration {
         Math.cos(course) * spacing + folded * 2.5 * Math.sin(swimPhase);
       this.pos.z +=
         Math.sin(course) * spacing +
-        (settling
+        (settles
           ? smoothstep(530, 1100, run) * (m.family ? 0 : 155) +
             smoothstep(800, length - 60, run) * m.delay * 3.3
           : 0) +
@@ -177,7 +177,6 @@ export class Migration {
         amplitude: 1 - glide,
         folded,
         size: m.size,
-        grey: m.grey,
       });
       if (this.wakes) {
         const contact = 1 - smoothstep(0.95, 2.1, this.pos.y);
