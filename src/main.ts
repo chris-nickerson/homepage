@@ -35,6 +35,8 @@ const experience = $("experience"),
   sound = new Soundscape();
 let sim: Simulation | undefined;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+/** Asking for less motion pauses the flight, even if the visitor changes their mind before it has loaded. */
+let startPaused = reduced.matches;
 let toastTimer = 0;
 function toast(text: string) {
   $("toast").textContent = text;
@@ -63,10 +65,9 @@ const hangar = createHangar((id) => {
       : fleet[id].name,
   );
 });
-const { openSheet, closeSheet, currentSheet, stayPaused } = createSheets({
+const { openSheet, closeSheet, currentSheet } = createSheets({
   simulation: () => sim,
   sound,
-  reduced,
   beforeOpen() {
     cancelTravel();
     releaseControls();
@@ -423,7 +424,7 @@ window.addEventListener("world-context-lost", () => {
 });
 reduced.addEventListener("change", (e) => {
   if (e.matches) {
-    stayPaused();
+    startPaused = true;
     sim?.setPaused(true);
     updateUI();
   }
@@ -439,7 +440,7 @@ requestAnimationFrame(() =>
       const { Simulation } = await import("./simulation/simulation");
       const started = await Simulation.create(
         $("scene"),
-        reduced.matches,
+        startPaused,
         hangar.saved,
       );
       sim = started;
@@ -452,8 +453,8 @@ requestAnimationFrame(() =>
       sim.world.storm.onThunder = (distance, pan, strength) =>
         sound.thunder(distance, pan, strength);
       setFlightAvailable(true);
-      if (currentSheet() || (reduced.matches && !sim.paused))
-        sim.setPaused(true);
+      if (startPaused && !sim.paused) sim.setPaused(true);
+      if (currentSheet()) sim.hold(true);
       updateUI();
       window.__AFTER_RAIN__ = {
         stats: () => started.stats(),

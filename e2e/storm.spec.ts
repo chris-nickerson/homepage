@@ -173,6 +173,35 @@ test("pausing and resuming never makes the storm run ahead of the clock", async 
   expect(flown).toBeLessThan(passed + 0.02);
 });
 
+test("switching tabs quickly never makes the storm run ahead of the clock", async ({
+  page,
+}) => {
+  const probe = await startProbe(page);
+  const [flown, passed] = await probe.evaluate((sim) => {
+    let now = 1000;
+    sim.setPaused(false);
+    const { elapsed } = sim.stats();
+    // Away and back again after every two frames.
+    for (let i = 0; i < 60; i++) {
+      for (const hidden of [true, false]) {
+        Object.defineProperty(document, "hidden", {
+          value: hidden,
+          configurable: true,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      }
+      for (let k = 0; k < 2; k++) {
+        cancelAnimationFrame(sim["frame"]);
+        sim["animate"]((now += 1000 / 120));
+      }
+    }
+    cancelAnimationFrame(sim["frame"]);
+    return [sim.stats().elapsed - elapsed, (now - 1000) / 1000];
+  });
+  expect(flown).toBeGreaterThan(0);
+  expect(flown).toBeLessThan(passed + 0.02);
+});
+
 test("the water reflects a stroke in the frame that first shows it", async ({
   page,
 }) => {
