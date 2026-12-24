@@ -19,8 +19,8 @@ export interface FlightInput {
   throttle: number;
 }
 const SIDE = new Vector3(1, 0, 0);
-/** Above this power the floats plane. `setThrottle` below it abandons a takeoff run. */
-const PLANING_POWER = 0.7;
+/** Above this throttle the floats plane. `setThrottle` at or below it abandons a takeoff run. */
+const PLANING_THROTTLE = 0.7;
 const LANDING_DEPTH = 0.7;
 const TAXI_DEPTH = 0.4;
 const FLIGHT_CEILING = 2700;
@@ -521,7 +521,7 @@ export class Flight {
   }
   setThrottle(throttle: number) {
     this.throttle = clamp(throttle, 0, 1);
-    if (this.throttle <= PLANING_POWER) this.takingOff = false;
+    if (this.throttle <= PLANING_THROTTLE) this.takingOff = false;
   }
   private stepWater(dt: number, input: FlightInput) {
     this.waterTime += dt;
@@ -537,7 +537,7 @@ export class Flight {
     const lateral =
       this.velocity.x * Math.cos(this.heading) +
       this.velocity.z * Math.sin(this.heading);
-    const planing = this.throttle > PLANING_POWER;
+    const planing = this.throttle > PLANING_THROTTLE;
     const step = smoothstep(10, 26, speed);
     const drag = planing
       ? 0.08 + speed * (0.0054 - step * 0.0037)

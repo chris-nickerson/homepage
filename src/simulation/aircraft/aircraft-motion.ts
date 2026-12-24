@@ -4,14 +4,15 @@ import { clamp, smoothstep } from "../math";
 
 const { damp } = MathUtils;
 
-/** Bank in radians, signed stick inputs in [−1, 1], speed in m/s and normal load in g. */
+/** Bank in radians, signed stick inputs in [−1, 1], speed in m/s, normal load in g, and the engine's
+ * power from 0 to 1. */
 export interface AircraftState {
   bank: number;
   steer: number;
   stickPitch: number;
   speed: number;
   loadFactor: number;
-  throttle: number;
+  power: number;
   onWater: boolean;
   night: boolean;
   time: number;
@@ -26,7 +27,7 @@ export class AirframeMotion {
   private flexRate = 0;
 
   update(dt: number, state: AircraftState) {
-    const { bank, steer, onWater, speed, stickPitch, throttle } = state;
+    const { bank, steer, onWater, speed, stickPitch, power } = state;
     const authority = 1 - 0.52 * smoothstep(55, 110, speed);
     const roll = onWater ? 0 : steer;
     const yaw = onWater
@@ -35,8 +36,8 @@ export class AirframeMotion {
     const pull = clamp(stickPitch, -1, 1);
     const approach = 1 - smoothstep(34, 51, speed);
     const flap = onWater
-      ? 0.27 * smoothstep(0.18, 0.62, throttle)
-      : approach * (0.46 - 0.22 * smoothstep(0.44, 0.78, throttle));
+      ? 0.27 * smoothstep(0.18, 0.62, power)
+      : approach * (0.46 - 0.22 * smoothstep(0.44, 0.78, power));
     this.aileron = damp(this.aileron, roll * 0.44 * authority, 14, dt);
     this.elevator = damp(this.elevator, -pull * 0.45 * authority, 13, dt);
     this.rudder = damp(this.rudder, yaw, 10, dt);
@@ -61,7 +62,7 @@ export class PropellerMotion {
   ) {}
 
   update(dt: number, state: AircraftState) {
-    const rpm = propellerRpm(this.id, state.throttle, state.onWater);
+    const rpm = propellerRpm(this.id, state.power, state.onWater);
     const target = (rpm * (1 + this.side * 0.002) * Math.PI) / 30;
     if (!this.initialized) {
       this.speed = target;

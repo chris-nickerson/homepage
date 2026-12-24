@@ -309,7 +309,7 @@ export class Simulation {
       stickPitch: this.flight.controls.pitch,
       speed: this.flight.airspeed,
       loadFactor: this.flight.loadFactor,
-      throttle: this.flight.power,
+      power: this.flight.power,
       time: this.elapsed,
       night: this.night,
       onWater: this.flight.onWater,
@@ -709,8 +709,8 @@ export class Simulation {
       challenge: this.rainRun.active,
       rain: this.world.storm.cycle.rain,
       exposure: this.flight.exposure,
-      water: this.flight.onWater,
-      throttle: this.flight.power,
+      onWater: this.flight.onWater,
+      power: this.flight.power,
     };
   }
   setNight(value: boolean) {
