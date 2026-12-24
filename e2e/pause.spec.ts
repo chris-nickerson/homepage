@@ -9,7 +9,8 @@ async function openWhileLoading(page: Page) {
     await flight.promise;
     await route.continue();
   });
-  await page.goto("./");
+  // WebKit can ask for the held script before the page's `load` event, which then waits for it.
+  await page.goto("./", { waitUntil: "domcontentloaded" });
   await expect(page.locator("html")).toHaveClass(/profile-ready/);
   return flight.resolve;
 }
