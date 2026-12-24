@@ -3,20 +3,19 @@ import {
   collectErrors,
   expectNoHorizontalScroll,
   ready,
+  simulationModule,
   stats,
 } from "./support";
 
 test("the static-view message leaves both homepage actions clear", async ({
   page,
 }) => {
-  await page.goto("./?fallback");
+  // A flight that cannot download leaves the longer of the two messages.
+  await page.route(simulationModule, (route) => route.abort());
+  await page.goto("./");
   const note = page.locator("#fallback-note");
   await expect(note).toBeVisible();
-  // The longer of its two messages.
-  await note.evaluate((el) => {
-    el.textContent =
-      "Flying isn’t available right now. You can still read all three stories.";
-  });
+  await expect(note).not.toContainText("WebGL");
   await page.evaluate(() => document.fonts.ready);
   for (const [width, height] of [
     [320, 568],
@@ -42,6 +41,30 @@ test("the static-view message leaves both homepage actions clear", async ({
 test("the toolbar keeps to the page margin and its two groups stay apart", async ({
   page,
 }) => {
+  await page.goto("./?seed=42");
+  await ready(page);
+  const labels = () =>
+    page.evaluate(() =>
+      ["view", "storm", "water", "pause"].map((id) => ({
+        id,
+        text: document.querySelector(`#${id} span`)!.textContent!,
+      })),
+    );
+  const calm = await labels();
+  await page.locator("#storm").click();
+  await expect(page.locator("#storm")).toHaveClass("on");
+  const stormy = await labels();
+  // The longest labels the toolbar can show together. The pause keeps the storm from ending first.
+  await page.locator("#pause").click();
+  await page.getByRole("button", { name: "Hangar", exact: true }).click();
+  await page.locator('[data-aircraft="kestrel"]').click();
+  await page.locator("#water").click();
+  await expect(page.locator("#water")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#view").click();
+  for (const id of ["view", "storm", "pause"])
+    await expect(page.locator(`#${id}`)).toHaveClass("on");
+  const states = [calm, stormy, await labels()];
+
   // The static view has the same toolbar and resizes quickly, so every width can be checked.
   await page.goto("./?fallback");
   await expect(page.locator("#fallback-note")).toBeVisible();
@@ -50,22 +73,12 @@ test("the toolbar keeps to the page margin and its two groups stay apart", async
   for (let width = 561; width <= 1200; width++) {
     await page.setViewportSize({ width, height: 560 });
     faults.push(
-      ...(await page.evaluate(() => {
+      ...(await page.evaluate((states) => {
         const box = (selector: string) =>
           document.querySelector(selector)!.getBoundingClientRect();
-        const label = (id: string, text: string) => {
-          document.querySelector(`#${id} span`)!.textContent = text;
-        };
-        // Calm, stormy, and the longest labels the toolbar can show together.
-        return [
-          ["Watershed", "Call the rain", "Release water", "Pause"],
-          ["Watershed", "Clear the sky", "Release water", "Pause"],
-          ["Back to flight", "Clear the sky", "Dropping flowers", "Resume"],
-        ].flatMap(([view, storm, water, pause]) => {
-          label("view", view);
-          label("storm", storm);
-          label("water", water);
-          label("pause", pause);
+        return states.flatMap((state) => {
+          for (const { id, text } of state)
+            document.querySelector(`#${id} span`)!.textContent = text;
           const bar = box(".bottom-bar");
           const outside = Array.from(
             document.querySelectorAll(".bottom-bar button"),
@@ -74,16 +87,45 @@ test("the toolbar keeps to the page margin and its two groups stay apart", async
             return left < bar.left - 0.5 || right > bar.right + 0.5;
           });
           const gap = box("#night-flight").left - box("#storm").right;
-          const at = `${innerWidth}px, “${storm}”, “${water}”`;
+          const at = `${innerWidth}px, ${state.map(({ text }) => `“${text}”`).join(", ")}`;
           return [
             ...outside.map(({ id }) => `${at}: #${id} is past the margin`),
             ...(gap < 20 ? [`${at}: the groups are ${gap}px apart`] : []),
           ];
         });
-      })),
+      }, states)),
     );
   }
   expect(faults).toEqual([]);
+});
+
+test.describe("with reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("every toolbar control fits beside the next in a paused storm", async ({
+    page,
+  }) => {
+    await page.goto("./?seed=42");
+    await ready(page);
+    await page.locator("#storm").click();
+    for (const width of [320, 390, 431, 561, 700, 801, 961, 1024, 1200, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expectNoHorizontalScroll(page);
+      const boxes = await page
+        .locator(".bottom-bar button:visible")
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const { left, right } = button.getBoundingClientRect();
+            return { id: button.id, left, right };
+          }),
+        );
+      boxes.forEach(({ id, left, right }, i) => {
+        const limit = boxes[i + 1]?.left ?? width;
+        expect(left, `#${id} at ${width}px`).toBeGreaterThanOrEqual(0);
+        expect(right, `#${id} at ${width}px`).toBeLessThanOrEqual(limit);
+      });
+    }
+  });
 });
 
 test.describe("compact touch layouts", () => {
