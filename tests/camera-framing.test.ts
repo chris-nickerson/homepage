@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Vector3 } from "three";
+import { Vector3, type PerspectiveCamera } from "three";
 import { Arrival } from "../src/simulation/flight/arrival";
 import {
   CameraFraming,
@@ -18,6 +18,9 @@ const chase = {
   surfaceMix: 0,
   mapMix: 0,
   rainRunActive: false,
+  inletTime: Infinity,
+  climb: 0,
+  flowerView: 0,
 };
 
 /** The camera as the page sets it up for a window of this size, in level flight. */
@@ -26,6 +29,14 @@ function view(width: number, height: number) {
   const framing = new CameraFraming(camera);
   framing.lens(width, 0, 0, 0, 0, true);
   return { camera, framing };
+}
+
+/** Where a point shows, from -1 to 1 across the screen and up it. A point behind the camera falls in the
+ * same range, and only its depth gives it away. */
+function project(point: Vector3, camera: PerspectiveCamera) {
+  const { x, y, z } = point.clone().project(camera);
+  assert.ok(Math.abs(z) < 1, `the camera cannot see a point at depth ${z}`);
+  return { x, y };
 }
 
 test("the opening glide keeps both Survey wingtips in view and settles into cruise", () => {
@@ -54,10 +65,10 @@ test("the opening glide keeps both Survey wingtips in view and settles into crui
       framing.follow(position, { ...options, inletTime: frame / 60 });
       camera.updateMatrixWorld();
       for (const tip of tips) {
-        const { x, y, z } = tip.clone().project(camera);
+        const { x, y } = project(tip, camera);
         assert.ok(
-          Math.abs(x) < 0.97 && Math.abs(y) < 0.97 && Math.abs(z) < 1,
-          `${width}×${height}, frame ${frame}, wingtip at ${x}, ${y}, ${z}`,
+          Math.abs(x) < 0.97 && Math.abs(y) < 0.97,
+          `${width}×${height}, frame ${frame}, wingtip at ${x}, ${y}`,
         );
       }
       if (frame === 0 && (width === 390 || width === 1440))
@@ -73,6 +84,8 @@ test("the opening glide keeps both Survey wingtips in view and settles into crui
 });
 
 test("the landing pan keeps both wingtips clear of the story text on either shore", () => {
+  // The last two numbers are measurements of the words in .place-panel, in pixels: how far right they
+  // reach and where they start. places.spec.ts checks two of these windows against the page itself.
   for (const [width, height, textRight, textTop] of [
     [320, 568, 297, 330],
     [375, 667, 313, 416],
@@ -105,10 +118,12 @@ test("the landing pan keeps both wingtips clear of the story text on either shor
         if (arrival.stage === "approach") continue;
         camera.updateMatrixWorld();
         for (const side of [-22, 22]) {
-          const tip = new Vector3(side, 4.55, -1.9)
-            .applyQuaternion(flight.quaternion)
-            .add(flight.position)
-            .project(camera);
+          const tip = project(
+            new Vector3(side, 4.55, -1.9)
+              .applyQuaternion(flight.quaternion)
+              .add(flight.position),
+            camera,
+          );
           const left = ((1 + tip.x) * width) / 2;
           const top = ((1 - tip.y) * height) / 2;
           assert.ok(
@@ -156,7 +171,7 @@ test("the map keeps a high aircraft and its ground ring clear of the watershed p
       camera.updateMatrixWorld();
       const ground = Math.max(0, terrainHeight(position.x, position.z));
       for (const point of [position, position.clone().setY(ground + 15)]) {
-        const projected = point.clone().project(camera);
+        const projected = project(point, camera);
         const x = ((1 + projected.x) * width) / 2;
         const y = ((1 - projected.y) * height) / 2;
         assert.ok(
@@ -188,7 +203,7 @@ test("opening and closing the map keeps a turning southbound jet in view", () =>
       mapMix,
     });
     camera.updateMatrixWorld();
-    const center = position.clone().project(camera);
+    const center = project(position, camera);
     assert.ok(Math.abs(center.x) < 0.95 && Math.abs(center.y) < 0.95);
     if (frame) assert.ok(previous.angleTo(camera.quaternion) < 0.15);
   }
@@ -220,7 +235,7 @@ test("resetting from a head-on view swings around a fast jet without cutting acr
     position.z -= 163 * dt;
     look.update(dt, false, false);
     frame(1 - Math.exp(-dt * 5));
-    const center = position.clone().project(camera);
+    const center = project(position, camera);
     assert.ok(Math.abs(center.x) < 0.1 && Math.abs(center.y) < 0.1);
     assert.ok(Math.abs(camera.position.distanceTo(position) - radius) < 0.01);
   }
@@ -237,5 +252,5 @@ test("the chase camera clears a steep ridge while keeping the aircraft in frame"
   const { x, y, z } = camera.position;
   assert.ok(y > position.y + 100);
   assert.ok(y >= terrainHeight(x, z) + 24.99);
-  assert.ok(Math.abs(position.clone().project(camera).y) < 0.3);
+  assert.ok(Math.abs(project(position, camera).y) < 0.3);
 });

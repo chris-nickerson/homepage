@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { Vector3 } from "three";
 import { profile } from "../src/page/profile";
 import {
   collectErrors,
   expectAircraftInFrame,
   flyFor,
   expectNoHorizontalScroll,
+  onPage,
   ready,
   stats,
 } from "./support";
@@ -273,6 +275,31 @@ for (const [width, height] of [
         const landed = await stats(page);
         expect(landed.onWater).toBe(true);
         expect(landed.position[1]).toBeLessThan(8);
+
+        // The wing comes closer to the words as the camera settles.
+        await flyFor(page, 3);
+        const settled = await stats(page);
+        const words = await page.locator("#place-panel").evaluate((panel) => {
+          const boxes = Array.from(panel.children, (child) => {
+            const range = document.createRange();
+            range.selectNodeContents(child);
+            return range.getBoundingClientRect();
+          });
+          return {
+            right: Math.max(...boxes.map((box) => box.right)),
+            top: Math.min(...boxes.map((box) => box.top)),
+          };
+        });
+        for (const side of [-22, 22]) {
+          const wingtip = new Vector3(side, 4.55, -1.9)
+            .applyAxisAngle(new Vector3(0, 1, 0), -settled.heading)
+            .add(new Vector3(...settled.position));
+          const { x, y, visible } = onPage(page, settled, wingtip);
+          expect(
+            visible && (x > words.right || y < words.top),
+            `${id}: a wingtip at ${x}, ${y} is in view, clear of the words, which reach ${words.right} and start at ${words.top}`,
+          ).toBe(true);
+        }
 
         await page.locator("#place-read").click();
         await expect(page.locator("#story")).toBeVisible();

@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { Matrix4, type Vector3 } from "three";
 import type { FlightHook } from "../src/main";
 
 export type Stats = ReturnType<FlightHook["stats"]>;
@@ -54,10 +55,26 @@ export async function touchscreen(page: Page) {
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
 }
 
-/** Every edge of the aircraft's projected bounds lies inside the viewport. */
+/** Every edge of the aircraft's projected bounds lies inside the viewport. An aircraft behind the camera
+ * projects there too, and only its depth gives it away. */
 export function expectAircraftInFrame({ aircraftBounds: b }: Stats) {
   for (const edge of [b.left, b.right, b.top, b.bottom])
     expect(Math.abs(edge)).toBeLessThan(0.97);
+  expect(b.far, "the aircraft is ahead of the camera").toBeLessThan(1);
+}
+
+/** Where a point in the world shows on the page, in pixels, and whether it is in view. */
+export function onPage(page: Page, { camera }: Stats, point: Vector3) {
+  const { width, height } = page.viewportSize()!;
+  const { x, y, z } = point
+    .clone()
+    .applyMatrix4(new Matrix4().fromArray(camera.view))
+    .applyMatrix4(new Matrix4().fromArray(camera.projection));
+  return {
+    x: ((1 + x) * width) / 2,
+    y: ((1 - y) * height) / 2,
+    visible: Math.abs(z) < 1 && Math.abs(x) < 0.96 && Math.abs(y) < 0.92,
+  };
 }
 
 export function expectNoHorizontalScroll(page: Page) {

@@ -686,6 +686,7 @@ export class Simulation {
       right: Math.max(...points.map((p) => p.x)),
       top: Math.max(...points.map((p) => p.y)),
       bottom: Math.min(...points.map((p) => p.y)),
+      far: Math.max(...points.map((p) => p.z)),
     };
   }
   /** What the soundscape needs to know about the flight. */
