@@ -438,6 +438,8 @@ export class Simulation {
       this.world.whale.press(this.elapsed, water);
     water.tick();
   }
+  /** The storm sets the wind before the flight moves. The spray, the wake and the release then start from
+   * where the aircraft has got to, and the soil takes up what the release has just dropped. */
   private step(dt: number) {
     this.elapsed += dt;
     this.world.storm.step(dt);
@@ -564,6 +566,8 @@ export class Simulation {
     this.world.storm.lightning.show(0);
     this.refreshReflection = true;
   }
+  /** Draws a frame, once the camera has moved. `world.show` comes first: it sets the scene for the
+   * reflection and the picture, and draws the live waves that the picture shows. */
   private render(drawShadows = false) {
     this.renderMetrics.begin();
     this.mapOverlay.follow(this.presentation.position);
