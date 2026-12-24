@@ -66,8 +66,7 @@ export async function createWorld(
   }: Setting,
   pause: () => Promise<void>,
 ) {
-  const sky = createInletSky(uniforms);
-  const night = sky.material.uniforms.uNight;
+  const night = { value: 0 };
   const headwall = createHeadwall(night, low);
   scene.add(headwall);
   scene.fog = new T.FogExp2(DAY.haze, HAZE_DENSITY);
@@ -92,6 +91,9 @@ export async function createWorld(
   sunlight.shadow.bias = -0.0001;
   sunlight.shadow.normalBias = 0.35;
   sunlight.shadow.radius = 2;
+  // Made after the headwall, so that it is drawn after it and its shader skips what the headwall hides.
+  // Three.js draws solid meshes in the order their materials were made.
+  const sky = createInletSky(uniforms, night);
   let light = DAY;
   let keyLight = inletSun;
   scene.add(sky);
