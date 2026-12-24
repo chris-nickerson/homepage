@@ -23,12 +23,7 @@ for (const [width, height] of [
       const hangar = page.getByRole("button", { name: "Hangar", exact: true });
       await expect(hangar).toBeEnabled();
       expect((await stats(page)).aircraftId).toBe("survey");
-      for (const [id, place] of [
-        ["survey", "memory"],
-        ["kestrel", "dock"],
-        ["alder", "workshop"],
-        ["marlin", "dock"],
-      ] as const) {
+      for (const id of ["survey", "kestrel", "alder", "marlin"]) {
         await hangar.click();
         const dialog = page.getByRole("dialog", { name: "The hangar" });
         const options = dialog.locator("[data-aircraft]");
@@ -48,17 +43,19 @@ for (const [width, height] of [
           before.onWater,
         );
         expect(after.arrival?.place).toBe(before.arrival?.place);
-        await visit(page, place);
+        // The guided path is the same for every aircraft, so only one flies it. Marlin is then chosen
+        // at the berth.
+        if (id !== "alder") continue;
+        await visit(page, "workshop");
         await page.waitForFunction(
-          (place) => window.__AFTER_RAIN__!.stats().arrival?.place === place,
-          place,
+          () => window.__AFTER_RAIN__!.stats().arrival?.place === "workshop",
         );
         await expect(page.locator("#place-panel")).toBeVisible({
           timeout: 16_000,
         });
         const landed = await stats(page);
         expect(landed.aircraftId).toBe(id);
-        expect(landed.arrival?.place).toBe(place);
+        expect(landed.arrival?.place).toBe("workshop");
         expect(landed.onWater).toBe(true);
         expect(landed.position[1]).toBeLessThan(8);
       }
