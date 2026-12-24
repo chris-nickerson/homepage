@@ -235,7 +235,7 @@ test("GPU timings are measured, slow ones lower the pixel ratio, and it can rise
     sim["renderMetrics"].gpu = () => ({ medianMs: 30, p95Ms: 32 });
     for (let i = 0; i < 9 * 60; i++) step(60);
     const lowered = sim.renderer.getPixelRatio();
-    sim["adaptiveQuality"].nextRatio = () => base;
+    sim["adaptiveQuality"].nextRatio = (_, base) => base;
     step(60);
     return { base, lowered, raised: sim.renderer.getPixelRatio() };
   });
