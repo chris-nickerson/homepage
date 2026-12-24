@@ -1,7 +1,7 @@
 import { Vector3, Quaternion, Euler, MathUtils } from "three";
 import type { ValleyWind } from "../inlet/valley-wind";
 import { FLOAT_HEIGHT, FLOAT_OFFSET, buoyancy } from "./float-contact";
-import type { Place } from "../inlet/places";
+import { places, type PlaceId } from "../inlet/places";
 import { riverCenter, terrainHeight } from "../inlet/terrain";
 import { clamp, smoothstep, GRAVITY } from "../math";
 import { isJet, type AircraftId } from "../../fleet";
@@ -63,7 +63,9 @@ export class Flight {
   shoreBlocked = false;
   private takeoffTrim = 0;
   private liftoffRemaining = 0;
-  private approach = false;
+  /** The place this practice approach is for. Touching down, going around, or letting the aircraft fly
+   * itself ends it. */
+  approach?: PlaceId;
   private routeIndex = -1;
   private route = Array.from({ length: ROUTE_POINTS }, (_, i) => {
     const t = (i / ROUTE_POINTS) * Math.PI * 2,
@@ -95,9 +97,6 @@ export class Flight {
   }
   get stall() {
     return this.controls.stall;
-  }
-  get onApproach() {
-    return this.approach;
   }
   get aircraftId() {
     return this.id;
@@ -144,10 +143,11 @@ export class Flight {
     this.inletAltitude = start[1];
     this.inletStart = this.elapsed;
   }
-  enterManualApproach({ x: shoreX, berth }: Place) {
+  enterManualApproach(id: PlaceId) {
+    const { x: shoreX, berth } = places[id];
     this.reset();
     this.assisted = false;
-    this.approach = true;
+    this.approach = id;
     this.throttle = 0.42;
     const offshoreOffsetX = Math.sign(berth.x - shoreX) * 130;
     this.position.set(
@@ -318,7 +318,7 @@ export class Flight {
     this.bank = this.controls.rollStep(dt, type, bankDemand, this.bank, speed);
     const trim = GRAVITY / (pressure * Math.cos(this.bank));
     // Advancing the power is how a pilot goes around.
-    if (this.throttle > 0.6 || this.assisted) this.approach = false;
+    if (this.throttle > 0.6) this.approach = undefined;
     const targetPath = this.targetPath(pitch, {
       ground: here,
       speed,
@@ -495,7 +495,7 @@ export class Flight {
     );
   }
   private touchDown() {
-    this.approach = false;
+    this.approach = undefined;
     this.onWater = true;
     this.waterTime = 0;
     this.landingCount++;
@@ -599,7 +599,7 @@ export class Flight {
   /** Cruising level over the head of the inlet, on autopilot. */
   reset() {
     this.inletStart = undefined;
-    this.approach = false;
+    this.approach = undefined;
     this.onWater = false;
     this.waterTime = 0;
     this.takingOff = false;

@@ -41,7 +41,6 @@ export class Simulation {
   readonly watershed = new Watershed();
   readonly rainRun = new RainRun();
   arrival?: Arrival;
-  manualApproach?: PlaceId;
   release!: Release;
   world!: Awaited<ReturnType<typeof createWorld>>;
   readonly renderer: T.WebGLRenderer;
@@ -347,7 +346,7 @@ export class Simulation {
       !this.rainRun.active &&
       !this.arrival &&
       !this.flight.onWater &&
-      !this.manualApproach
+      !this.flight.approach
     );
   }
   toggleFlyby() {
@@ -366,11 +365,9 @@ export class Simulation {
     }
   }
   practiceLanding(id: PlaceId) {
-    const p = places[id];
     this.endLeg();
-    this.manualApproach = id;
-    this.flight.enterManualApproach(p);
-    this.cutTo(p);
+    this.flight.enterManualApproach(id);
+    this.cutTo(places[id]);
   }
   /** The pilot is on the water under their own control. A guided arrival is afloat without being landed. */
   get landed() {
@@ -408,7 +405,7 @@ export class Simulation {
     this.flight.assisted = !value;
     if (!value) {
       this.rainRun.stop();
-      this.manualApproach = undefined;
+      this.flight.approach = undefined;
     }
     this.resetView();
   }
@@ -461,8 +458,6 @@ export class Simulation {
       this.endLeg();
       this.cutTo();
     }
-    if (!this.flight.onWater && !this.flight.onApproach)
-      this.manualApproach = undefined;
     this.surfaceSpray.update(dt, this.flight);
     this.pressWater();
     if (this.flight.onWater) this.rainRun.stop();
@@ -524,11 +519,11 @@ export class Simulation {
     this.flight.enterInlet(inletRoute(this.seed).start);
     this.cutTo();
   }
-  /** A guided arrival, a pilot's approach to a berth, and a rain run exclude one another. */
+  /** A guided arrival, a practice approach and a rain run exclude one another. Every new leg also resets
+   * the flight, which ends an approach. */
   private endLeg() {
     this.rainRun.stop();
     this.arrival = undefined;
-    this.manualApproach = undefined;
   }
   /** Shows a new leg from its first frame. The camera, map, and trail restart so nothing is drawn between the old place and the new one. */
   private cutTo(focus?: { x: number; z: number }) {
@@ -759,7 +754,7 @@ export class Simulation {
       arrival: this.arrival
         ? { place: this.arrival.place, stage: this.arrival.stage }
         : null,
-      manualApproach: this.manualApproach ?? null,
+      manualApproach: this.flight.approach ?? null,
       assisted: this.flight.assisted,
       onWater: this.flight.onWater,
       position: this.flight.position.toArray(),
