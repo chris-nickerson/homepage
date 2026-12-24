@@ -474,7 +474,7 @@ export class Simulation {
       this.saveClock = 0;
     }
   }
-  startRainRun(index = 0, fresh = false) {
+  startRainRun(index: number, fresh: boolean) {
     this.endLeg();
     this.rainRun.start(this.flight, index, fresh);
     this.release.clearWater();
@@ -589,6 +589,8 @@ export class Simulation {
         );
     }
     this.groves.update(this.elapsed, this.flight.jet);
+    const { lightning } = this.world.storm;
+    const hadBolt = lightning.mesh.visible;
     this.world.show(
       visualTime,
       {
@@ -604,12 +606,14 @@ export class Simulation {
       this.paused ||
       this.refreshReflection ||
       // A reflection that took up a flash late would brighten the view a second time.
-      this.world.storm.lightning.brightening
+      lightning.brightening ||
+      // One kept after the bolt has gone would show it again when the view swings back.
+      (hadBolt && !lightning.mesh.visible)
     ) {
       this.world.reflect();
       this.refreshReflection = false;
     }
-    this.pipeline.draw(this.scene, this.world.storm.lightning, {
+    this.pipeline.draw(this.scene, lightning, {
       time: visualTime,
       night: this.night,
       sunVisibility: this.world.sunVisibility(),

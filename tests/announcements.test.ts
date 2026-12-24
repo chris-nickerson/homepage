@@ -10,7 +10,7 @@ function visit() {
   const said: string[] = [];
   const flight = new Flight();
   const rainRun = new RainRun();
-  const cycle = new StormCycle();
+  const cycle = new StormCycle(1);
   const sim = {
     flight,
     rainRun,
@@ -53,7 +53,7 @@ test("each grove is announced once a run, and again in a fresh run", () => {
 test("the opening storm passes in silence, and a called one is announced", () => {
   const { sim, announcements, redraw } = visit();
   const { cycle } = sim.world.storm;
-  cycle.arriveAtTheEnd();
+  cycle.arriveAtTheEnd(false);
   assert.deepEqual(redraw(), []);
   cycle.call();
   announcements.stormToggled(sim);

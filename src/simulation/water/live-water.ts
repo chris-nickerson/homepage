@@ -193,7 +193,6 @@ void main(){
     const steps = this.steps;
     this.steps = 0;
     if (this.calm > SETTLE_SECONDS) {
-      this.count = 0;
       if (this.frame.w) this.clear();
       return;
     }

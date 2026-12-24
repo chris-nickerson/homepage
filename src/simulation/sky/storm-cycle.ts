@@ -1,5 +1,5 @@
 import { MathUtils } from "three";
-import { clamp, seededRandom, smoothstep } from "../math";
+import { seededRandom, smoothstep } from "../math";
 
 export type StormPhase =
   | "clear"
@@ -31,14 +31,14 @@ export class StormCycle {
   wet = 0;
   /** Streamflow. A linear reservoir: it rises after the rain and recedes slowly. */
   discharge = 0;
-  charge = 0;
+  private charge = 0;
   private clock = 0;
   /** Seconds the weather holds before a storm that is already ending starts to break. */
   private hold = 0;
   private sinceStrike = Infinity;
   private threshold = BREAKDOWN;
   private readonly random;
-  constructor(seed = 1) {
+  constructor(seed: number) {
     this.random = seededRandom(seed);
   }
   get active() {
@@ -59,7 +59,7 @@ export class StormCycle {
   }
   /** Starts at the end of a long storm: the land running with water, the deck still closed, one more
    * strike to come, then the break. A `still` view shows the moment after instead. */
-  arriveAtTheEnd(still = false) {
+  arriveAtTheEnd(still: boolean) {
     this.wet = 1;
     this.discharge = 0.94;
     this.clock = 0;
@@ -121,14 +121,4 @@ export class StormCycle {
     this.sinceStrike = 0;
     return true;
   }
-}
-
-/** Light from one discharge, `age` seconds after the return stroke: a fast rise, then the glow of
- * the continuing current. It rises once, so a strike is a single flash. */
-export function flashLight(age: number) {
-  if (age < 0) return 0;
-  return (
-    clamp(age / 0.03, 0, 1) *
-    (0.72 * Math.exp(-age / 0.09) + 0.28 * Math.exp(-age / 0.42))
-  );
 }

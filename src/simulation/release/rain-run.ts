@@ -42,7 +42,7 @@ export class RainRun {
       this.grove.radius * 0.85
     );
   }
-  start(f: Flight, index = 0, fresh = false) {
+  start(f: Flight, index: number, fresh = false) {
     if (fresh) this.delivered.fill(0);
     this.active = true;
     this.index = index;
