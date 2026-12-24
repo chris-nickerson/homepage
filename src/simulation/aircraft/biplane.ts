@@ -1,7 +1,7 @@
 import * as T from "three";
 import { passToFragment } from "../glsl";
 import type { Airframe } from "./airframe";
-import { addCockpit } from "./biplane-cockpit";
+import { addCockpit, cockpitOpening } from "./biplane-cockpit";
 import { surface } from "./shapes";
 
 /** The Survey Biplane: a radial engine, two braced wings and an open cockpit. */
@@ -50,6 +50,7 @@ export function buildBiplane(airframe: Airframe) {
       bodyUV.push(i / nr, p.z);
     }
   }
+  const { centerZ, halfWidth, halfLength } = cockpitOpening;
   for (let j = 0; j < nz; j++)
     for (let i = 0; i < nr; i++) {
       const a = j * (nr + 1) + i,
@@ -57,7 +58,9 @@ export function buildBiplane(airframe: Airframe) {
       const x = (bodyPos[a * 3] + bodyPos[(b + 1) * 3]) * 0.5;
       const y = (bodyPos[a * 3 + 1] + bodyPos[(b + 1) * 3 + 1]) * 0.5;
       const z = (bodyPos[a * 3 + 2] + bodyPos[(b + 1) * 3 + 2]) * 0.5;
-      if (y > 0.4 && (x / 0.6) ** 2 + ((z - 0.96) / 1.07) ** 2 < 1) continue;
+      const inOpening =
+        (x / halfWidth) ** 2 + ((z - centerZ) / halfLength) ** 2 < 1;
+      if (y > 0.4 && inOpening) continue;
       bodyIndex.push(a, b, a + 1, b, b + 1, a + 1);
     }
   const bodyGeo = surface(bodyPos, bodyUV, bodyIndex);
