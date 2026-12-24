@@ -53,7 +53,7 @@ test("each grove is announced once a run, and again in a fresh run", () => {
 test("the opening storm passes in silence, and a called one is announced", () => {
   const { sim, announcements, redraw } = visit();
   const { cycle } = sim.world.storm;
-  cycle.arriveAtTheEnd();
+  cycle.arriveAtTheEnd(false);
   assert.deepEqual(redraw(), []);
   cycle.call();
   announcements.stormToggled(sim);

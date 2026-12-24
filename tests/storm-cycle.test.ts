@@ -34,7 +34,7 @@ test("a storm gathers, rains, breaks and leaves the land wet before it clears", 
 
 test("the page opens at the end of a storm: one strike, then the sun within ten seconds", () => {
   const storm = new StormCycle(42);
-  storm.arriveAtTheEnd();
+  storm.arriveAtTheEnd(false);
   assert.equal(storm.active, false, "the button offers to call the rain");
   let strikes = 0,
     clearAt = 0;

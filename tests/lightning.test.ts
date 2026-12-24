@@ -120,6 +120,7 @@ test("a leader reaches the ground along one connected channel", () => {
       new T.Vector3(300, 1400, -500),
       terrainHeight,
       seededRandom(seed),
+      false,
     );
     while (!leader.advance(24));
     assert.ok(leader.ground > 0, `seed ${seed} never landed`);

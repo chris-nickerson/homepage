@@ -59,7 +59,7 @@ export class StormCycle {
   }
   /** Starts at the end of a long storm: the land running with water, the deck still closed, one more
    * strike to come, then the break. A `still` view shows the moment after instead. */
-  arriveAtTheEnd(still = false) {
+  arriveAtTheEnd(still: boolean) {
     this.wet = 1;
     this.discharge = 0.94;
     this.clock = 0;

@@ -33,7 +33,7 @@ export class Leader {
     readonly origin: T.Vector3,
     private readonly height: (x: number, z: number) => number,
     private readonly random: () => number,
-    readonly crawler = false,
+    readonly crawler: boolean,
   ) {
     const root = this.add(origin.x, origin.y, origin.z, -1, true);
     const arms = crawler ? 5 : 1;
