@@ -82,8 +82,8 @@ def paint(width, height, portrait):
     surface = 1 - np.minimum(1, distance) ** 2
     dark = np.array([29, 30, 38]) + (surface * 9 + maria * 19 + grain)[..., None]
     crescent = np.clip((np.hypot(mx + .087, my + .015) - .98) * 28, 0, 1)
-    moon = dark + crescent[..., None] * [216, 148, 65]
-    sky = np.where((distance < 1)[..., None], moon, sky)
+    moon_disc = dark + crescent[..., None] * [216, 148, 65]
+    sky = np.where((distance < 1)[..., None], moon_disc, sky)
     bead = np.hypot(mx - .986, my - .157)
     sky += np.exp(-bead / .047)[..., None] * [255, 202, 128]
 
