@@ -60,7 +60,7 @@ export class Simulation {
   );
   private readonly scene = new T.Scene();
   private readonly camera = createLens();
-  readonly view = new FlightCamera(this.camera, this.scene);
+  readonly view = new FlightCamera(this.camera);
   private readonly listener = new Listener(this.camera);
   private aircraft!: ReturnType<typeof createAircraft>;
   private readonly hangar = new Map<
