@@ -4,7 +4,7 @@ import { animateEclipse } from "./page/eclipse";
 import { placeContent } from "./page/profile";
 import { populateProfile, renderStory } from "./page/profile-view";
 import { fleet } from "./fleet";
-import { createHangar, showAircraft } from "./page/hangar";
+import { createHangar, describeRelease, showAircraft } from "./page/hangar";
 import { createAnnouncements } from "./page/announcements";
 import { Soundscape } from "./page/sound/soundscape";
 import { createPostcard } from "./page/postcard";
@@ -260,14 +260,8 @@ $("quality").addEventListener("change", () => {
 $("grow").addEventListener("click", () => {
   if (!sim) return;
   sim.growing = !sim.growing;
-  $("grow").classList.toggle("on", sim.growing);
-  $("growth-label").textContent = sim.growing
-    ? "Normal speed"
-    : "Watch it grow";
-  if (sim.paused) {
-    sim.setPaused(false);
-    updateUI();
-  }
+  if (sim.paused) sim.setPaused(false);
+  updateUI();
 });
 $("reset-world").addEventListener("click", () => {
   sim?.clear();
@@ -400,9 +394,9 @@ function fallback(interrupted = false) {
   experience.classList.add("fallback-mode");
   cancelTravel();
   $("story-visit").hidden = true;
-  if (interrupted)
-    $("fallback-note").textContent =
-      "Flying isn’t available right now. You can still read all three stories.";
+  $("fallback-note").textContent = interrupted
+    ? "Flying isn’t available right now. You can still read all three stories."
+    : "Flying requires WebGL 2. You can still read all three stories.";
   $("fallback-note").hidden = false;
   $("world-status").textContent = "Static view";
   $("performance").textContent = "Flight unavailable";
@@ -428,6 +422,10 @@ reduced.addEventListener("change", (e) => {
     updateUI();
   }
 });
+// The controls have no words until here, and style.css hides them until the page is `profile-ready`.
+describeRelease("survey");
+showSound(false);
+updateUI();
 document.documentElement.classList.add("profile-ready");
 requestAnimationFrame(() =>
   requestAnimationFrame(async () => {
@@ -465,6 +463,8 @@ requestAnimationFrame(() =>
       };
     } catch (error) {
       console.error("The world could not start:", error);
+      // Losing the graphics also stops the start, and the page has already said why.
+      if (experience.classList.contains("fallback-mode")) return;
       const canvas = document.createElement("canvas");
       fallback(!!canvas.getContext("webgl2"));
     } finally {

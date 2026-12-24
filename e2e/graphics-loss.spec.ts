@@ -21,6 +21,8 @@ test("a context lost during startup leaves the chart and the profile", async ({
       type: string,
       ...options: unknown[]
     ) {
+      // A browser may refuse another context after losing one.
+      if (type === "webgl2" && "lostAt" in window) return null;
       const gl = getContext.call(
         this,
         type as "webgl2",
@@ -56,6 +58,9 @@ test("a context lost during startup leaves the chart and the profile", async ({
     lost.settledMs,
     "the chart does not wait for the eight-second cap",
   ).toBeLessThan(7000);
+  await expect(page.locator("#fallback-note")).toContainText(
+    "Flying isn’t available right now.",
+  );
   await expect(page.locator("#scene canvas")).toHaveCount(0);
   await expect(page.locator('[data-visit="memory"]')).toBeDisabled();
   expect(errors).toEqual([]);

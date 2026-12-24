@@ -90,7 +90,10 @@ test.describe("while the renderer downloads", () => {
     const route = await held.promise;
     try {
       expect(artwork.ok()).toBe(true);
-      await expect(page.locator("#fly")).toBeDisabled();
+      for (const name of ["Go flying", "Sound off", "Pause simulation"])
+        await expect(
+          page.getByRole("button", { name, exact: true }),
+        ).toBeDisabled();
       await expect(page.locator("#story-visit")).toBeDisabled();
       const loading = page.locator(loadingScreen);
       for (const [width, height] of [
