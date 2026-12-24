@@ -38,7 +38,7 @@ test("adaptive resolution stays within the available pixel ratios at fractional 
   assert.equal(sample(16, 0.8), base);
 });
 
-test("without GPU timings recovery stays below a ratio that missed its frame budget", () => {
+test("without GPU timings recovery stays below a ratio that missed its frame budget, until a reset", () => {
   const quality = new AdaptiveQuality();
   function sample(ms: number, ratio: number) {
     for (let i = 0; i < 520; i++) quality.record(ms / 1000);
@@ -49,4 +49,21 @@ test("without GPU timings recovery stays below a ratio that missed its frame bud
   for (let n = 0; n < 24; n++) recovered = sample(16, recovered);
   assert.ok(recovered > lower && recovered < 1);
   assert.equal(sample(16, recovered), recovered);
+  quality.reset();
+  for (let n = 0; n < 6; n++) recovered = sample(16, recovered);
+  assert.equal(recovered, 1);
+});
+
+test("a slow GPU lowers the ratio at a steady frame rate, and a slow tail holds it down", () => {
+  const quality = new AdaptiveQuality();
+  function sample(ratio: number, medianMs: number, p95Ms: number) {
+    for (let i = 0; i < 520; i++) quality.record(0.016);
+    return quality.nextRatio(ratio, 1, () => ({ medianMs, p95Ms }));
+  }
+  const low = sample(1, 16, 17);
+  assert.ok(low < 1);
+  for (let n = 0; n < 6; n++) assert.equal(sample(low, 5, 11), low);
+  sample(low, 5, 7);
+  sample(low, 5, 7);
+  assert.ok(sample(low, 5, 7) > low);
 });

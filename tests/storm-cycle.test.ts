@@ -62,13 +62,24 @@ test("the page opens at the end of a storm: one strike, then the sun within ten 
 
 test("calling and dismissing a storm never makes the weather jump", () => {
   const storm = new StormCycle(2);
-  let previous = 0;
+  const weather = () => ({
+    cover: storm.cover,
+    rain: storm.rain,
+    wet: storm.wet,
+    discharge: storm.discharge,
+  });
+  let previous = weather();
   for (let i = 0; i < 60 * 60; i++) {
     if (i % 400 === 0) storm.call();
     if (i % 400 === 230) storm.dismiss();
     storm.step(DT);
-    assert.ok(Math.abs(storm.cover - previous) < 0.01);
-    previous = storm.cover;
+    const now = weather();
+    for (const key of ["cover", "rain", "wet", "discharge"] as const)
+      assert.ok(
+        Math.abs(now[key] - previous[key]) < 0.01,
+        `${key} went from ${previous[key]} to ${now[key]}`,
+      );
+    previous = now;
   }
 });
 
