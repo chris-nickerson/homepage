@@ -25,7 +25,7 @@ const LANDING_DEPTH = 0.7;
 const TAXI_DEPTH = 0.4;
 const FLIGHT_CEILING = 2700;
 const CRUISE_SPEED = 53;
-const CRUISE_POWER = 0.65;
+const CRUISE_THROTTLE = 0.65;
 
 function inletCourse(seconds: number) {
   const turn = 0.18 * Math.cos(0.7 * seconds);
@@ -224,7 +224,7 @@ export class Flight {
         else pitch = Math.max(pitch, 0.45);
       }
       if (this.assisted) {
-        this.throttle = CRUISE_POWER;
+        this.throttle = CRUISE_THROTTLE;
         ({ roll, pitch } = this.guidance());
       }
       roll +=
@@ -317,7 +317,7 @@ export class Flight {
     const bankDemand = clamp(roll, -limit, limit) * (0.2 + overWater * 0.8);
     this.bank = this.controls.rollStep(dt, type, bankDemand, this.bank, speed);
     const trim = GRAVITY / (pressure * Math.cos(this.bank));
-    // Advancing the power is how a pilot goes around.
+    // Advancing the throttle is how a pilot goes around.
     if (this.throttle > 0.6) this.approach = undefined;
     const targetPath = this.targetPath(pitch, {
       ground: here,
@@ -612,7 +612,7 @@ export class Flight {
     this.speed = this.airspeed = CRUISE_SPEED;
     this.controls.reset();
     this.trimLift();
-    this.power = this.throttle = CRUISE_POWER;
+    this.power = this.throttle = CRUISE_THROTTLE;
     this.quaternion.identity();
     this.heading = this.bank = this.pitch = 0;
     this.assisted = true;
