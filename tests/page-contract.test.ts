@@ -120,12 +120,15 @@ test("flight chart markers follow the inlet destinations at eight metres per pix
 });
 
 test("no words for a run contradict how many groves it has", () => {
-  const numbers = ["one", "two", "three", "four", "five", "six"];
+  const numbers = "one two three four five six seven eight nine ten".split(" ");
   const counts = new RegExp(
-    `\\b(all |the )?(\\d+|${numbers.join("|")}) groves\\b`,
+    `\\b(all |the )?(\\d+|${numbers.join("|")})\\s+groves\\b`,
     "gi",
   );
-  for (const { name, text } of sources("src/page", /\.ts$/))
+  for (const { name, text } of [
+    { name: "index.html", text: page },
+    ...sources("src/page", /\.ts$/),
+  ])
     for (const [words, whole, number] of text.matchAll(counts)) {
       const count = numbers.indexOf(number.toLowerCase()) + 1 || Number(number);
       // "All four groves" is a total. "Two groves to go" is only a part of it.
@@ -189,7 +192,7 @@ test("every profile link is an HTTPS address", () => {
 
 test("external links in the page open in a new tab without an opener", () => {
   for (const [tag, url] of page.matchAll(
-    /<a\s[^>]*?\bhref="((?:https?:|(?:[a-z]+:)?\/\/)[^"]*)"[^>]*>/gi,
+    /<a\s[^>]*?\bhref="\s*((?:https?:|(?:[a-z]+:)?\/\/)[^"]*)"[^>]*>/gi,
   )) {
     assertHttps(url);
     assert.match(tag, /\btarget="_blank"/, url);
