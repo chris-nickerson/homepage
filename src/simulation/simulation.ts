@@ -483,7 +483,7 @@ export class Simulation {
   rainGuide() {
     const g = this.rainRun.grove;
     return {
-      aim: this.project(this.rainRun.impact),
+      aim: this.project(this.rainRun.mark),
       grove: this.project(
         new T.Vector3(g.x, terrainHeight(g.x, g.z) + 20, g.z),
       ),

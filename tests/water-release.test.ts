@@ -63,7 +63,7 @@ test("a sustained release at the flight ceiling reaches the inlet in full", () =
   f.velocity.set(0, 0, -50);
   f.wind.set(0, 0, 0);
   const aim = predictWaterImpact(f.position, f.velocity, f.wind);
-  assert.equal(aim.y, 2);
+  assert.equal(aim.y, 0);
   let impacts = 0;
   const water = new WaterRelease(new Scene(), () => impacts++);
   const tick = () => water.update(dt, f.wind);
@@ -86,7 +86,7 @@ test("ballistic aiming reaches terrain and changes with wind and height", () => 
   const cross = predictWaterImpact(p, v, new Vector3(15, 0, 0));
   assert.ok(cross.x > calm.x + 10);
   assert.ok(calm.z < p.z - 50);
-  assert.ok(Math.abs(calm.y - terrainHeight(calm.x, calm.z) - 2) < 0.01);
+  assert.ok(Math.abs(calm.y - terrainHeight(calm.x, calm.z)) < 0.01);
   const high = predictWaterImpact(
     p.clone().add(new Vector3(0, 150, 0)),
     v,

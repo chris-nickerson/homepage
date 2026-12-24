@@ -1,10 +1,16 @@
 import * as T from "three";
 import { GRAVITY } from "../math";
-import { AIRFRAME_SCALE, NOZZLE_HEIGHT } from "../aircraft/airframe";
+import { AIRFRAME_SCALE, SPRAY_BAR } from "../aircraft/airframe";
 import type { Flight } from "../flight/flight";
 import { terrainHeight } from "../inlet/terrain";
 
-const NOZZLE = { y: NOZZLE_HEIGHT * AIRFRAME_SCALE, z: 3 };
+/** Metres from the spray bar back to where the drops start. */
+const DROP_GAP = 1;
+const NOZZLES = {
+  span: 2 * SPRAY_BAR.halfSpan * AIRFRAME_SCALE,
+  y: SPRAY_BAR.nozzleY * AIRFRAME_SCALE,
+  z: SPRAY_BAR.z * AIRFRAME_SCALE + DROP_GAP,
+};
 const CARRIED_VELOCITY = 0.65;
 const SINK = 5;
 const SINK_SPREAD = 3;
@@ -15,15 +21,15 @@ const DROPS = MAX_FALL * DROPS_PER_SECOND;
 
 const surface = (x: number, z: number) => Math.max(0, terrainHeight(x, z));
 
-/** Where water released now would land. Places the aiming mark two metres above that point. */
+/** Where water released now would land. */
 export function predictWaterImpact(
   position: T.Vector3,
   velocity: T.Vector3,
   wind: T.Vector3,
 ) {
   const p = position.clone();
-  p.y += NOZZLE.y;
-  p.z += NOZZLE.z;
+  p.y += NOZZLES.y;
+  p.z += NOZZLES.z;
   const v = velocity.clone().multiplyScalar(CARRIED_VELOCITY);
   v.y = -(SINK + SINK_SPREAD / 2);
   const dt = 1 / 30;
@@ -34,7 +40,7 @@ export function predictWaterImpact(
     p.addScaledVector(v, dt);
     const ground = surface(p.x, p.z);
     if (p.y <= ground) {
-      p.y = ground + 2;
+      p.y = ground;
       return p;
     }
   }
@@ -78,7 +84,7 @@ export class WaterRelease {
       this.emission--;
       const j = this.count++ * 3;
       this.nozzle
-        .set((Math.random() - 0.5) * 20, NOZZLE.y, NOZZLE.z)
+        .set((Math.random() - 0.5) * NOZZLES.span, NOZZLES.y, NOZZLES.z)
         .applyQuaternion(f.quaternion)
         .add(f.position)
         .toArray(this.positions, j);

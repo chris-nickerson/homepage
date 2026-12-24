@@ -2,7 +2,7 @@ import * as T from "three";
 import type { Flight } from "../flight/flight";
 import { KESTREL_VENT as VENT } from "../aircraft/kestrel";
 import { bloom, fallingPetals, pollen } from "./flower-shapes";
-import { flowerMaterials, RIPPLE_DURATION } from "./flower-materials";
+import { BLOSSOM, flowerMaterials, RIPPLE_DURATION } from "./flower-materials";
 import { terrainHeight } from "../inlet/terrain";
 import { seededRandom, TICK } from "../math";
 
@@ -28,7 +28,7 @@ function fall(p: T.Vector3, v: T.Vector3, wind: T.Vector3, dt: number) {
   p.y += v.y * dt;
 }
 
-/** Predict the centre of a release, two metres above the surface for the aiming mark. */
+/** Where the centre of a release would land. */
 export function predictFlowerImpact(
   position: T.Vector3,
   velocity: T.Vector3,
@@ -42,7 +42,7 @@ export function predictFlowerImpact(
     fall(p, v, wind, TICK);
     const y = Math.max(0, terrainHeight(p.x, p.z));
     if (p.y <= y) {
-      p.y = y + 2;
+      p.y = y;
       break;
     }
   }
@@ -118,9 +118,9 @@ export class FlowerRelease {
 
   constructor(
     scene: T.Scene,
-    private readonly onImpact?: (x: number, z: number) => void,
-    private readonly heightAt = terrainHeight,
-    private readonly waterLevel = 0.2,
+    private readonly onImpact: (x: number, z: number) => void,
+    private readonly heightAt: (x: number, z: number) => number,
+    private readonly waterLevel: number,
   ) {
     this.materials = flowerMaterials(waterLevel);
     this.petals = this.air.mesh(
@@ -186,7 +186,7 @@ export class FlowerRelease {
         position,
         velocity,
         birth: this.materials.uniforms.uTime.value,
-        signedRadius: side * (3.35 + this.random() * 2.1),
+        signedRadius: side * (BLOSSOM.radius + this.random() * BLOSSOM.spread),
         color: palette[hue],
       });
     }
@@ -281,7 +281,7 @@ export class FlowerRelease {
       const { position: p, velocity, color, birth } = seed;
       fall(p, velocity, wind, dt);
       if (p.y <= Math.max(this.waterLevel, this.heightAt(p.x, p.z))) {
-        this.onImpact?.(p.x, p.z);
+        this.onImpact(p.x, p.z);
         const radius = Math.abs(seed.signedRadius);
         this.plant(p.x, p.z, time, color, radius);
         const angle = this.random() * Math.PI * 2;
@@ -291,7 +291,7 @@ export class FlowerRelease {
           p.z + Math.sin(angle) * distance,
           time + 0.14,
           this.random() < 0.52 ? palette[5] : color,
-          radius * 0.56,
+          radius * BLOSSOM.companion,
         );
       } else if (time - birth < MAX_FALL) {
         this.seeds[count] = seed;

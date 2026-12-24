@@ -11,7 +11,8 @@ import { createShapes, surface } from "./shapes";
 
 /** Metres to one model unit. */
 export const AIRFRAME_SCALE = 2;
-export const NOZZLE_HEIGHT = -1.1;
+/** The bar that the water leaves from, in model units. Its nozzles hang down to `nozzleY`. */
+export const SPRAY_BAR = { halfSpan: 5, y: -0.8, nozzleY: -1.1, z: 1 };
 
 /** What the aircraft are built with: shapes, materials, and the parts that move in flight. `finish`
  * merges the still parts and returns the plane with its `update`. */
@@ -200,9 +201,10 @@ export function createAirframe(name: string) {
     propellers.push(propeller);
   }
   function addSprayBar() {
-    rod([-5, -0.8, 1], [5, -0.8, 1], 0.055, metal);
-    for (let x = -5; x <= 5; x++)
-      rod([x, -0.8, 1], [x, NOZZLE_HEIGHT, 1], 0.055, brass);
+    const { halfSpan, y, nozzleY, z } = SPRAY_BAR;
+    rod([-halfSpan, y, z], [halfSpan, y, z], 0.055, metal);
+    for (let x = -halfSpan; x <= halfSpan; x++)
+      rod([x, y, z], [x, nozzleY, z], 0.055, brass);
   }
   function finish(elevator: T.Group, rudders: T.Group[], beacon: T.Vector3) {
     const batches = new Map<T.Material, T.BufferGeometry[]>();
