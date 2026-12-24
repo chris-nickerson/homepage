@@ -52,6 +52,36 @@ for (const [name, first, changes] of [
       expect((await stats(page)).paused).toBe(true);
     });
 
+test("reduced motion turned on, then off, after the world has begun to build starts it paused", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  // Startup yields between its steps. The first yield comes after the flight is told whether to start
+  // paused, so hold it there.
+  await page.addInitScript(() => {
+    const world = Promise.withResolvers<void>();
+    Object.defineProperty(window, "scheduler", {
+      value: {
+        yield: () => {
+          Object.assign(window, { buildWorld: world.resolve });
+          return world.promise;
+        },
+      },
+    });
+  });
+  await page.goto("./");
+  await page.waitForFunction(() => "buildWorld" in window);
+  for (const reducedMotion of ["reduce", "no-preference"] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await twoFrames(page);
+  }
+  await page.evaluate(() =>
+    (window as unknown as { buildWorld(): void }).buildWorld(),
+  );
+  await ready(page);
+  expect((await stats(page)).paused).toBe(true);
+});
+
 test("a sheet opened while the flight loads holds it only until the sheet closes", async ({
   page,
 }) => {

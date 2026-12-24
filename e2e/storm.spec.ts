@@ -103,17 +103,21 @@ test("a flash that has been held still, hidden or dimmed never shows again", asy
       return sim.world.storm["inlet"].uniforms.uFlash.value;
     });
 
-  expect(await flash()).toBeGreaterThan(0.5);
-  const paused = await probe.evaluate((sim) => {
-    const light = sim.world.storm["inlet"].uniforms.uFlash;
-    sim.setPaused(true);
-    const still = light.value;
-    sim.setMap(true);
-    sim.setMap(false);
-    return [still, light.value];
-  });
-  expect(paused).toEqual([0, 0]);
-  expect(await shown()).toBe(0);
+  // The visitor's own pause, then an open sheet.
+  for (const pause of ["setPaused", "hold"] as const) {
+    expect(await flash()).toBeGreaterThan(0.5);
+    const paused = await probe.evaluate((sim, pause) => {
+      const light = sim.world.storm["inlet"].uniforms.uFlash;
+      sim[pause](true);
+      const still = light.value;
+      sim.setMap(true);
+      sim.setMap(false);
+      sim[pause](false);
+      return [still, light.value];
+    }, pause);
+    expect(paused, pause).toEqual([0, 0]);
+    expect(await shown(), pause).toBe(0);
+  }
 
   expect(await flash()).toBeGreaterThan(0.5);
   await probe.evaluate((sim) => {
