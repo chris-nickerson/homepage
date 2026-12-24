@@ -33,18 +33,13 @@ test("the wave kernel ignores still water and makes long waves outrun short ones
   );
 });
 
-test("the water keeps every press of the floats and the whale in the longest frame", () => {
+test("the water keeps every press of the floats and the whale in the longest frame", (t) => {
   const water = new LiveWater(true, new T.Texture());
-  let made = 0;
-  const press = water.press.bind(water);
-  water.press = (...args) => {
-    made++;
-    press(...args);
-  };
+  const press = t.mock.method(water, "press");
   const flight = new Flight();
   flight.onWater = true;
   flight.speed = 14;
-  // The whale presses once a tick, and `simulation.ts` runs at most six ticks before a frame.
+  // The whale presses at most once a tick, and `simulation.ts` runs at most six ticks before a frame.
   for (let tick = 0; tick < 6; tick++) {
     pressWake(flight, water);
     water.press(0, 0, 1, 0);
@@ -58,5 +53,5 @@ test("the water keeps every press of the floats and the whale in the longest fra
     render: () => (kept = Math.max(kept, uniforms.uCount.value)),
   } as unknown as T.WebGLRenderer;
   water.update(renderer, 0, 0, 0);
-  assert.equal(kept, made);
+  assert.equal(kept, press.mock.callCount());
 });
