@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { Vector3 } from "three";
 import { profile } from "../src/page/profile";
 import {
   collectErrors,
   expectAircraftInFrame,
   flyFor,
   expectNoHorizontalScroll,
+  onAircraft,
   onPage,
   ready,
   stats,
@@ -291,9 +291,7 @@ for (const [width, height] of [
           };
         });
         for (const side of [-22, 22]) {
-          const wingtip = new Vector3(side, 4.55, -1.9)
-            .applyAxisAngle(new Vector3(0, 1, 0), -settled.heading)
-            .add(new Vector3(...settled.position));
+          const wingtip = onAircraft(settled, side, 4.55, -1.9);
           const { x, y, visible } = onPage(page, settled, wingtip);
           expect(
             visible && (x > words.right || y < words.top),

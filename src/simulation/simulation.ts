@@ -670,25 +670,6 @@ export class Simulation {
       this.onUpdate?.(this);
     }
   };
-  private aircraftBounds() {
-    const points = [];
-    for (const x of [-23, 23])
-      for (const y of [-8, 8])
-        for (const z of this.flight.jet ? [-20, 16] : [-13, 13])
-          points.push(
-            new T.Vector3(x, y, z)
-              .applyQuaternion(this.aircraft.root.quaternion)
-              .add(this.aircraft.root.position)
-              .project(this.camera),
-          );
-    return {
-      left: Math.min(...points.map((p) => p.x)),
-      right: Math.max(...points.map((p) => p.x)),
-      top: Math.max(...points.map((p) => p.y)),
-      bottom: Math.min(...points.map((p) => p.y)),
-      far: Math.max(...points.map((p) => p.z)),
-    };
-  }
   /** What the soundscape needs to know about the flight. */
   flightSound() {
     return {
@@ -760,7 +741,7 @@ export class Simulation {
         yaw: this.view.look.yaw,
         dragging: this.view.look.dragging,
       },
-      aircraftBounds: this.aircraftBounds(),
+      aircraft: this.aircraft.root.matrixWorld.toArray(),
       camera: {
         view: this.camera.matrixWorldInverse.toArray(),
         projection: this.camera.projectionMatrix.toArray(),

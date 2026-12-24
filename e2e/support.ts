@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
-import { Matrix4, type Vector3 } from "three";
+import { Box3, Matrix4, Vector3 } from "three";
+import { isJet } from "../src/fleet";
 import type { FlightHook } from "../src/main";
 
 export type Stats = ReturnType<FlightHook["stats"]>;
@@ -55,21 +56,59 @@ export async function touchscreen(page: Page) {
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
 }
 
+/** Where a point in the world shows, from -1 to 1 across the view, up it and into it. */
+function project({ camera }: Stats, point: Vector3) {
+  return point
+    .clone()
+    .applyMatrix4(new Matrix4().fromArray(camera.view))
+    .applyMatrix4(new Matrix4().fromArray(camera.projection));
+}
+
+/** Where a point of the aircraft is in the world, given in metres to its right, above it and behind it.
+ * The model is drawn larger than it was built, so the scale in its matrix is left out. */
+export function onAircraft(
+  { aircraft }: Stats,
+  x: number,
+  y: number,
+  z: number,
+) {
+  const drawn = new Matrix4().fromArray(aircraft);
+  return new Vector3(x, y, z).applyMatrix4(
+    new Matrix4().extractRotation(drawn).copyPosition(drawn),
+  );
+}
+
+/** The edges of a box round the aircraft, as projected, and the depth of its farthest corner. */
+export function aircraftBounds(now: Stats) {
+  const [nose, tail] = isJet(now.aircraftId) ? [-20, 16] : [-13, 13];
+  const corners = [-23, 23].flatMap((x) =>
+    [-8, 8].flatMap((y) =>
+      [nose, tail].map((z) => project(now, onAircraft(now, x, y, z))),
+    ),
+  );
+  const { min, max } = new Box3().setFromPoints(corners);
+  return {
+    left: min.x,
+    right: max.x,
+    top: max.y,
+    bottom: min.y,
+    far: max.z,
+  };
+}
+
 /** Every edge of the aircraft's projected bounds lies inside the viewport. An aircraft behind the camera
  * projects there too, and only its depth gives it away. */
-export function expectAircraftInFrame({ aircraftBounds: b }: Stats) {
+export function expectAircraftInFrame(now: Stats) {
+  const b = aircraftBounds(now);
   for (const edge of [b.left, b.right, b.top, b.bottom])
     expect(Math.abs(edge)).toBeLessThan(0.97);
   expect(b.far, "the aircraft is ahead of the camera").toBeLessThan(1);
 }
 
 /** Where a point in the world shows on the page, in pixels, and whether it is in view. */
-export function onPage(page: Page, { camera }: Stats, point: Vector3) {
+export function onPage(page: Page, now: Stats, point: Vector3) {
   const { width, height } = page.viewportSize()!;
-  const { x, y, z } = point
-    .clone()
-    .applyMatrix4(new Matrix4().fromArray(camera.view))
-    .applyMatrix4(new Matrix4().fromArray(camera.projection));
+  const { x, y, z } = project(now, point);
   return {
     x: ((1 + x) * width) / 2,
     y: ((1 - y) * height) / 2,
