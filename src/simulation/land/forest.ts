@@ -310,6 +310,7 @@ export async function plantForest(
   /** Draws fewer trees, all of them in their simpler form. */
   function setLowPower(value: boolean) {
     for (const lod of lods) lod.levels[1].distance = value ? 0 : farDistance;
+    // `scatterTrees` can stop short of the number it was asked for.
     for (const foliage of meshes)
       foliage.count = value
         ? Math.ceil(

@@ -1,6 +1,7 @@
 import * as T from "three";
 import { sunlightGLSL } from "../inlet/light";
 import { landscapeGLSL } from "../inlet/landscape";
+import { WORLD_SIZE } from "../inlet/terrain";
 import { detailRegionGLSL } from "./shore";
 import { noiseGLSL, slopeNormalGLSL } from "../glsl";
 import { seededRandom, clamp, smoothstep } from "../math";
@@ -107,7 +108,6 @@ export function cirqueShelter(
   }
   const map = new T.DataTexture(data, width, width, T.RedFormat);
   map.minFilter = map.magFilter = T.LinearFilter;
-  map.unpackAlignment = 1;
   map.needsUpdate = true;
   return map;
 }
@@ -117,7 +117,7 @@ const worldVaryings = "varying vec3 vWorldPos, vWorldNormal;\n";
 const declarations = `
 uniform sampler2D uLandscape, uShelter, uGranite, uCanopy, uMoisture;
 uniform vec3 uSun;
-uniform float uLandTime, uSurvey, uWorldSize, uNight, uWet, uStorm;
+uniform float uLandTime, uSurvey, uNight, uWet, uStorm;
 ${landscapeGLSL}
 ${detailRegionGLSL}
 ${sunlightGLSL}
@@ -202,7 +202,7 @@ const color = `
   ground = mix(ground,vec3(.114,.121,.104),littoral);
   float clearing = sunlightAt(p,uSun,uLandTime) * (1.-woodland.r*.76);
   ground *= mix(vec3(.55,.68,.86),vec3(1.40,1.12,.88),clearing);
-  float underTrees = texture2D(uCanopy, p.xz/uWorldSize + .5).r * (1.-woodland.r*.5);
+  float underTrees = texture2D(uCanopy, p.xz/${WORLD_SIZE}. + .5).r * (1.-woodland.r*.5);
   ground *= mix(vec3(1.),vec3(.28,.39,.46),underTrees);
   float soaked = uWet*(1.-snow);
   ground *= 1.-.34*soaked;
@@ -234,8 +234,7 @@ type AlpineUniforms = Record<
   | "uLandTime"
   | "uDetailRadius"
   | "uIsDetail"
-  | "uSurvey"
-  | "uWorldSize",
+  | "uSurvey",
   T.IUniform
 >;
 
