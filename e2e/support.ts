@@ -124,13 +124,15 @@ export function expectAircraftInFrame(now: Stats) {
   expect(b.far, "the aircraft is ahead of the camera").toBeLessThan(1);
 }
 
-/** Where a point in the world shows on the page, in pixels, and whether it is in view. */
+/** Where a point in the world shows on the page, in pixels, and whether it is in view. Its depth is below 1
+ * ahead of the camera and above 1 behind it. */
 export function onPage(page: Page, now: Stats, point: Vector3) {
   const { width, height } = page.viewportSize()!;
   const { x, y, z } = project(now, point);
   return {
     x: ((1 + x) * width) / 2,
     y: ((1 - y) * height) / 2,
+    depth: z,
     visible: Math.abs(z) < 1 && Math.abs(x) < 0.96 && Math.abs(y) < 0.92,
   };
 }

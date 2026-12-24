@@ -206,7 +206,8 @@ test.describe("phone", () => {
       route.push(onPage(page, now, new Vector3().fromArray(recent, i)));
     expect(now.route.visible).toBe(true);
     expect(route.length).toBeGreaterThanOrEqual(5);
-    for (const { x, y } of route) {
+    for (const { x, y, depth } of route) {
+      expect(depth, "the trail is ahead of the camera").toBeLessThan(1);
       expect(x).toBeGreaterThanOrEqual(0);
       expect(x).toBeLessThanOrEqual(width);
       expect(y).toBeGreaterThanOrEqual(0);
