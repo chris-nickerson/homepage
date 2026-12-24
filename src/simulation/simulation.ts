@@ -721,10 +721,7 @@ export class Simulation {
       aircraftId: this.aircraftId,
       seed: this.seed,
       pixelRatio: this.renderer.getPixelRatio(),
-      rainbow: this.world.shower.stats(
-        (p) => this.project(p),
-        this.camera.position,
-      ),
+      rainbow: this.world.shower.stats(),
       rainRun: this.rainRun.stats(),
       arrival: this.arrival
         ? { place: this.arrival.place, stage: this.arrival.stage }
