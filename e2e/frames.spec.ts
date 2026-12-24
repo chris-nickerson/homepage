@@ -199,7 +199,7 @@ test("resolution changes preserve the paused lens and draw the first resized fra
   expect(result.color).toBeGreaterThan(0);
 });
 
-test("GPU timings are measured, and slow ones lower the pixel ratio", async ({
+test("GPU timings are measured, slow ones lower the pixel ratio, and it can rise again", async ({
   page,
 }) => {
   const stepper = await startStepper(page);
@@ -234,7 +234,11 @@ test("GPU timings are measured, and slow ones lower the pixel ratio", async ({
     const base = sim.renderer.getPixelRatio();
     sim["renderMetrics"].gpu = () => ({ medianMs: 30, p95Ms: 32 });
     for (let i = 0; i < 9 * 60; i++) step(60);
-    return { base, lowered: sim.renderer.getPixelRatio() };
+    const lowered = sim.renderer.getPixelRatio();
+    sim["adaptiveQuality"].nextRatio = () => base;
+    step(60);
+    return { base, lowered, raised: sim.renderer.getPixelRatio() };
   });
   expect(ratios.lowered).toBeLessThan(ratios.base);
+  expect(ratios.raised).toBe(ratios.base);
 });
