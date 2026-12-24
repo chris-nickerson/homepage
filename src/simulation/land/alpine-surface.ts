@@ -107,7 +107,6 @@ export function cirqueShelter(
   }
   const map = new T.DataTexture(data, width, width, T.RedFormat);
   map.minFilter = map.magFilter = T.LinearFilter;
-  map.unpackAlignment = 1;
   map.needsUpdate = true;
   return map;
 }

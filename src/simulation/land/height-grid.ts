@@ -84,8 +84,8 @@ export function terrainTiles(
   tileSegments: number,
 ) {
   const group = new T.Group();
-  const nx = source.parameters.widthSegments!;
-  const nz = source.parameters.heightSegments!;
+  const nx = source.parameters.widthSegments;
+  const nz = source.parameters.heightSegments;
   const indexCache = new Map<string, T.BufferAttribute>();
   const gridIndex = (w: number, h: number) => {
     const key = w + "x" + h;
