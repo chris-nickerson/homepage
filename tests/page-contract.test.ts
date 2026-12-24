@@ -39,8 +39,9 @@ test("page buttons name a real dialog or place", () => {
   for (const id of opens)
     assert.ok(dialogs.has(id), `data-open="${id}" needs <dialog id="${id}">`);
   for (const id of all(page, /data-(?:visit|story)="([^"]+)"/g))
-    assert.ok(id in places, `no place named ${id}`);
-  // profile-view.ts copies this card for each place, and the page stops if a blank is missing.
+    assert.ok(Object.hasOwn(places, id), `no place named ${id}`);
+  // profile-view.ts fills a copy of this card for each place, and the page stops if a blank is missing.
+  // "Fly in" starts disabled, because no flight has loaded yet.
   const card = page.match(/<template id="place-card">[^]*?<\/template>/)![0];
   for (const blank of [
     "<use></use>",
