@@ -53,7 +53,7 @@ test("no tree stands in a grove, above the tree line or at the water's edge", ()
   assert.ok(shore > 100 && heights > 100);
 });
 
-test("the map carries shade, forest, height and the wind's shelter", () => {
+test("the map carries shade, forest cover, height and wind exposure", () => {
   const { map, wind } = landscapeMap(42);
   const alpha = map.image.data!.filter((_, i) => i % 4 === 3);
   const wrong = alpha.findIndex((value, i) => value !== wind.exposed[i]);
@@ -68,5 +68,8 @@ test("the map carries shade, forest, height and the wind's shelter", () => {
   // A wooded hillside that faces away from the sun, and open water in the middle of the inlet.
   assert.ok(at(-2000, 4650).every((value) => value > 200));
   assert.ok(at(0, 0).every((value) => value < 50));
+  // A sunny wood partway up a slope, where the three differ.
+  const [shade, forest, height] = at(1575, 5008);
+  assert.ok(shade < 50 && forest > 200 && height > 100 && height < 200);
   assert.ok(map.version > 0, "the map is never sent to the graphics card");
 });
