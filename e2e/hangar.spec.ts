@@ -14,7 +14,7 @@ for (const [width, height] of [
   test.describe(`${width}×${height}`, () => {
     test.use({ viewport: { width, height }, hasTouch: width < 600 });
 
-    test("each aircraft flies in, and the choice survives a reload", async ({
+    test("each aircraft can be chosen, and the choice survives a visit and a reload", async ({
       page,
     }) => {
       const errors = collectErrors(page);
