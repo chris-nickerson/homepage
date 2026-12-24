@@ -477,6 +477,7 @@ export class Simulation {
   startRainRun(index = 0, fresh = false) {
     this.endLeg();
     this.rainRun.start(this.flight, index, fresh);
+    this.rainRun.update(this.flight, this.release.predictImpact);
     this.release.clearWater();
     this.cutTo(this.rainRun.grove);
   }
@@ -494,6 +495,8 @@ export class Simulation {
     };
   }
   project(point: T.Vector3) {
+    // The camera may have cut to a new place since the last frame was drawn.
+    this.camera.updateMatrixWorld();
     const p = point.clone().project(this.camera);
     return {
       x: (p.x * 0.5 + 0.5) * this.host.clientWidth,
