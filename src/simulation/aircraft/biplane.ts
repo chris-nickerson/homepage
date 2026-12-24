@@ -17,6 +17,7 @@ export function buildBiplane(airframe: Airframe) {
     petrol,
     metal,
     black,
+    fabric,
   } = airframe;
   enamel.color.setHex(0xd33f22);
   enamel.roughness = 0.31;
@@ -144,13 +145,7 @@ export function buildBiplane(airframe: Airframe) {
     rod([side * 0.7, -0.6, -3.1], [side * 0.87, -1.05, -2.4], 0.11, metal);
   }
   const upperSpan = 22;
-  const upperWing = wing(upperSpan, 3.3, 2.12, -1.1, undefined, {
-    braced: true,
-    lightTips: true,
-  });
-  const linen = upperWing.material as T.MeshStandardMaterial;
-  linen.color.setHex(0xffeac3);
-  linen.roughness = 0.42;
+  wing(upperSpan, 3.3, 2.12, -1.1, fabric, { braced: true, lightTips: true });
   wing(20.5, 3.05, -0.56, -0.35);
   for (const side of [-1, 1]) {
     const struts = [-2.1, -0.58].map((z) => ({
@@ -171,7 +166,7 @@ export function buildBiplane(airframe: Airframe) {
     rod([side * 0.7, 0.72, -0.1], [side * 1.7, 2.12, 0.2], 0.065, petrol);
   }
   const tailSpan = 7.3;
-  const tail = wing(tailSpan, 1.65, 0.12, 5.05, linen);
+  const tail = wing(tailSpan, 1.65, 0.12, 5.05);
   const tailUV = tail.geometry.attributes.uv;
   for (let i = 0; i < tailUV.count; i++)
     tailUV.setX(i, tailUV.getX(i) * (upperSpan / tailSpan));

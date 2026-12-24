@@ -56,34 +56,30 @@ function addWindscreen({ mesh, tube, metal }: Airframe) {
     side: T.DoubleSide,
     depthWrite: false,
   });
+  /** The point `angle` around the curve and `height` up it, from 0 at the base to 1 at the top. */
+  function screenPoint(angle: number, height: number) {
+    const s = Math.sin(angle),
+      c = Math.cos(angle);
+    return new T.Vector3(
+      0.63 * s,
+      0.96 - 0.18 * Math.abs(s) + height * 0.58 * c,
+      -0.15 - 0.32 * c * (1 - height * 0.45),
+    );
+  }
   const screenPos: number[] = [],
     screenUV: number[] = [],
     screenIdx: number[] = [],
     top: T.Vector3[] = [],
     base: T.Vector3[] = [];
   for (let i = 0; i <= 32; i++) {
-    const a = (i / 32 - 0.5) * Math.PI,
-      s = Math.sin(a),
-      c = Math.cos(a);
+    const angle = (i / 32 - 0.5) * Math.PI;
     for (let j = 0; j <= 8; j++) {
-      const t = j / 8;
-      screenPos.push(
-        0.63 * s,
-        0.96 - 0.18 * Math.abs(s) + t * 0.58 * c,
-        -0.15 - 0.32 * c * (1 - t * 0.45),
-      );
-      screenUV.push(i / 32, t);
+      const height = j / 8;
+      screenPos.push(...screenPoint(angle, height));
+      screenUV.push(i / 32, height);
     }
-    top.push(
-      new T.Vector3(
-        0.63 * s,
-        0.96 - 0.18 * Math.abs(s) + 0.58 * c,
-        -0.15 - 0.32 * c * 0.55,
-      ),
-    );
-    base.push(
-      new T.Vector3(0.63 * s, 0.96 - 0.18 * Math.abs(s), -0.15 - 0.32 * c),
-    );
+    top.push(screenPoint(angle, 1));
+    base.push(screenPoint(angle, 0));
   }
   for (let i = 0; i < 32; i++)
     for (let j = 0; j < 8; j++) {
@@ -164,7 +160,8 @@ export function addCockpit(airframe: Airframe, profile: T.CatmullRomCurve3) {
     0.96,
   );
   tub.scale.set(0.59, 0.48, 1.04);
-  tub.material.side = T.DoubleSide;
+  // The tub is seen from inside. This makes every black part of the biplane double-sided.
+  black.side = T.DoubleSide;
   ellipsoid(0, 0.52, 1.34, 0.42, 0.1, 0.39, leather);
   const seat = ellipsoid(0, 0.82, 1.68, 0.43, 0.42, 0.11, leather);
   seat.rotation.x = -0.12;
