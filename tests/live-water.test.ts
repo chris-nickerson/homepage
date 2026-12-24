@@ -33,8 +33,14 @@ test("the wave kernel ignores still water and makes long waves outrun short ones
   );
 });
 
-test("the water keeps every press of the longest frame", () => {
+test("the water keeps every press of the floats and the whale in the longest frame", () => {
   const water = new LiveWater(true, new T.Texture());
+  let made = 0;
+  const press = water.press.bind(water);
+  water.press = (...args) => {
+    made++;
+    press(...args);
+  };
   const flight = new Flight();
   flight.onWater = true;
   flight.speed = 14;
@@ -52,5 +58,5 @@ test("the water keeps every press of the longest frame", () => {
     render: () => (kept = Math.max(kept, uniforms.uCount.value)),
   } as unknown as T.WebGLRenderer;
   water.update(renderer, 0, 0, 0);
-  assert.equal(kept, 6 * (4 + 1));
+  assert.equal(kept, made);
 });
