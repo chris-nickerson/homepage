@@ -122,7 +122,7 @@ test("flight chart markers follow the inlet destinations at eight metres per pix
 test("no words for a run contradict how many groves it has", () => {
   const numbers = "one two three four five six seven eight nine ten".split(" ");
   const counts = new RegExp(
-    `\\b(all |the )?(\\d+|${numbers.join("|")})\\s+groves\\b`,
+    `\\b(all\\s+)?(\\d+|${numbers.join("|")})\\s+groves\\b`,
     "gi",
   );
   for (const { name, text } of [
