@@ -52,8 +52,8 @@ export function createMaterials() {
     );
   };
   const fabric = cream.clone();
-  fabric.color.setHex(0xeadbb8);
-  fabric.roughness = 0.49;
+  fabric.color.setHex(0xffeac3);
+  fabric.roughness = 0.42;
   fabric.onBeforeCompile = (shader) => {
     passToFragment(shader, "vec2 vFabric", "uv");
     shader.fragmentShader =
