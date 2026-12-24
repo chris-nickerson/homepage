@@ -71,7 +71,6 @@ async function billows(pause: () => Promise<void>) {
   texture.magFilter = T.LinearFilter;
   texture.generateMipmaps = true;
   texture.wrapS = texture.wrapT = texture.wrapR = T.RepeatWrapping;
-  texture.unpackAlignment = 1;
   texture.needsUpdate = true;
   return texture;
 }

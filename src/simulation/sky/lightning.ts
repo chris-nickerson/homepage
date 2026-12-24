@@ -203,7 +203,7 @@ export class Lightning {
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
   });
-  readonly scene = new T.Scene();
+  private readonly scene = new T.Scene();
   readonly reflected: T.Mesh;
   /** How much of the last stroke may still be seen. It only falls until the next stroke. */
   private exposure = 0;

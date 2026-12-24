@@ -19,7 +19,6 @@ export function createClouds(
   noise.minFilter = T.LinearFilter;
   noise.magFilter = T.LinearFilter;
   noise.wrapS = noise.wrapT = noise.wrapR = T.RepeatWrapping;
-  noise.unpackAlignment = 1;
   noise.needsUpdate = true;
   const vertex = `varying vec3 vLocal;void main(){vLocal=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
   const fragment = `precision highp sampler3D;uniform sampler2D uDepth;uniform vec2 uResolution;uniform mat4 uProjectionInverse;uniform mat4 uCameraWorld;uniform sampler3D uNoise;uniform mat4 uInverse;uniform float uTime;uniform vec3 uLightRay;uniform float uStorm,uFlash;varying vec3 vLocal;

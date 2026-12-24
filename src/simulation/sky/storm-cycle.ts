@@ -31,7 +31,7 @@ export class StormCycle {
   wet = 0;
   /** Streamflow. A linear reservoir: it rises after the rain and recedes slowly. */
   discharge = 0;
-  charge = 0;
+  private charge = 0;
   private clock = 0;
   /** Seconds the weather holds before a storm that is already ending starts to break. */
   private hold = 0;
