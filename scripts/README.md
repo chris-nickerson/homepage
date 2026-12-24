@@ -1,6 +1,8 @@
 # Scripts
 
-These scripts regenerate the baked images. Run them from the repository root after `npm ci`, and commit what they write. The Python scripts need NumPy and Pillow; `bake-flight-chart.py` also samples `src/simulation/inlet/terrain.ts` through Node.
+`check-build.mjs` runs after every `npm run build` and fails it if `dist/` is not safe to publish.
+
+The other scripts regenerate the baked images. Run them from the repository root after `npm ci`, and commit what they write. The Python scripts need NumPy and Pillow; `bake-flight-chart.py` also samples `src/simulation/inlet/terrain.ts` through Node.
 
 | Script                                      | Writes                                                       | Run it after changing                               |
 | ------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------- |

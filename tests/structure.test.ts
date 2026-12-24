@@ -32,10 +32,8 @@ test("only main.ts loads the simulation, and the simulation knows nothing of the
       assert.ok(!/^(page\/|main\.ts)/.test(to), `${from} depends on ${to}`);
     else if (inSimulation(to))
       assert.ok(type, `${from} loads ${to}, and may only name its types`);
-  const loaders = sources.filter(
-    (file) =>
-      !inSimulation(file) &&
-      /\bimport\(/.test(readFileSync(`src/${file}`, "utf8")),
+  const loaders = sources.filter((file) =>
+    /\bimport\(/.test(readFileSync(`src/${file}`, "utf8")),
   );
   assert.deepEqual(loaders, ["main.ts"]);
 });

@@ -23,5 +23,5 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm test
-      # Type-checks the site, tests and browser tests, then builds dist/.
+      # Type-checks the site, tests and browser tests, then builds dist/ and checks it.
       - run: npm run build

@@ -101,9 +101,9 @@ export function showPilot(sim: Simulation) {
     $("landing-kicker"),
     landed
       ? nearby
-        ? placeContent[nearby].title
+        ? placeContent[nearby].name
         : "The inlet"
-      : "Your approach · " + placeContent[flight.approach ?? "memory"].title,
+      : "Your approach · " + placeContent[flight.approach ?? "memory"].name,
   );
   setText(
     $("landing-title"),
@@ -152,8 +152,8 @@ export function showStatus(sim: Simulation) {
     $("world-status"),
     arrival
       ? arrival.stage === "approach"
-        ? "On final approach · " + placeContent[arrival.place].title
-        : "On the water · " + placeContent[arrival.place].title
+        ? "On final approach · " + placeContent[arrival.place].name
+        : "On the water · " + placeContent[arrival.place].name
       : landed
         ? flight.takingOff
           ? "Taking off · you can still steer"
@@ -200,7 +200,7 @@ function showRainRun(sim?: Simulation) {
   $("rain-panel").hidden = false;
   const run = sim.rainRun,
     jet = sim.flight.jet;
-  setText($("rain-count"), `Grove ${run.index + 1} of 3`);
+  setText($("rain-count"), `Grove ${run.index + 1} of ${run.delivered.length}`);
   setText(
     $("rain-name"),
     run.finished

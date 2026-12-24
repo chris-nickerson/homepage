@@ -39,27 +39,34 @@ I’m also a huge airplane nerd, which may at least partially explain the theme 
 export const placeContent: Record<
   PlaceId,
   {
-    title: string;
-    subtitle: string;
+    name: string;
+    /** What its story is called. */
+    story: string;
+    /** The directory’s line about the story. */
+    summary: string;
+    /** What the visitor reads on arrival. */
     copy: string;
     action: string;
   }
 > = {
   memory: {
-    title: "The field station",
-    subtitle: "A little about me",
+    name: "The field station",
+    story: "A little about me",
+    summary: "Where I’m from and how I got into AI.",
     copy: "I grew up in the northeast, studied aerospace, and now work on AI agents.",
     action: "Read about me",
   },
   workshop: {
-    title: "The workshop",
-    subtitle: "A few things I’ve built",
+    name: "The workshop",
+    story: "A few things I’ve built",
+    summary: "Writer Agent, iOS apps and side projects.",
     copy: "Some of what I’ve built at Writer and on my own time.",
     action: "Explore my work",
   },
   dock: {
-    title: "The quiet dock",
-    subtitle: "Away from the keyboard",
+    name: "The quiet dock",
+    story: "Away from the keyboard",
+    summary: "Hiking, travel and airplanes.",
     copy: "A bit about my hobbies and some trips Taylor and I have taken.",
     action: "Read more",
   },
