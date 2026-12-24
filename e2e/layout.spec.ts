@@ -58,6 +58,7 @@ test("the toolbar keeps to the page margin and its two groups stay apart", async
   await page.locator("#pause").click();
   await page.getByRole("button", { name: "Hangar", exact: true }).click();
   await page.locator('[data-aircraft="kestrel"]').click();
+  expect((await stats(page)).aircraftId).toBe("kestrel");
   await page.locator("#water").click();
   await expect(page.locator("#water")).toHaveAttribute("aria-pressed", "true");
   await page.locator("#view").click();
@@ -108,6 +109,7 @@ test.describe("with reduced motion", () => {
     await page.goto("./?seed=42");
     await ready(page);
     await page.locator("#storm").click();
+    await expect(page.locator("#storm")).toHaveClass("on");
     for (const width of [320, 390, 431, 561, 700, 801, 961, 1024, 1200, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       await expectNoHorizontalScroll(page);
