@@ -1,5 +1,5 @@
 import { MathUtils } from "three";
-import { clamp, seededRandom, smoothstep } from "../math";
+import { seededRandom, smoothstep } from "../math";
 
 export type StormPhase =
   | "clear"
@@ -121,14 +121,4 @@ export class StormCycle {
     this.sinceStrike = 0;
     return true;
   }
-}
-
-/** Light from one discharge, `age` seconds after the return stroke: a fast rise, then the glow of
- * the continuing current. It rises once, so a strike is a single flash. */
-export function flashLight(age: number) {
-  if (age < 0) return 0;
-  return (
-    clamp(age / 0.03, 0, 1) *
-    (0.72 * Math.exp(-age / 0.09) + 0.28 * Math.exp(-age / 0.42))
-  );
 }

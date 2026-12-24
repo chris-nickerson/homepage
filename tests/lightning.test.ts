@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import { terrainHeight } from "../src/simulation/inlet/terrain";
 import { seededRandom } from "../src/simulation/math";
-import { Leader, Lightning } from "../src/simulation/sky/lightning";
+import { flashLight, Leader, Lightning } from "../src/simulation/sky/lightning";
 
 const DT = 1 / 60;
 
@@ -45,6 +45,17 @@ test("no two flashes are seen within 2.4 seconds, and each only fades", () => {
     }
     assert.ok(flashes > 8, `${flashes} flashes`);
     assert.ok(strokes - flashes <= 1, `${strokes} strokes`);
+  }
+});
+
+test("each strike brightens once and then only fades", () => {
+  let falling = false,
+    before = 0;
+  for (let age = 0; age < 2; age += 0.002) {
+    const light = flashLight(age);
+    if (light < before) falling = true;
+    else if (falling) assert.ok(light <= before);
+    before = light;
   }
 });
 
