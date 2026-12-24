@@ -119,12 +119,21 @@ test("flight chart markers follow the inlet destinations at eight metres per pix
   }
 });
 
-test("the words for a run say how many groves it has", () => {
-  const counts = sources("src/page", /\.ts$/).flatMap(({ text }) =>
-    all(text, /\b(\d+|one|two|three|four|five|six) groves\b/gi),
+test("no words for a run contradict how many groves it has", () => {
+  const numbers = ["one", "two", "three", "four", "five", "six"];
+  const counts = new RegExp(
+    `\\b(all |the )?(\\d+|${numbers.join("|")}) groves\\b`,
+    "gi",
   );
-  assert.deepEqual(new Set(counts), new Set(["three"]));
-  assert.equal(groves.length, 3);
+  for (const { name, text } of sources("src/page", /\.ts$/))
+    for (const [words, whole, number] of text.matchAll(counts)) {
+      const count = numbers.indexOf(number.toLowerCase()) + 1 || Number(number);
+      // "All four groves" is a total. "Two groves to go" is only a part of it.
+      assert.ok(
+        whole ? count === groves.length : count <= groves.length,
+        `${name} says "${words}", and there are ${groves.length}`,
+      );
+    }
 });
 
 test("words that a script fills in are not also written on the page", () => {
@@ -167,20 +176,22 @@ test("words that a script fills in are not also written on the page", () => {
     );
 });
 
+function assertHttps(url: string) {
+  // "https:host/path" parses as a URL but a page resolves it as a relative path, so require the slashes.
+  assert.match(url, /^https:\/\/[^/]/i, url);
+  assert.ok(URL.canParse(url), url);
+}
+
 test("every profile link is an HTTPS address", () => {
   // The page shows these as written, so an insecure or relative address would ship.
-  // "https:host/path" parses as a URL but a page resolves it as a relative path, so require the slashes.
-  for (const { label, url } of [profile.bio.link, ...profile.links]) {
-    assert.match(url, /^https:\/\/[^/]/i, label);
-    assert.equal(new URL(url).protocol, "https:", label);
-  }
+  for (const { url } of [profile.bio.link, ...profile.links]) assertHttps(url);
 });
 
 test("external links in the page open in a new tab without an opener", () => {
   for (const [tag, url] of page.matchAll(
-    /<a\s[^>]*?\bhref="(?![#.])([^"]+)"[^>]*>/g,
+    /<a\s[^>]*?\bhref="((?:https?:|(?:[a-z]+:)?\/\/)[^"]*)"[^>]*>/gi,
   )) {
-    assert.match(url, /^https:\/\//, url);
+    assertHttps(url);
     assert.match(tag, /\btarget="_blank"/, url);
     assert.match(tag, /\brel="[^"]*\bnoopener\b/, url);
   }
