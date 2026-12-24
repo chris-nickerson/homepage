@@ -31,7 +31,9 @@ export class Soundscape {
   private output?: ReturnType<typeof openOutput>;
   private suspendTimer?: number;
   private lastBloom = -Infinity;
-  private flowers = 0;
+  /** The flowers planted by the last update. The first update after the sound comes on only counts them,
+   * so that those planted in silence don't chime. */
+  private flowers = Infinity;
   private nextCall = 3;
   enabled = false;
   async toggle() {
@@ -46,6 +48,7 @@ export class Soundscape {
     }
     if (this.output !== output) return false;
     this.enabled = !this.enabled;
+    this.flowers = Infinity;
     this.setPaused(false);
     if (!this.enabled) {
       this.suspendTimer = window.setTimeout(() => {

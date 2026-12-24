@@ -261,7 +261,8 @@ $("quality").addEventListener("change", () => {
 $("grow").addEventListener("click", () => {
   if (!sim) return;
   sim.growing = !sim.growing;
-  if (sim.paused) sim.setPaused(false);
+  // Nothing grows while the flight is paused.
+  if (sim.growing) sim.setPaused(false);
   updateUI();
 });
 $("reset-world").addEventListener("click", () => {

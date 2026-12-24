@@ -54,6 +54,25 @@ test("the map's growth button offers only what a click will do", async ({
   await expect(grow).not.toHaveAttribute("aria-pressed");
 });
 
+test("the growth button resumes a paused flight only to watch it grow", async ({
+  page,
+}) => {
+  await page.goto("./?seed=42");
+  await ready(page);
+  await page.locator("#view").click();
+  const grow = page.locator("#grow");
+  const pause = page.locator("#pause");
+  await pause.click();
+  await expect(pause).toHaveAccessibleName("Resume simulation");
+  await grow.click();
+  await expect(grow).toHaveAccessibleName("Normal speed");
+  await expect(pause).toHaveAccessibleName("Pause simulation");
+  await pause.click();
+  await grow.click();
+  await expect(grow).toHaveAccessibleName("Watch it grow 12× time");
+  await expect(pause).toHaveAccessibleName("Resume simulation");
+});
+
 test("the flight view shows a focus ring only when a key brought focus there", async ({
   page,
 }) => {
