@@ -200,7 +200,7 @@ function showRainRun(sim?: Simulation) {
   $("rain-panel").hidden = false;
   const run = sim.rainRun,
     jet = sim.flight.jet;
-  setText($("rain-count"), `Grove ${run.index + 1} of 3`);
+  setText($("rain-count"), `Grove ${run.index + 1} of ${run.delivered.length}`);
   setText(
     $("rain-name"),
     run.finished
