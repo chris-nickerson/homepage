@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { isAircraftId } from "../src/fleet";
 import { placeContent, profile } from "../src/page/profile";
+import { groves } from "../src/simulation/inlet/groves";
 import { places } from "../src/simulation/inlet/places";
 
 // The page, the TypeScript, and the browser tests refer to one another by
@@ -118,6 +119,14 @@ test("flight chart markers follow the inlet destinations at eight metres per pix
   }
 });
 
+test("the words for a run say how many groves it has", () => {
+  const counts = sources("src/page", /\.ts$/).flatMap(({ text }) =>
+    all(text, /\b(\d+|one|two|three|four|five|six) groves\b/gi),
+  );
+  assert.deepEqual(new Set(counts), new Set(["three"]));
+  assert.equal(groves.length, 3);
+});
+
 test("words that a script fills in are not also written on the page", () => {
   // The scene is named before any flight loads. The rest are status lines and readings.
   const written = new Set(
@@ -159,9 +168,9 @@ test("words that a script fills in are not also written on the page", () => {
 });
 
 test("every profile link is an HTTPS address", () => {
-  // The page lists profile.links as written, so an insecure or relative address would ship.
+  // The page shows these as written, so an insecure or relative address would ship.
   // "https:host/path" parses as a URL but a page resolves it as a relative path, so require the slashes.
-  for (const { label, url } of profile.links) {
+  for (const { label, url } of [profile.bio.link, ...profile.links]) {
     assert.match(url, /^https:\/\/[^/]/i, label);
     assert.equal(new URL(url).protocol, "https:", label);
   }
@@ -169,8 +178,9 @@ test("every profile link is an HTTPS address", () => {
 
 test("external links in the page open in a new tab without an opener", () => {
   for (const [tag, url] of page.matchAll(
-    /<a\s[^>]*?\bhref="(https?:\/\/[^"]+)"[^>]*>/g,
+    /<a\s[^>]*?\bhref="(?![#.])([^"]+)"[^>]*>/g,
   )) {
+    assert.match(url, /^https:\/\//, url);
     assert.match(tag, /\btarget="_blank"/, url);
     assert.match(tag, /\brel="[^"]*\bnoopener\b/, url);
   }
