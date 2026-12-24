@@ -82,6 +82,8 @@ test("a flash that has been held still, hidden or dimmed never shows again", asy
   page,
 }) => {
   const probe = await startProbe(page);
+  /** Every third stroke stays inside the cloud and reaches only 0.47. The others reach 0.76. */
+  const BRIGHT = 0.4;
   /** Flies until a stroke is at its brightest, and returns the light the scene is drawn with. */
   const flash = () =>
     probe.evaluate((sim) => {
@@ -105,7 +107,7 @@ test("a flash that has been held still, hidden or dimmed never shows again", asy
 
   // The visitor's own pause, then an open sheet.
   for (const pause of ["setPaused", "hold"] as const) {
-    expect(await flash()).toBeGreaterThan(0.5);
+    expect(await flash()).toBeGreaterThan(BRIGHT);
     const paused = await probe.evaluate((sim, pause) => {
       const light = sim.world.storm["inlet"].uniforms.uFlash;
       sim[pause](true);
@@ -119,7 +121,7 @@ test("a flash that has been held still, hidden or dimmed never shows again", asy
     expect(await shown(), pause).toBe(0);
   }
 
-  expect(await flash()).toBeGreaterThan(0.5);
+  expect(await flash()).toBeGreaterThan(BRIGHT);
   await probe.evaluate((sim) => {
     for (const hidden of [true, false]) {
       Object.defineProperty(document, "hidden", {
@@ -143,11 +145,11 @@ test("a flash that has been held still, hidden or dimmed never shows again", asy
   await nextFrame();
   expect(await shown()).toBeLessThanOrEqual(full * 0.2 + 1e-9);
 
-  expect(await flash()).toBeGreaterThan(0.5);
+  expect(await flash()).toBeGreaterThan(BRIGHT);
   await probe.evaluate((sim) => sim.setNight(true));
   expect(await shown()).toBe(0);
 
-  expect(await flash()).toBeGreaterThan(0.5);
+  expect(await flash()).toBeGreaterThan(BRIGHT);
   await probe.evaluate((sim) => sim.depart());
   expect(await shown()).toBe(0);
 });
