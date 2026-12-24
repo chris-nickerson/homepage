@@ -1,13 +1,14 @@
 import * as T from "three";
-import { terrainMeshHeight } from "../inlet/terrain";
+import { clamp } from "../math";
 
-/** The XZ grid clamps to its edges unless an outside height is supplied. */
+/** Returns a function that gives the height at a point on a grid's triangles, as they are drawn. The
+ * grid lies in XZ, with rows running from -Z to +Z. Beyond its edges the height is `outside`, or that of
+ * the nearest edge. */
 export function gridHeight(geometry: T.PlaneGeometry, outside?: number) {
   const { width, height, widthSegments, heightSegments } = geometry.parameters;
   const points = geometry.getAttribute("position");
   const centerX = points.getX(0) + width / 2;
   const centerZ = points.getZ(0) + height / 2;
-  const y = (i: number) => points.getY(i);
   return (x: number, z: number) => {
     x -= centerX;
     z -= centerZ;
@@ -16,15 +17,28 @@ export function gridHeight(geometry: T.PlaneGeometry, outside?: number) {
       (Math.abs(x) > width / 2 || Math.abs(z) > height / 2)
     )
       return outside;
-    return terrainMeshHeight(
-      x,
-      z,
-      widthSegments,
-      y,
-      width,
-      height,
-      heightSegments,
+    const u = clamp(
+      (x + width / 2) / (width / widthSegments),
+      0,
+      widthSegments - 0.000001,
     );
+    const v = clamp(
+      (z + height / 2) / (height / heightSegments),
+      0,
+      heightSegments - 0.000001,
+    );
+    const ix = Math.floor(u),
+      iz = Math.floor(v),
+      fx = u - ix,
+      fz = v - iz;
+    const k = iz * (widthSegments + 1) + ix;
+    const a = points.getY(k),
+      b = points.getY(k + widthSegments + 1),
+      c = points.getY(k + widthSegments + 2),
+      d = points.getY(k + 1);
+    return fx + fz < 1
+      ? a * (1 - fx - fz) + b * fz + d * fx
+      : b * (1 - fx) + d * (1 - fz) + c * (fx + fz - 1);
   };
 }
 
