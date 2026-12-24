@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { collectErrors, ready, stats } from "./support";
+import { collectErrors, ready, stats, visit } from "./support";
 
 async function expectSteering(page: Page, key: string, after: string) {
   await expect(page.locator("#scene"), after).toBeFocused();
@@ -100,8 +100,7 @@ test("a button that goes away when it is pressed hands focus to the flight", asy
   await expect(page.locator("#autopilot")).toBeHidden();
   await expect(scene).toBeFocused();
 
-  await page.getByRole("button", { name: "Meet Chris" }).click();
-  await page.locator('#places [data-visit="dock"]').click();
+  await visit(page, "dock");
   const leave = page.locator("#leave-place");
   await expect(leave).toBeVisible({ timeout: 60_000 });
   await leave.press("Enter");

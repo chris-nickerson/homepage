@@ -9,6 +9,7 @@ import {
   onPage,
   ready,
   stats,
+  visit,
 } from "./support";
 
 const stories = [
@@ -254,10 +255,7 @@ for (const [width, height] of [
       await page.goto("./");
       await ready(page);
       for (const [id] of stories) {
-        await page
-          .getByRole("button", { name: "Meet Chris", exact: true })
-          .click();
-        await page.locator(`[data-visit="${id}"]`).click();
+        await visit(page, id);
         await page.waitForFunction(
           (id) => window.__AFTER_RAIN__!.stats().arrival?.place === id,
           id,

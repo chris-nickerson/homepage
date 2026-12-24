@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { collectErrors, expectAircraftInFrame, ready, stats } from "./support";
+import {
+  collectErrors,
+  expectAircraftInFrame,
+  ready,
+  stats,
+  visit,
+} from "./support";
 
 for (const [width, height] of [
   [1440, 900],
@@ -22,7 +28,7 @@ for (const [width, height] of [
         ["kestrel", "dock"],
         ["alder", "workshop"],
         ["marlin", "dock"],
-      ]) {
+      ] as const) {
         await hangar.click();
         const dialog = page.getByRole("dialog", { name: "The hangar" });
         const options = dialog.locator("[data-aircraft]");
@@ -42,10 +48,7 @@ for (const [width, height] of [
           before.onWater,
         );
         expect(after.arrival?.place).toBe(before.arrival?.place);
-        await page
-          .getByRole("button", { name: "Meet Chris", exact: true })
-          .click();
-        await page.locator(`[data-visit="${place}"]`).click();
+        await visit(page, place);
         await page.waitForFunction(
           (place) => window.__AFTER_RAIN__!.stats().arrival?.place === place,
           place,

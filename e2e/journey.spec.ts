@@ -5,10 +5,13 @@ import {
   aircraftBounds,
   collectErrors,
   expectNoHorizontalScroll,
+  flyFor,
   onPage,
   ready,
   stats,
+  touchdown,
   touchscreen,
+  visit,
 } from "./support";
 
 test.describe("desktop", () => {
@@ -62,21 +65,14 @@ test.describe("desktop", () => {
       shiftKey: true,
     });
     const released = await stats(page);
-    await page.waitForFunction(
-      (at) => window.__AFTER_RAIN__!.stats().elapsed > at + 0.2,
-      released.elapsed,
-    );
+    await flyFor(page, 0.2);
     expect((await stats(page)).throttle).toBe(released.throttle);
 
     const water = page.locator("#water");
     await water.click();
     await scene.focus();
     await page.keyboard.press("Space");
-    const toggledAt = (await stats(page)).elapsed;
-    await page.waitForFunction(
-      (at) => window.__AFTER_RAIN__!.stats().elapsed > at + 0.4,
-      toggledAt,
-    );
+    await flyFor(page, 0.4);
     await expect(
       water,
       "Space alone does not stop a toggled release",
@@ -125,16 +121,8 @@ test.describe("desktop", () => {
     ).toBeVisible();
     await page.keyboard.press("Escape");
     // places.spec.ts covers every berth; one visit shows travel still works after flying and watering.
-    await page.getByRole("button", { name: "Meet Chris", exact: true }).click();
-    await page.locator('[data-visit="workshop"]').click();
-    await page.waitForFunction(
-      () => {
-        const arrival = window.__AFTER_RAIN__!.stats().arrival;
-        return arrival?.place === "workshop" && arrival.stage === "water";
-      },
-      null,
-      { timeout: 45_000 },
-    );
+    await visit(page, "workshop");
+    await touchdown(page, "workshop");
     await page
       .locator("#place-panel")
       .getByRole("button", { name: "Back to the sky", exact: true })
@@ -199,11 +187,7 @@ test.describe("phone", () => {
     expect((await stats(page)).assisted).toBe(true);
 
     await page.getByRole("button", { name: "Watershed", exact: true }).click();
-    const opened = (await stats(page)).elapsed;
-    await page.waitForFunction(
-      (t) => window.__AFTER_RAIN__!.stats().elapsed > t + 4,
-      opened,
-    );
+    await flyFor(page, 4);
     const { now, panelTop } = await page.evaluate(() => ({
       now: window.__AFTER_RAIN__!.stats(),
       panelTop: document
@@ -233,12 +217,8 @@ test.describe("phone", () => {
     });
 
     await page.getByRole("button", { name: "Back to flight" }).click();
-    await page.getByRole("button", { name: "Meet Chris", exact: true }).click();
-    await page.locator('[data-visit="dock"]').click();
-    await page.waitForFunction(() => {
-      const arrival = window.__AFTER_RAIN__!.stats().arrival;
-      return arrival?.place === "dock" && arrival.stage === "water";
-    });
+    await visit(page, "dock");
+    await touchdown(page, "dock");
     await page.getByRole("button", { name: "Read more", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Away from the keyboard." }),

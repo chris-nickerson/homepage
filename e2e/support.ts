@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { Box3, Matrix4, Vector3 } from "three";
 import { isJet } from "../src/fleet";
 import type { FlightHook } from "../src/main";
+import type { PlaceId } from "../src/simulation/inlet/places";
 
 export type Stats = ReturnType<FlightHook["stats"]>;
 
@@ -31,8 +32,26 @@ export function stats(page: Page) {
 export async function flyFor(page: Page, seconds: number) {
   const { elapsed } = await stats(page);
   await page.waitForFunction(
-    (until) => window.__AFTER_RAIN__!.stats().elapsed >= until,
+    (until) => window.__AFTER_RAIN__!.stats().elapsed > until,
     elapsed + seconds,
+  );
+}
+
+/** Opens the list of places and chooses one to fly to. The flight cuts to its approach a moment later. */
+export async function visit(page: Page, id: PlaceId) {
+  await page.getByRole("button", { name: "Meet Chris", exact: true }).click();
+  await page.locator(`#places [data-visit="${id}"]`).click();
+}
+
+/** Waits for a guided arrival to touch the water at this place. */
+export async function touchdown(page: Page, id: PlaceId) {
+  await page.waitForFunction(
+    (id) => {
+      const arrival = window.__AFTER_RAIN__!.stats().arrival;
+      return arrival?.place === id && arrival.stage === "water";
+    },
+    id,
+    { timeout: 45_000 },
   );
 }
 
