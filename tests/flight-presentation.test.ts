@@ -34,17 +34,23 @@ for (const hz of [60, 90, 120, 144, 165])
       assert.ok(Math.abs(positions[i - 1] - positions[i] - 60 / hz) < 1e-9);
     assert.equal(state.position.z, -ticks);
   });
-test("heading wrap and orientation interpolate by the short arc; relocation discards history", () => {
+test("heading wrap and orientation interpolate by the short arc, bank and pitch evenly; relocation discards history", () => {
   const state = pose(),
     view = new FlightPresentation();
   state.heading = Math.PI - 0.01;
   state.quaternion.setFromEuler(new Euler(0, state.heading, 0));
+  state.bank = 0.2;
+  state.pitch = -0.1;
   view.reset(state);
   view.beforeStep(state);
   state.heading = -Math.PI + 0.01;
   state.quaternion.setFromEuler(new Euler(0, state.heading, 0));
+  state.bank = 0.6;
+  state.pitch = -0.3;
   view.sample(state, 0.5);
   assert.ok(Math.abs(view.heading - Math.PI) < 1e-10);
+  assert.ok(Math.abs(view.bank - 0.4) < 1e-10);
+  assert.ok(Math.abs(view.pitch + 0.2) < 1e-10);
   assert.ok(
     view.quaternion.angleTo(
       new Quaternion().setFromEuler(new Euler(0, Math.PI, 0)),

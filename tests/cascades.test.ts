@@ -49,3 +49,26 @@ test("every hillside drains to the water, and no water is lost on the way", () =
     for (const cell of cells) drawn.add(cell);
   }
 });
+
+test("water behind a ridge leaves by its one low pass", () => {
+  // A hollow at 20 m inside a ridge at 100 m, with the inlet all around.
+  const n = 9;
+  const ridge = Array.from({ length: n * n }, (_, i) => {
+    const x = i % n,
+      z = Math.floor(i / n);
+    const edge = Math.min(x, z, n - 1 - x, n - 1 - z);
+    return edge === 0 ? 0 : edge === 1 ? 100 : 20;
+  });
+  const hollow = ridge.flatMap((height, i) => (height === 20 ? [i] : []));
+  // One pass in the middle of each side.
+  for (const pass of [13, 37, 43, 67]) {
+    const heights = Float32Array.from(ridge);
+    heights[pass] = 40;
+    const { receiver } = drainage(heights, n);
+    for (const start of hollow) {
+      let at = start;
+      while (heights[at] === 20) at = receiver[at];
+      assert.equal(at, pass, `cell ${start} leaves by the pass`);
+    }
+  }
+});
