@@ -70,7 +70,7 @@ export function createBuildingKit(
       metalness: 0.45,
     }),
     lantern = glass.clone(),
-    light = new T.MeshStandardMaterial({
+    bulb = new T.MeshStandardMaterial({
       color: 0xffd49a,
       emissive: 0xffc175,
       emissiveIntensity: 0.6,
@@ -82,7 +82,7 @@ export function createBuildingKit(
     { color: T.Color; intensity: number }
   >([
     [lantern, { color: new T.Color(0.93, 0.54, 0.19), intensity: 1 }],
-    [light, { color: new T.Color(0xffcf88), intensity: 2.7 }],
+    [bulb, { color: new T.Color(0xffcf88), intensity: 2.7 }],
   ]);
   const buckets = new Map<T.MeshStandardMaterial, T.BufferGeometry[]>();
   function add(g: T.BufferGeometry, m: T.MeshStandardMaterial, o: T.Object3D) {
@@ -190,7 +190,7 @@ export function createBuildingKit(
     frame,
     glass,
     lantern,
-    light,
+    bulb,
     glowing,
     lamp: station.lamp,
     part,

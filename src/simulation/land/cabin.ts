@@ -37,7 +37,8 @@ function sash(
   trim(w + 1.75, 0.42, frame, 0.6, h / 2 + 0.41);
 }
 
-/** The roof and the gable walls under it. `rise` is how far the ridge stands above the eaves. */
+/** The roof and the gable walls under it. Returns the height of the ridge, and its `rise` above the
+ * eaves. */
 function cabinRoof(
   { part, box, wall, roof, frame }: BuildingKit,
   x: number,
@@ -45,9 +46,9 @@ function cabinRoof(
   w: number,
   d: number,
   h: number,
-  pitch: number,
-  rise: number,
 ) {
+  const pitch = 0.47;
+  const rise = Math.tan(pitch) * w * 0.5;
   const ridge = h + 3 + rise;
   const front = z + d / 2;
   const overhang = w / 2 + 1.8;
@@ -95,7 +96,7 @@ function cabinRoof(
     g.setAttribute(
       "position",
       new T.Float32BufferAttribute(
-        [-w / 2, h + 3, 0, w / 2, h + 3, 0, 0, h + 3 + rise, 0],
+        [-w / 2, h + 3, 0, w / 2, h + 3, 0, 0, ridge, 0],
         3,
       ),
     );
@@ -104,6 +105,7 @@ function cabinRoof(
     g.computeVertexNormals();
     part(g, wall, x, 0, z + (side * d) / 2);
   }
+  return { ridge, rise };
 }
 
 function cabinDoor(
@@ -150,11 +152,8 @@ export function buildCabin(
   const { part, box, beam, ground, wood, wall, roof, frame, glass } = kit;
   box(w, h, d, wall, x, h / 2 + 3, z);
   box(w + 4, 2, d + 4, wood, x, 2, z);
-  const pitch = 0.47;
-  const rise = Math.tan(pitch) * w * 0.5;
-  const ridge = h + 3 + rise;
   const front = z + d / 2;
-  cabinRoof(kit, x, z, w, d, h, pitch, rise);
+  const { ridge, rise } = cabinRoof(kit, x, z, w, d, h);
   for (const a of [-1, 1])
     for (const b of [-1, 1]) {
       const px = x + a * w * 0.44,

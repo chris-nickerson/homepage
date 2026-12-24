@@ -67,20 +67,22 @@ function greenhouse(kit: BuildingKit) {
 
 /** Returns the rotor, which `update` turns. */
 function windTurbine({ root, part, ground, wood, frame }: BuildingKit) {
-  const foot = ground(-45, 20) - 1;
+  const cx = -45,
+    cz = 20;
+  const foot = ground(cx, cz) - 1;
   part(
     new T.CylinderGeometry(0.65, 1.55, 56 - foot, 8),
     frame,
-    -45,
+    cx,
     (foot + 56) / 2,
-    20,
+    cz,
   );
   const hub = new T.CylinderGeometry(1.7, 1.3, 4.6, 10);
   const spinner = new T.CylinderGeometry(0.87, 1.7, 2, 10);
-  part(hub, frame, -45, 56, 20, Math.PI / 2);
-  part(spinner, wood, -45, 56, 23.2, Math.PI / 2);
+  part(hub, frame, cx, 56, cz, Math.PI / 2);
+  part(spinner, wood, cx, 56, cz + 3.2, Math.PI / 2);
   const rotor = new T.Group();
-  rotor.position.set(-45, 56, 22.7);
+  rotor.position.set(cx, 56, cz + 2.7);
   root.add(rotor);
   const blade = new T.Shape();
   blade.moveTo(-0.55, 0);
@@ -115,7 +117,7 @@ function buildMemory(kit: BuildingKit) {
 
 /** A boat shed behind a gantry, with a water tank and a row of drums. */
 function buildWorkshop(kit: BuildingKit) {
-  const { part, box, beam, deck, lamp, wood, wall, roof, frame, light } = kit;
+  const { part, box, beam, deck, lamp, wood, wall, roof, frame, bulb } = kit;
   buildCabin(kit, 0, 0, 46, 40, 17, true);
   buildCabin(kit, 8, -39, 22, 25, 12);
   deck(70, 58, 2, 8, 2.5);
@@ -136,7 +138,7 @@ function buildWorkshop(kit: BuildingKit) {
   for (const x of [-22, 22]) {
     beam([Math.sign(x) * 29, 21, 35], [x, 29, 35], 0.56, wood);
     box(2.8, 0.7, 1.4, roof, x, 28.7, 35);
-    box(1.7, 0.8, 1.1, light, x, 28, 35);
+    box(1.7, 0.8, 1.1, bulb, x, 28, 35);
   }
   box(3.8, 2.4, 2.8, roof, 10, 29, 35);
   for (const x of [-11.5, 11.5]) box(1.2, 14, 1.3, frame, x, 9.5, 21.5);
@@ -163,64 +165,66 @@ function buildWorkshop(kit: BuildingKit) {
 
 function lighthouse(kit: BuildingKit) {
   const { part, box, beam, ground, deck, lamp } = kit;
-  const { wood, roof, frame, glass, lantern, light } = kit;
+  const { wood, roof, frame, glass, lantern, bulb } = kit;
+  const cx = -22,
+    cz = -27;
   const foundation = new T.MeshStandardMaterial({
     color: 0x777a6d,
     roughness: 0.97,
   });
   const footing =
     Math.min(
-      ground(-32, -27),
-      ground(-22, -37),
-      ground(-22, -17),
-      ground(-12, -27),
+      ground(cx - 10, cz),
+      ground(cx, cz - 10),
+      ground(cx, cz + 10),
+      ground(cx + 10, cz),
       0,
     ) - 2;
   part(
     new T.CylinderGeometry(8.9, 10, 1 - footing, 20),
     foundation,
-    -22,
+    cx,
     (1 + footing) / 2,
-    -27,
+    cz,
   );
-  part(new T.CylinderGeometry(6, 8, 40, 16), frame, -22, 20, -27);
-  part(new T.CylinderGeometry(7.5, 7.5, 4, 16), roof, -22, 41, -27);
-  part(new T.CylinderGeometry(5.5, 5.5, 7, 16), lantern, -22, 46, -27);
-  part(new T.ConeGeometry(8, 5, 16), wood, -22, 52, -27);
-  beam([-22, 54, -27], [-22, 58, -27], 0.22, roof);
-  part(new T.CylinderGeometry(8.25, 8.25, 0.72, 16), roof, -22, 49.6, -27);
-  part(new T.CylinderGeometry(8.25, 8.25, 0.85, 16), roof, -22, 43, -27);
+  part(new T.CylinderGeometry(6, 8, 40, 16), frame, cx, 20, cz);
+  part(new T.CylinderGeometry(7.5, 7.5, 4, 16), roof, cx, 41, cz);
+  part(new T.CylinderGeometry(5.5, 5.5, 7, 16), lantern, cx, 46, cz);
+  part(new T.ConeGeometry(8, 5, 16), wood, cx, 52, cz);
+  beam([cx, 54, cz], [cx, 58, cz], 0.22, roof);
+  part(new T.CylinderGeometry(8.25, 8.25, 0.72, 16), roof, cx, 49.6, cz);
+  part(new T.CylinderGeometry(8.25, 8.25, 0.85, 16), roof, cx, 43, cz);
   for (const y of [14, 33]) {
     const r = 8 - y * 0.05;
-    box(0.9, 4.4, 2.6, roof, -22 - r, y, -27);
-    box(0.35, 3.25, 1.55, glass, -22 - r - 0.46, y, -27);
+    box(0.9, 4.4, 2.6, roof, cx - r, y, cz);
+    box(0.35, 3.25, 1.55, glass, cx - r - 0.46, y, cz);
   }
-  deck(8, 23, -22, -8, 2.5);
-  box(5, 7, 1.25, roof, -22, 6, -19.35);
-  box(3, 2, 0.45, glass, -22, 7, -18.56);
-  part(new T.CylinderGeometry(6.95, 7.2, 5, 16), roof, -22, 25, -27);
+  deck(8, 23, cx, cz + 19, 2.5);
+  box(5, 7, 1.25, roof, cx, 6, cz + 7.65);
+  box(3, 2, 0.45, glass, cx, 7, cz + 8.44);
+  part(new T.CylinderGeometry(6.95, 7.2, 5, 16), roof, cx, 25, cz);
   for (let i = 0; i < 12; i++) {
     const a = (i * Math.PI) / 6,
       b = ((i + 1) * Math.PI) / 6;
-    const x = -22 + Math.cos(a) * 7,
-      z = -27 + Math.sin(a) * 7;
+    const x = cx + Math.cos(a) * 7,
+      z = cz + Math.sin(a) * 7;
     beam([x, 43, z], [x, 45.5, z], 0.18, frame);
     beam(
       [x, 45.5, z],
-      [-22 + Math.cos(b) * 7, 45.5, -27 + Math.sin(b) * 7],
+      [cx + Math.cos(b) * 7, 45.5, cz + Math.sin(b) * 7],
       0.18,
       frame,
     );
     if (i % 2 === 0)
       beam(
-        [-22 + Math.cos(a) * 5.6, 43, -27 + Math.sin(a) * 5.6],
-        [-22 + Math.cos(a) * 5.6, 49, -27 + Math.sin(a) * 5.6],
+        [cx + Math.cos(a) * 5.6, 43, cz + Math.sin(a) * 5.6],
+        [cx + Math.cos(a) * 5.6, 49, cz + Math.sin(a) * 5.6],
         0.25,
         roof,
       );
   }
-  part(new T.CylinderGeometry(5.58, 5.58, 1.4, 16), light, -22, 46.5, -27);
-  lamp(-22, 46.5, -27, 19, "beacon");
+  part(new T.CylinderGeometry(5.58, 5.58, 1.4, 16), bulb, cx, 46.5, cz);
+  lamp(cx, 46.5, cz, 19, "beacon");
 }
 
 function buildDock(kit: BuildingKit) {
@@ -269,13 +273,13 @@ const shoreSide = (place: Place) => Math.sign(place.x - place.berth.x);
 
 /** Lamp posts along the porch. The one nearer the water lights the shore. */
 function lampPosts(
-  { place, box, beam, lamp, roof, light }: BuildingKit,
+  { place, box, beam, lamp, roof, bulb }: BuildingKit,
   posts: number[],
   z: number,
 ) {
   for (const x of posts) {
     beam([x, 1, z], [x, 7, z], 0.16, roof);
-    box(0.8, 1.3, 0.8, light, x, 7, z);
+    box(0.8, 1.3, 0.8, bulb, x, 7, z);
     lamp(x, 7, z, 6.3, Math.sign(x) === -shoreSide(place) ? "shore" : "lamp");
     box(1.4, 0.2, 1.4, roof, x, 7.8, z);
   }
