@@ -37,13 +37,24 @@ async function scatterTrees(
   return trees;
 }
 
-/** Gives each instance one of the three trees in the canopy's atlas. A tree's color and shadow
- * materials must agree, or it would cast another's shadow. */
-function pickAtlasTree(shader: Shader) {
+/** Draws each instance as one of the three trees in the canopy's atlas. `column` is GLSL. */
+function useAtlasColumn(shader: Shader, column: string) {
   shader.vertexShader = shader.vertexShader.replace(
     "#include <uv_vertex>",
-    "#include <uv_vertex>\n vMapUv.x=(vMapUv.x+mod(float(gl_InstanceID),3.))/3.;",
+    `#include <uv_vertex>\n vMapUv.x=(vMapUv.x+${column})/3.;`,
   );
+}
+
+/** A tree's color and shadow materials must agree, or it would cast another's shadow. */
+function pickAtlasTree(shader: Shader) {
+  useAtlasColumn(shader, "mod(float(gl_InstanceID),3.)");
+}
+
+/** A sapling's slot changes as others come up, so its species comes from where it stands. Three.js
+ * shares a program between materials whose `onBeforeCompile` has the same source, so the column is
+ * written out here, not passed in through a closure. */
+function pickAtlasSapling(shader: Shader) {
+  useAtlasColumn(shader, "float(int(abs(instanceMatrix[3].x))%3)");
 }
 
 /** The light on a distant tree is painted here, from the same map and clouds as the ground's. */
@@ -206,7 +217,7 @@ async function plantSaplings(
     alphaTest: 0.42,
     side: T.DoubleSide,
   });
-  material.onBeforeCompile = pickAtlasTree;
+  material.onBeforeCompile = pickAtlasSapling;
   const saplings = new T.InstancedMesh(geometry, material, sprouts.length);
   saplings.instanceMatrix.setUsage(T.DynamicDrawUsage);
   saplings.frustumCulled = false;
