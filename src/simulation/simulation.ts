@@ -400,11 +400,16 @@ export class Simulation {
   private redrawIfPaused() {
     if (this.paused && this.ready) this.render();
   }
+  /** Hands the controls to the pilot, or back to the autopilot. The autopilot can't steer on the water, so
+   * letting go there only idles the engine. */
   setPilot(value: boolean) {
-    this.flight.assisted = !value;
-    if (!value) {
-      this.rainRun.stop();
-      this.flight.approach = undefined;
+    if (!value && this.landed) this.flight.setThrottle(0);
+    else {
+      this.flight.assisted = !value;
+      if (!value) {
+        this.rainRun.stop();
+        this.flight.approach = undefined;
+      }
     }
     this.resetView();
   }
