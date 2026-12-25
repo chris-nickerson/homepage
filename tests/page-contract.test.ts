@@ -71,6 +71,14 @@ test("flight buttons announce their shortcut keys", () => {
     storm: "T",
     pause: "P",
   });
+  const handled = all(
+    read("src/page/flight-controls.ts"),
+    /(?:\bk === |^ +\[)"(\w+)"/gm,
+  );
+  assert.deepEqual(
+    new Set(Object.values(announced).map((key) => key.toLowerCase())),
+    new Set(handled),
+  );
 });
 
 test("each place has an illustration in the sprite", () => {

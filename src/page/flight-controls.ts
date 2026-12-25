@@ -14,8 +14,6 @@ interface FlightControls {
   spray: HTMLElement;
 }
 
-const shows = (el: Element | null) => !!el?.getClientRects().length;
-
 export function bindFlightControls({
   simulation,
   dialogOpen,
@@ -115,15 +113,13 @@ export function bindFlightControls({
     if (focused !== scene && !focused?.closest("button")) return;
     const shortcut = shortcuts.get(k);
     if (shortcut) {
-      // A letter stands in for its button, so it works only while the button shows. R also ends a flyby,
-      // which has no Reset view button.
-      const button = document.querySelector(
-        `[aria-keyshortcuts="${e.key.toUpperCase()}"]`,
-      );
-      if (e.repeat || (k !== "r" && !shows(button))) return;
+      // Each of these refuses when it can't act. R and V also work while their buttons are hidden: R ends a
+      // flyby, and V can start one after the view is turned.
+      if (e.repeat) return;
       shortcut();
-      // The key can hide the button that has the focus.
-      if (!shows(focused)) scene.focus({ preventScroll: true });
+      // The map hides the introduction through CSS, which updateUI's check for hidden buttons misses.
+      if (!focused.getClientRects().length)
+        scene.focus({ preventScroll: true });
       return;
     }
     // Steering takes the controls, so it needs the scene. A visitor moving through the buttons keeps their

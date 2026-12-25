@@ -24,7 +24,6 @@ function listen(t: TestContext) {
   const document = {
     activeElement: page.scene,
     addEventListener() {},
-    querySelector: (selector: string) => page[selector.match(/"(.+)"/)![1]],
   };
   const focus = (name: string) => (document.activeElement = page[name]);
   Object.assign(globalThis, {
@@ -51,7 +50,7 @@ function listen(t: TestContext) {
   bindFlightControls({
     simulation: () => sim as unknown as Simulation,
     dialogOpen: () => false,
-    setPilot: act("steer"),
+    setPilot: (pilot) => done.push(pilot ? "steer" : "let go"),
     togglePause: act("P"),
     toggleView: () => {
       done.push("M");
@@ -79,18 +78,22 @@ function listen(t: TestContext) {
   };
 }
 
-test("a button's letter works from any button, and only while it shows", (t) => {
-  const { sim, hidden, focus, press } = listen(t);
+test("a button's key works from the flight and from any button", (t) => {
+  const { sim, focus, press } = listen(t);
   for (const name of ["scene", ...buttons]) {
-    hidden.clear();
     focus(name);
     assert.deepEqual(press("p", "r", "t", "v", "m"), ["P", "R", "T", "V", "M"]);
+    assert.deepEqual(press("c", "Escape"), ["C", "let go"]);
   }
-  // At a place, Watershed and Flyby are hidden.
   sim.arrival = {};
-  hidden.add("M").add("V");
-  focus("P");
-  assert.deepEqual(press("p", "t", "m", "v"), ["P", "T"]);
+  assert.deepEqual(press("t"), ["T"], "the weather at a place");
+});
+
+test("V starts a flyby after the view is turned, and R ends one", (t) => {
+  const { hidden, press } = listen(t);
+  // Flyby is hidden while the view is turned, and Reset view while it isn't.
+  hidden.add("V").add("R");
+  assert.deepEqual(press("v", "r"), ["V", "R"]);
 });
 
 test("steering keys and Space leave a focused button alone", (t) => {
@@ -102,10 +105,11 @@ test("steering keys and Space leave a focused button alone", (t) => {
 });
 
 test("a key that hides the focused button hands focus to the flight", (t) => {
-  const { focus, focused, press } = listen(t);
+  const { hidden, focus, focused, press } = listen(t);
   focus("P");
   press("m");
   assert.equal(focused(), "P");
+  hidden.clear();
   focus("V");
   press("m");
   assert.equal(focused(), "scene");
