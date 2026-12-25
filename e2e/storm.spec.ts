@@ -151,6 +151,11 @@ test("a flash that has been held still, hidden or dimmed never shows again", asy
   expect(await flash()).toBeGreaterThan(BRIGHT);
   await probe.evaluate((sim) => sim.depart());
   expect(await shown()).toBe(0);
+
+  expect(await flash()).toBeGreaterThan(0.5);
+  await page.setViewportSize({ width: 700, height: 900 });
+  await nextFrame();
+  expect(await shown()).toBe(0);
 });
 
 test("a bolt that the view has swung away from does not come back", async ({
@@ -227,11 +232,11 @@ test("dragging the view off a flash and back does not bring its light back", asy
   expect(up.slice(6)).toEqual(Array(24).fill(0));
 });
 
-test("a stroke stays dark while the view swings back or follows a flypast", async ({
+test("a stroke stays dark while the view turns quickly, whatever turns it", async ({
   page,
 }) => {
   const probe = await startProbe(page);
-  const [flying, returning, passing] = await probe.evaluate((sim) => {
+  const [flying, ...moving] = await probe.evaluate((sim) => {
     const { storm } = sim.world;
     let now = 1000;
     /** Draws a frame, and returns how fast the view turned in it, in radians a second. */
@@ -250,37 +255,44 @@ test("a stroke stays dark while the view swings back or follows a flypast", asyn
       return Math.max(
         ...Array.from({ length: 15 }, () => {
           frame();
+          // A second frame at the same instant tells nothing about the turn, and changes nothing.
+          sim["animate"](now);
+          cancelAnimationFrame(sim["frame"]);
           return storm["inlet"].uniforms.uFlash.value;
         }),
       );
     };
-    const { look } = sim.view;
+    /** Starts a move, waits until it turns the view quickly, and lands a stroke. */
+    const during = (move: () => void) => {
+      sim.input.roll = 0;
+      fly(240);
+      move();
+      let speed = 0;
+      for (let i = 0; i < 300 && speed < 0.45; i++) speed = frame();
+      return { speed, light: flash() };
+    };
     sim.setPaused(false);
+    sim.selectAircraft("kestrel");
     sim.setPilot(true);
     fly(60);
     const flying = { speed: frame(), light: flash() };
-
-    look.drag(3, 0, 1);
-    fly(120);
-    sim.view.reset();
-    // The camera eases on after the look has settled.
-    do frame();
-    while (look.moving);
-    // A second frame at the same instant tells nothing about the turn.
-    sim["animate"](now);
-    cancelAnimationFrame(sim["frame"]);
-    const returning = { speed: frame(), light: flash() };
-
-    fly(120);
-    sim.toggleFlyby();
-    let speed = 0;
-    for (let i = 0; i < 300 && speed < 0.65; i++) speed = frame();
-    return [flying, returning, { speed, light: flash() }];
+    sim.view.look.drag(3, 0, 1);
+    return [
+      flying,
+      during(() => sim.view.reset()),
+      during(() => sim.toggleFlyby()),
+      during(() => {
+        sim.input.roll = 1;
+        fly(120);
+        sim.input.roll = -1;
+      }),
+      during(() => sim.setMap(true)),
+    ];
   });
   expect(flying.speed).toBeLessThan(0.2);
   expect(flying.light).toBeGreaterThan(0.3);
-  for (const { speed, light } of [returning, passing]) {
-    expect(speed).toBeGreaterThan(0.6);
+  for (const { speed, light } of moving) {
+    expect(speed).toBeGreaterThan(0.4);
     expect(light).toBe(0);
   }
 });
