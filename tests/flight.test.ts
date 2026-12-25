@@ -420,7 +420,7 @@ test("a run or a boundary cut starts in trim, so the first tick does not jolt th
     const entries = groves.map((_, i) => {
       const f = manual(id);
       f.valley = wind;
-      new RainRun().start(f, i);
+      new RainRun().start(f, i, false);
       return f;
     });
     const returned = manual(id);

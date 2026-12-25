@@ -19,50 +19,50 @@ function memoryStorage(saved: string | null = null) {
 
 test("a stale tab cannot save over newer progress or resurrect a reset", () => {
   const memory = memoryStorage();
-  const a = new WatershedStore(memory.open),
-    b = new WatershedStore(memory.open);
+  const a = new WatershedStore(memory.open, () => false),
+    b = new WatershedStore(memory.open, () => false);
   const old = new Watershed(),
     current = new Watershed();
   a.refresh(old);
   b.refresh(current);
   current.deposit(0, 0, 10);
-  b.save(current);
-  a.save(old);
+  b.save(current, "periodic");
+  a.save(old, "periodic");
   const loaded = new Watershed();
-  new WatershedStore(memory.open).refresh(loaded);
+  new WatershedStore(memory.open, () => false).refresh(loaded);
   assert.equal(loaded.delivered, 10);
   old.clear();
   a.save(old, "reset");
   current.deposit(0, 0, 3);
-  b.save(current);
-  new WatershedStore(memory.open).refresh(loaded);
+  b.save(current, "periodic");
+  new WatershedStore(memory.open, () => false).refresh(loaded);
   assert.equal(loaded.delivered, 0);
   assert.equal(current.delivered, 0);
   current.deposit(0, 0, 4);
-  b.save(current);
-  new WatershedStore(memory.open).refresh(loaded);
+  b.save(current, "periodic");
+  new WatershedStore(memory.open, () => false).refresh(loaded);
   assert.equal(loaded.delivered, 4);
 });
 
 for (const corrupt of ["{", "null", "{}", '{"version":1,"delivered":-1}'])
   test(`corrupt data can be replaced: ${corrupt}`, () => {
     const memory = memoryStorage(corrupt);
-    const store = new WatershedStore(memory.open);
+    const store = new WatershedStore(memory.open, () => false);
     const watershed = new Watershed();
     store.refresh(watershed);
     assert.equal(store.available, true);
-    store.save(watershed);
+    store.save(watershed, "periodic");
     assert.equal(JSON.parse(memory.saved!).version, 1);
   });
 
 test("an unreadable save version preserves the live flight and the foreign snapshot", () => {
   const memory = memoryStorage();
-  const store = new WatershedStore(memory.open);
+  const store = new WatershedStore(memory.open, () => false);
   const watershed = new Watershed();
   watershed.deposit(0, 0, 5);
   memory.saved = '{"version":2}';
   store.refresh(watershed);
-  store.save(watershed);
+  store.save(watershed, "periodic");
   assert.equal(watershed.delivered, 5);
   assert.equal(store.available, false);
   assert.equal(memory.saved, '{"version":2}');
@@ -76,18 +76,18 @@ test("evaporation in a passive tab cannot roll back watering in the active tab",
   const memory = memoryStorage();
   const active = new Watershed(),
     passive = new Watershed();
-  const writer = new WatershedStore(memory.open),
-    observer = new WatershedStore(memory.open);
+  const writer = new WatershedStore(memory.open, () => false),
+    observer = new WatershedStore(memory.open, () => false);
   active.deposit(0, 0, 20);
   active.moisture[0] = 20;
-  writer.save(active);
+  writer.save(active, "periodic");
   observer.refresh(passive);
   const original = memory.saved;
   active.deposit(0, 0, 4);
   passive.step(5);
-  observer.save(passive);
+  observer.save(passive, "periodic");
   assert.equal(memory.saved, original);
-  writer.save(active);
+  writer.save(active, "periodic");
   observer.refresh(passive);
   assert.equal(passive.delivered, 24);
 });
@@ -100,9 +100,9 @@ test("a focused flight persists evaporation even without depositing more water",
   const active = new Watershed();
   store.refresh(active);
   active.step(5);
-  store.save(active);
+  store.save(active, "periodic");
   const next = new Watershed();
-  new WatershedStore(memory.open).refresh(next);
+  new WatershedStore(memory.open, () => false).refresh(next);
   assert.ok(next.moisture[0] < 20);
   assert.ok(Math.abs(next.moisture[0] - active.moisture[0]) < 0.001);
 });
@@ -138,14 +138,14 @@ test("an idle tab retains the failed write status until a write succeeds", () =>
     () => focused,
   );
   const watershed = new Watershed();
-  store.save(watershed);
+  store.save(watershed, "periodic");
   assert.equal(store.available, false);
   focused = false;
-  store.save(watershed);
+  store.save(watershed, "periodic");
   assert.equal(store.available, false);
   focused = true;
   full = false;
   watershed.deposit(0, 0, 1);
-  store.save(watershed);
+  store.save(watershed, "periodic");
   assert.equal(store.available, true);
 });
