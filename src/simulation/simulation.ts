@@ -1,7 +1,7 @@
 import { SkyLight } from "./sky/sky-light";
 import { createLens } from "./view/camera-framing";
 import { FlightCamera } from "./view/flight-camera";
-import { WatershedStore } from "./land/watershed-store";
+import { SAVE_KEY, WatershedStore } from "./land/watershed-store";
 import { AdaptiveQuality } from "./view/adaptive-quality";
 import { inletRoute } from "./inlet/routes";
 import { flightSeed, nextTask } from "./startup";
@@ -10,7 +10,7 @@ import { FlightPresentation } from "./flight/flight-presentation";
 import { RenderMetrics } from "./view/render-metrics";
 import { RenderPipeline } from "./view/render-pipeline";
 import { Flight, type FlightInput } from "./flight/flight";
-import { SAVE_KEY, Watershed } from "./land/watershed";
+import { Watershed } from "./land/watershed";
 import { createWorld } from "./world";
 import { createAircraft } from "./aircraft/aircraft";
 import type { AircraftId } from "../fleet";
@@ -41,11 +41,12 @@ export class Simulation {
   readonly watershed = new Watershed();
   readonly rainRun = new RainRun();
   arrival?: Arrival;
-  manualApproach?: PlaceId;
   release!: Release;
   world!: Awaited<ReturnType<typeof createWorld>>;
   readonly renderer: T.WebGLRenderer;
-  paused = false;
+  /** The visitor's own choice, which an open sheet leaves alone. */
+  private pausedByVisitor: boolean;
+  private held = false;
   night = false;
   map = false;
   growing = false;
@@ -59,7 +60,7 @@ export class Simulation {
   );
   private readonly scene = new T.Scene();
   private readonly camera = createLens();
-  readonly view = new FlightCamera(this.camera, this.scene);
+  readonly view = new FlightCamera(this.camera);
   private readonly listener = new Listener(this.camera);
   private aircraft!: ReturnType<typeof createAircraft>;
   private readonly hangar = new Map<
@@ -96,23 +97,23 @@ export class Simulation {
   private refreshReflection = false;
   static async create(
     host: HTMLElement,
-    reduced: boolean,
+    paused: boolean,
     aircraftId: AircraftId,
   ) {
-    const simulation = new Simulation(host, reduced, aircraftId);
+    const simulation = new Simulation(host, paused, aircraftId);
     await simulation.start();
     return simulation;
   }
   private constructor(
     private host: HTMLElement,
-    reduced: boolean,
+    paused: boolean,
     aircraftId: AircraftId,
   ) {
     this.flight.aircraftId = aircraftId;
     this.low =
       matchMedia("(max-width: 700px)").matches ||
       (navigator.hardwareConcurrency || 8) <= 4;
-    this.paused = reduced;
+    this.pausedByVisitor = paused;
     this.renderer = new T.WebGLRenderer({
       // Only the final full-screen quad draws directly to the canvas.
       antialias: false,
@@ -120,6 +121,9 @@ export class Simulation {
       alpha: false,
       powerPreference: "high-performance",
     });
+  }
+  get paused() {
+    return this.pausedByVisitor || this.held;
   }
   get aircraftId() {
     return this.flight.aircraftId;
@@ -135,7 +139,7 @@ export class Simulation {
       this.renderMetrics = new RenderMetrics(gl);
       this.skyLight = new SkyLight(this.renderer, this.scene, () => {
         this.refreshReflection = true;
-        if (this.paused && this.ready) this.render();
+        this.redrawIfPaused();
       });
       const storm = stormUniforms();
       this.pipeline = new RenderPipeline(
@@ -171,9 +175,7 @@ export class Simulation {
           seed: this.seed,
           low: this.low,
           still: this.paused,
-          onRainbow: () => {
-            if (this.paused && this.ready) this.render();
-          },
+          onRainbow: () => this.redrawIfPaused(),
         },
         pause,
       );
@@ -201,9 +203,8 @@ export class Simulation {
       );
       // The window may have changed size while the programs compiled.
       this.resize();
-      this.updateCamera(1, true);
+      this.updateCamera();
       this.storage.refresh(this.watershed);
-      this.world.runoff.update(this.watershed);
       // Draw the shadow map once now. Otherwise allocating it and compiling its programs lands in the
       // first frame below 45 m.
       this.render(true);
@@ -225,10 +226,7 @@ export class Simulation {
       this.host,
       signal,
       () => this.paused,
-      () => {
-        this.updateCamera(0, true);
-        this.render();
-      },
+      () => this.reframeIfPaused(),
     );
     this.host.addEventListener("dblclick", () => this.resetView(), options);
     window.addEventListener("resize", this.resize, options);
@@ -254,7 +252,7 @@ export class Simulation {
           (event.key === SAVE_KEY || event.key === null) &&
           this.storage.refresh(this.watershed)
         )
-          this.refreshRunoff();
+          this.redrawIfPaused();
       },
       options,
     );
@@ -293,7 +291,7 @@ export class Simulation {
     this.flight.aircraftId = id;
     this.configureAircraft();
     this.updateAircraft(0);
-    this.updateCamera(0, true);
+    this.updateCamera();
     this.render();
   }
   private configureAircraft() {
@@ -329,7 +327,7 @@ export class Simulation {
     if (this.paused && this.ready) {
       if (sizeChanged) {
         this.view.settleMap(this.map);
-        this.updateCamera(0, true);
+        this.updateCamera();
       }
       this.render();
     }
@@ -344,30 +342,25 @@ export class Simulation {
       !this.rainRun.active &&
       !this.arrival &&
       !this.flight.onWater &&
-      !this.manualApproach
+      !this.flight.approach
     );
   }
   toggleFlyby() {
     if (!this.canFlyby || this.paused) return;
     if (this.flyby) this.view.stopPass();
     else this.view.beginPass(this.presentation, this.flight, this.elapsed);
-    this.updateCamera(0, true);
+    this.updateCamera();
   }
   resetView() {
     const passing = this.flyby;
     this.view.reset();
-    if (passing && !this.paused) this.updateCamera(0, true);
-    if (this.paused) {
-      this.updateCamera(0, true);
-      this.render();
-    }
+    if (passing && !this.paused) this.updateCamera();
+    this.reframeIfPaused();
   }
   practiceLanding(id: PlaceId) {
-    const p = places[id];
     this.endLeg();
-    this.manualApproach = id;
-    this.flight.enterManualApproach(p);
-    this.cutTo(p);
+    this.flight.enterManualApproach(id);
+    this.cutTo(places[id]);
   }
   /** The pilot is on the water under their own control. A guided arrival is afloat without being landed. */
   get landed() {
@@ -381,22 +374,33 @@ export class Simulation {
     // The storm comes back into view as the map closes.
     if (!value) this.endFlash();
     this.mapOverlay.show(value);
-    if (this.paused) {
-      this.view.settleMap(value);
-      this.updateCamera(1, true);
-      this.render();
-    }
+    if (this.paused) this.view.settleMap(value);
+    this.reframeIfPaused();
   }
   setPaused(value: boolean) {
-    this.paused = value;
-    // Redraw the frame that stays on screen, so a bow caught mid-fade settles in full.
-    if (value && this.ready && !this.lifetime.signal.aborted) this.render();
+    this.pausedByVisitor = value;
+    this.redrawIfPaused();
+  }
+  /** Stops the flight behind an open sheet. */
+  hold(value: boolean) {
+    this.held = value;
+    this.redrawIfPaused();
+  }
+  /** Draws a paused flight at once, because nothing else will and a postcard copies the canvas straight
+   * after. A flash ends in that frame, and a bow caught mid-fade settles in full. */
+  private redrawIfPaused() {
+    if (this.paused && this.ready) this.render();
+  }
+  /** Moves the camera of a paused flight straight to its new view, and draws it. */
+  private reframeIfPaused() {
+    if (this.paused) this.updateCamera();
+    this.redrawIfPaused();
   }
   setPilot(value: boolean) {
     this.flight.assisted = !value;
     if (!value) {
       this.rainRun.stop();
-      this.manualApproach = undefined;
+      this.flight.approach = undefined;
     }
     this.resetView();
   }
@@ -414,19 +418,14 @@ export class Simulation {
     this.resize();
   }
   save(reason: "periodic" | "blur" = "periodic") {
-    if (this.storage.save(this.watershed, reason)) this.refreshRunoff();
-  }
-  private refreshRunoff() {
-    if (!this.ready) return;
-    this.world.runoff.update(this.watershed);
-    if (this.paused) this.render();
+    if (this.storage.save(this.watershed, reason)) this.redrawIfPaused();
   }
   clear() {
     this.release.clear();
     this.watershed.clear();
     this.view.leaveFlowers();
     this.storage.save(this.watershed, "reset");
-    this.refreshRunoff();
+    this.redrawIfPaused();
   }
   /** Everything that touches the inlet pushes on the same water. */
   private pressWater() {
@@ -439,6 +438,8 @@ export class Simulation {
       this.world.whale.press(this.elapsed, water);
     water.tick();
   }
+  /** The storm sets the wind before the flight moves. The spray, the wake and the release then start from
+   * where the aircraft has got to, and the soil takes up what the release has just dropped. */
   private step(dt: number) {
     this.elapsed += dt;
     this.world.storm.step(dt);
@@ -449,8 +450,6 @@ export class Simulation {
       this.endLeg();
       this.cutTo();
     }
-    if (!this.flight.onWater && !this.flight.onApproach)
-      this.manualApproach = undefined;
     this.surfaceSpray.update(dt, this.flight);
     this.pressWater();
     if (this.flight.onWater) this.rainRun.stop();
@@ -464,7 +463,6 @@ export class Simulation {
       for (let i = 0; i < passes; i++)
         this.watershed.step(groundDelta / passes);
       this.groundTime += groundDelta;
-      this.world.runoff.update(this.watershed);
       this.groundClock = 0;
     }
     this.mapOverlay.step(dt, this.flight.position);
@@ -477,6 +475,7 @@ export class Simulation {
   startRainRun(index: number, fresh: boolean) {
     this.endLeg();
     this.rainRun.start(this.flight, index, fresh);
+    this.rainRun.update(this.flight, this.release.predictImpact);
     this.release.clearWater();
     this.cutTo(this.rainRun.grove);
   }
@@ -512,15 +511,15 @@ export class Simulation {
     this.flight.enterInlet(inletRoute(this.seed).start);
     this.cutTo();
   }
-  /** A guided arrival, a pilot's approach to a berth, and a rain run exclude one another. */
+  /** A guided arrival, a practice approach and a rain run exclude one another. Every new leg also resets
+   * the flight, which ends an approach. */
   private endLeg() {
     this.rainRun.stop();
     this.arrival = undefined;
-    this.manualApproach = undefined;
   }
   /** Shows a new leg from its first frame. The camera, map, and trail restart so nothing is drawn between the old place and the new one. */
   private cutTo(focus?: { x: number; z: number }) {
-    this.paused = false;
+    this.pausedByVisitor = false;
     this.release.cut();
     this.vapor?.clear();
     this.surfaceSpray.clear();
@@ -532,7 +531,7 @@ export class Simulation {
     this.mapOverlay.restart();
     this.view.cut();
     this.resetPresentation();
-    this.updateCamera(1, true);
+    this.updateCamera();
   }
   private resetPresentation() {
     this.accumulator = 0;
@@ -541,8 +540,9 @@ export class Simulation {
     this.aircraft.root.quaternion.copy(this.presentation.quaternion);
     this.updateAircraft(0);
   }
-  private updateCamera(dt: number, instant = false) {
-    const jumped = this.view.update(dt, instant, {
+  /** Moves the camera on by `dt` seconds, or straight to where it is going without them. */
+  private updateCamera(dt?: number) {
+    const jumped = this.view.update(dt, {
       flight: this.flight,
       presentation: this.presentation,
       arrival: this.arrival,
@@ -556,6 +556,8 @@ export class Simulation {
       width: this.host.clientWidth,
       height: this.host.clientHeight,
     });
+    // The page can place its marks and sounds by the camera before the next frame is drawn.
+    this.camera.updateMatrixWorld();
     if (jumped) this.endFlash();
   }
   /** Puts out any lightning, in the reflection too. After a sudden change of view, or time in another
@@ -564,6 +566,8 @@ export class Simulation {
     this.world.storm.lightning.show(0);
     this.refreshReflection = true;
   }
+  /** Draws a frame, once the camera has moved. `world.show` comes first: it sets the scene for the
+   * reflection and the picture, and draws the live waves that the picture shows. */
   private render(drawShadows = false) {
     this.renderMetrics.begin();
     this.mapOverlay.follow(this.presentation.position);
@@ -620,7 +624,9 @@ export class Simulation {
     if (this.lifetime.signal.aborted) return;
     this.frame = requestAnimationFrame(this.animate);
     if (document.hidden) return;
-    const rawDelta = this.last ? (now - this.last) / 1000 : TICK,
+    // The first frame, and the first after time in another tab, count no time. Otherwise switching tabs
+    // quickly would run the storm ahead of the clock and bring its flashes closer together.
+    const rawDelta = this.last ? (now - this.last) / 1000 : 0,
       delta = Math.min(rawDelta, 0.1);
     this.last = now;
     if (!this.paused) {
@@ -637,7 +643,7 @@ export class Simulation {
       this.aircraft.root.quaternion.copy(this.presentation.quaternion);
       this.updateAircraft(delta);
       this.updateCamera(delta);
-      this.adaptiveQuality.record(rawDelta);
+      if (rawDelta) this.adaptiveQuality.record(rawDelta);
       if (this.quality === "auto") {
         const current = this.renderer.getPixelRatio();
         const next = this.adaptiveQuality.nextRatio(
@@ -668,24 +674,6 @@ export class Simulation {
       this.onUpdate?.(this);
     }
   };
-  private aircraftBounds() {
-    const points = [];
-    for (const x of [-23, 23])
-      for (const y of [-8, 8])
-        for (const z of this.flight.jet ? [-20, 16] : [-13, 13])
-          points.push(
-            new T.Vector3(x, y, z)
-              .applyQuaternion(this.aircraft.root.quaternion)
-              .add(this.aircraft.root.position)
-              .project(this.camera),
-          );
-    return {
-      left: Math.min(...points.map((p) => p.x)),
-      right: Math.max(...points.map((p) => p.x)),
-      top: Math.max(...points.map((p) => p.y)),
-      bottom: Math.min(...points.map((p) => p.y)),
-    };
-  }
   /** What the soundscape needs to know about the flight. */
   flightSound() {
     return {
@@ -719,7 +707,7 @@ export class Simulation {
     this.world.setNight(value);
     this.release.setNight(value);
     this.landingLight.intensity = value ? 56000 : 0;
-    if (this.paused) this.render();
+    this.redrawIfPaused();
   }
   /** The state the browser tests in e2e/ read. */
   stats() {
@@ -737,15 +725,12 @@ export class Simulation {
       aircraftId: this.aircraftId,
       seed: this.seed,
       pixelRatio: this.renderer.getPixelRatio(),
-      rainbow: this.world.shower.stats(
-        (p) => this.project(p),
-        this.camera.position,
-      ),
+      rainbow: this.world.shower.stats(),
       rainRun: this.rainRun.stats(),
       arrival: this.arrival
         ? { place: this.arrival.place, stage: this.arrival.stage }
         : null,
-      manualApproach: this.manualApproach ?? null,
+      manualApproach: this.flight.approach ?? null,
       assisted: this.flight.assisted,
       onWater: this.flight.onWater,
       position: this.flight.position.toArray(),
@@ -757,7 +742,7 @@ export class Simulation {
         yaw: this.view.look.yaw,
         dragging: this.view.look.dragging,
       },
-      aircraftBounds: this.aircraftBounds(),
+      aircraft: this.aircraft.root.matrixWorld.toArray(),
       camera: {
         view: this.camera.matrixWorldInverse.toArray(),
         projection: this.camera.projectionMatrix.toArray(),

@@ -144,7 +144,7 @@ test.describe("night lighting", () => {
       sim.setPaused(true);
       sim.flight.position.y = 7;
       sim["resetPresentation"]();
-      sim["updateCamera"](0, true);
+      sim["updateCamera"]();
       const water = () => pixels(460, 130, 175, 115);
       const litWater = water();
       sim["landingLight"].intensity = 0;

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { collectErrors, ready, stats } from "./support";
+import { MathUtils, Matrix4, Vector3 } from "three";
+import { inletSun } from "../src/simulation/inlet/light";
+import { collectErrors, onPage, ready, stats, type Stats } from "./support";
 
 type Point = { x: number; y: number };
 
@@ -32,6 +34,43 @@ function sample(page: Page, png: Buffer, points: (Point & { r: number })[]) {
   );
 }
 
+/** Points on the page along one flank of the primary bow, `clock` degrees round from its top: its red
+ * and violet edges, the paler sky just inside it and Alexander's dark band outside it, then both edges
+ * as calm water mirrors them. */
+function flank(page: Page, now: Stats, clock: number) {
+  const eye = new Vector3().setFromMatrixPosition(
+    new Matrix4().fromArray(now.camera.view).invert(),
+  );
+  const antisolar = inletSun.clone().negate();
+  const outward = new Vector3(0, 1, 0)
+    .projectOnPlane(antisolar)
+    .normalize()
+    .applyAxisAngle(antisolar, MathUtils.degToRad(clock));
+  const ray = (degrees: number) => {
+    const angle = MathUtils.degToRad(degrees);
+    return antisolar
+      .clone()
+      .multiplyScalar(Math.cos(angle))
+      .addScaledVector(outward, Math.sin(angle));
+  };
+  const sky = (degrees: number) =>
+    onPage(page, now, ray(degrees).multiplyScalar(1000).add(eye));
+  // The mirrored ray from the camera meets the water, which lies at height 0.
+  const water = (degrees: number) => {
+    const down = ray(degrees).multiply(new Vector3(1, -1, 1));
+    return onPage(page, now, down.multiplyScalar(-eye.y / down.y).add(eye));
+  };
+  return {
+    bow: {
+      red: sky(42.1),
+      violet: sky(40.7),
+      inside: sky(38.5),
+      band: sky(46),
+    },
+    reflection: { red: water(42.1), violet: water(40.7) },
+  };
+}
+
 test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
 
 test("the primary bow and its reflection show in spectral order", async ({
@@ -59,14 +98,15 @@ test("the primary bow and its reflection show in spectral order", async ({
   await page.waitForFunction(
     () => window.__AFTER_RAIN__!.stats().rainbow.presence === 1,
   );
-  const { rainbow } = await stats(page);
-  const probe = rainbow.probes.find((p) =>
-    Object.values(p).every((point) => point.visible),
-  );
+  const now = await stats(page);
+  const flanks = [-50, 50].map((clock) => flank(page, now, clock));
+  const probe = flanks
+    .map(({ bow }) => bow)
+    .find((p) => Object.values(p).every((point) => point.visible));
   expect(probe, "a flank of the primary bow is on screen").toBeTruthy();
-  const reflection = rainbow.reflections.find(
-    (p) => p.red.visible && p.violet.visible,
-  );
+  const reflection = flanks
+    .map(({ reflection }) => reflection)
+    .find((p) => p.red.visible && p.violet.visible);
   expect(reflection, "a flank's reflection is on screen").toBeTruthy();
   const after = await page.screenshot();
 

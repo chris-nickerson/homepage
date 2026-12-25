@@ -42,10 +42,7 @@ export function showControls(sim?: Simulation) {
       !flight.shoreBlocked &&
       !flight.takingOff,
   );
-  experience.classList.toggle(
-    "landing-approach",
-    !!sim?.manualApproach && !landed,
-  );
+  experience.classList.toggle("landing-approach", !!flight?.approach);
   $("reset-view").hidden = !sim?.view.look.turned;
   $("flyby").hidden = !sim?.canFlyby || sim.view.look.turned || sim.paused;
   const camera = sim?.flyby ? "Chase" : "Flyby";
@@ -55,7 +52,7 @@ export function showControls(sim?: Simulation) {
   setText($("speed-label"), flight?.onWater ? "Water speed" : "Airspeed");
   $("pilot-power").hidden = !!arrival || map || !pilot;
   $("landing-panel").hidden =
-    !!arrival || map || (!landed && !sim?.manualApproach);
+    !!arrival || map || (!landed && !flight?.approach);
   showRainRun(sim);
   const paused = !!sim?.paused,
     releasing = !!sim?.release.requested;
@@ -104,9 +101,9 @@ export function showPilot(sim: Simulation) {
     $("landing-kicker"),
     landed
       ? nearby
-        ? placeContent[nearby].title
+        ? placeContent[nearby].name
         : "The inlet"
-      : "Your approach · " + placeContent[sim.manualApproach ?? "memory"].title,
+      : "Your approach · " + placeContent[flight.approach ?? "memory"].name,
   );
   setText(
     $("landing-title"),
@@ -155,8 +152,8 @@ export function showStatus(sim: Simulation) {
     $("world-status"),
     arrival
       ? arrival.stage === "approach"
-        ? "On final approach · " + placeContent[arrival.place].title
-        : "On the water · " + placeContent[arrival.place].title
+        ? "On final approach · " + placeContent[arrival.place].name
+        : "On the water · " + placeContent[arrival.place].name
       : landed
         ? flight.takingOff
           ? "Taking off · you can still steer"

@@ -1,12 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { profile } from "../src/page/profile";
+import { placeContent, profile } from "../src/page/profile";
 import {
   collectErrors,
   expectAircraftInFrame,
   flyFor,
   expectNoHorizontalScroll,
+  onAircraft,
+  onPage,
   ready,
   stats,
+  visit,
 } from "./support";
 
 const stories = [
@@ -81,11 +84,22 @@ for (const [width, height] of [
       await introduction.focus();
       await page.keyboard.press("Enter");
       await expect(page.locator("#places")).toBeVisible();
-      for (const stop of await page.locator("#places article").all())
-        await expect(stop.getByRole("button")).toHaveText([
+      for (const [id, { name, story, summary }] of Object.entries(
+        placeContent,
+      )) {
+        const card = page
+          .locator("#places article")
+          .filter({ has: page.locator(`[data-visit="${id}"]`) });
+        await expect(card.locator("p, h3")).toHaveText([name, story, summary]);
+        await expect(card.locator(".place-print use")).toHaveAttribute(
+          "href",
+          `./places.svg#${id}`,
+        );
+        await expect(card.getByRole("button")).toHaveText([
           "Fly in",
           "Read now",
         ]);
+      }
 
       for (const [id, heading] of stories) {
         if (id !== "memory")
@@ -241,10 +255,7 @@ for (const [width, height] of [
       await page.goto("./");
       await ready(page);
       for (const [id] of stories) {
-        await page
-          .getByRole("button", { name: "Meet Chris", exact: true })
-          .click();
-        await page.locator(`[data-visit="${id}"]`).click();
+        await visit(page, id);
         await page.waitForFunction(
           (id) => window.__AFTER_RAIN__!.stats().arrival?.place === id,
           id,
@@ -274,11 +285,34 @@ for (const [width, height] of [
         expect(landed.onWater).toBe(true);
         expect(landed.position[1]).toBeLessThan(8);
 
+        // The wing comes closer to the words as the camera settles.
+        await flyFor(page, 3);
+        const settled = await stats(page);
+        const words = await page.locator("#place-panel").evaluate((panel) => {
+          const boxes = Array.from(panel.children, (child) => {
+            const range = document.createRange();
+            range.selectNodeContents(child);
+            return range.getBoundingClientRect();
+          });
+          return {
+            right: Math.max(...boxes.map((box) => box.right)),
+            top: Math.min(...boxes.map((box) => box.top)),
+          };
+        });
+        for (const side of [-22, 22]) {
+          const wingtip = onAircraft(settled, side, 4.55, -1.9);
+          const { x, y, visible } = onPage(page, settled, wingtip);
+          expect(
+            visible && (x > words.right || y < words.top),
+            `${id}: a wingtip at ${x}, ${y} is in view, clear of the words, which reach ${words.right} and start at ${words.top}`,
+          ).toBe(true);
+        }
+
         await page.locator("#place-read").click();
         await expect(page.locator("#story")).toBeVisible();
         if (phone && id === "workshop") {
           // Turning on reduced motion while a story is open keeps the flight paused when it closes.
-          // Close only after the page has seen the change, so the open sheet has to remember it.
+          // Close only after the page has seen the change, so that it arrives behind the sheet.
           await page.evaluate(() =>
             matchMedia("(prefers-reduced-motion: reduce)").addEventListener(
               "change",

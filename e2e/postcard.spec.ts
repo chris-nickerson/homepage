@@ -28,7 +28,7 @@ test("opening a postcard during a fly-in keeps the captured flight paused", asyn
   await expect.poll(async () => (await stats(page)).paused).toBe(false);
 });
 
-test("a saved postcard contains the flight and closing it restores the pilot’s pause choice", async ({
+test("a saved postcard contains the flight and closing it leaves the pilot’s pause choice alone", async ({
   page,
 }) => {
   const errors = collectErrors(page);

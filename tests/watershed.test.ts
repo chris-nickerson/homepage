@@ -4,6 +4,7 @@ import { GRID, Watershed } from "../src/simulation/land/watershed";
 
 test("surface flux and infiltration conserve water including sea discharge and evaporation", () => {
   const w = new Watershed();
+  w.dirty = false;
   w.deposit(-1400, 500, 100);
   w.deposit(1500, -900, 80);
   for (let step = 0; step < 300; step++) w.step(0.2);
@@ -16,6 +17,7 @@ test("surface flux and infiltration conserve water including sea discharge and e
   );
   assert.ok(w.moisture.some((v) => v > 0));
   assert.ok(w.vegetation.some((v) => v > 0));
+  assert.ok(w.dirty, "the land is told to show the change");
   assert.ok(w.surface.every((v) => v >= 0));
 });
 
@@ -51,22 +53,28 @@ test("persistence rejects corrupt and oversized values, roundtrips valid moistur
   const restored = new Watershed();
   assert.equal(
     restored.restore(JSON.parse(JSON.stringify(w.snapshot()))),
-    true,
+    "restored",
   );
   assert.equal(restored.delivered, w.delivered);
   assert.equal(restored.wateredCells, w.wateredCells);
+  assert.ok(restored.wateredCells > 0);
+  restored.moisture.forEach((moisture, i) =>
+    assert.equal(restored.vegetation[i] > 0, moisture > 0),
+  );
   // Each save is wrong in one way only, so no check can stand in for another.
   const valid = w.snapshot();
   const { moisture } = valid;
   for (const wrong of [
-    { version: 2 },
+    { version: 0 },
+    { version: 1.5 },
     { delivered: NaN },
     { delivered: -1 },
     { moisture: moisture.slice(1) },
     { moisture: [...moisture, 0] },
     ...[NaN, -1, 1e9].map((value) => ({ moisture: moisture.with(0, value) })),
   ])
-    assert.equal(restored.restore({ ...valid, ...wrong }), false);
+    assert.equal(restored.restore({ ...valid, ...wrong }), "unreadable");
+  assert.equal(restored.restore({ ...valid, version: 2 }), "newer");
 });
 
 test("coastal flow is symmetric across the sea cell regardless of scan direction", () => {

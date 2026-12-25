@@ -463,10 +463,10 @@
         id="place-panel"
         class="place-panel"
         hidden
-        aria-labelledby="place-title"
+        aria-labelledby="place-name"
       >
-        <p id="place-subtitle"></p>
-        <h2 id="place-title"></h2>
+        <p id="place-story"></p>
+        <h2 id="place-name"></h2>
         <p id="place-copy"></p>
         <div>
           <button id="place-read" class="primary"></button
@@ -604,105 +604,42 @@
         <p class="bio">
           Read a story here or take a six-second flight to the shore.
         </p>
-        <div class="place-list">
-          <article>
-            <svg
-              class="place-print"
-              viewBox="0 0 160 110"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <use href="./places.svg#memory"></use>
-            </svg>
-            <div>
-              <p class="sheet-kicker">The field station</p>
-              <h3>A little about me</h3>
-              <p class="place-summary">Where I’m from and how I got into AI.</p>
-              <div class="place-actions">
-                <button data-visit="memory" disabled>
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <use href="./icons.svg#flight"></use></svg
-                  >Fly in
-                </button>
-                <button data-story="memory">
-                  Read now<svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <use href="./icons.svg#arrow-right"></use>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article>
-            <svg
-              class="place-print"
-              viewBox="0 0 160 110"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <use href="./places.svg#workshop"></use>
-            </svg>
-            <div>
-              <p class="sheet-kicker">The workshop</p>
-              <h3>A few things I’ve built</h3>
-              <p class="place-summary">
-                Writer Agent, iOS apps and side projects.
-              </p>
-              <div class="place-actions">
-                <button data-visit="workshop" disabled>
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <use href="./icons.svg#flight"></use></svg
-                  >Fly in
-                </button>
-                <button data-story="workshop">
-                  Read now<svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <use href="./icons.svg#arrow-right"></use>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article>
-            <svg
-              class="place-print"
-              viewBox="0 0 160 110"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <use href="./places.svg#dock"></use>
-            </svg>
-            <div>
-              <p class="sheet-kicker">The quiet dock</p>
-              <h3>Away from the keyboard</h3>
-              <p class="place-summary">Hiking, travel and airplanes.</p>
-              <div class="place-actions">
-                <button data-visit="dock" disabled>
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <use href="./icons.svg#flight"></use></svg
-                  >Fly in
-                </button>
-                <button data-story="dock">
-                  Read now<svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <use href="./icons.svg#arrow-right"></use>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </article>
-        </div>
+        <div id="place-list" class="place-list"></div>
       </div>
     </dialog>
+    <template id="place-card">
+      <article>
+        <svg
+          class="place-print"
+          viewBox="0 0 160 110"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <use></use>
+        </svg>
+        <div>
+          <p class="sheet-kicker"></p>
+          <h3></h3>
+          <p class="place-summary"></p>
+          <div class="place-actions">
+            <button data-visit disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use href="./icons.svg#flight"></use></svg
+              >Fly in
+            </button>
+            <button data-story>
+              Read now<svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <use href="./icons.svg#arrow-right"></use>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </article>
+    </template>
     <template id="trip-photos">
       <section class="trip-photos" aria-label="Travel photos">
         <h3>Trip photos</h3>

@@ -1,4 +1,6 @@
-import { SAVE_KEY, type Watershed } from "./watershed";
+import type { Watershed } from "./watershed";
+
+export const SAVE_KEY = "after-rain.watershed.v1";
 
 export class WatershedStore {
   available = true;
@@ -27,19 +29,12 @@ export class WatershedStore {
     } catch {
       return false;
     }
-    if (
-      typeof data === "object" &&
-      data !== null &&
-      "version" in data &&
-      typeof data.version === "number" &&
-      Number.isInteger(data.version) &&
-      data.version > 1
-    ) {
+    const result = watershed.restore(data);
+    if (result === "newer") {
       this.incompatible = true;
       this.available = false;
-      return false;
     }
-    if (!watershed.restore(data)) return false;
+    if (result !== "restored") return false;
     this.savedDelivery = watershed.delivered;
     return true;
   }

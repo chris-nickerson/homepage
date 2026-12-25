@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  aircraftBounds,
   collectErrors,
   expectNoHorizontalScroll,
   ready,
@@ -159,7 +160,7 @@ test.describe("compact touch layouts", () => {
       ).toBe(true);
       await expect
         .poll(async () => {
-          const { aircraftBounds: plane } = await stats(page);
+          const plane = aircraftBounds(await stats(page));
           const left = (width * (plane.left + 1)) / 2;
           const bottom = (height * (1 - plane.bottom)) / 2;
           return left > panel.x + panel.width || bottom < panel.y;

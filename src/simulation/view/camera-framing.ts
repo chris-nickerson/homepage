@@ -146,7 +146,8 @@ export class CameraFraming {
         aim.y -= 5 + clamp((880 - height) * 0.065, 0, width <= 560 ? 5 : 18);
       } else {
         aim.y += 9;
-        // The story sits on the left. Its nearest subject is the station on
+        // The story sits on the left, and the inset allows for how far the words of
+        // .place-panel reach in style.css. Its nearest subject is the station on
         // one bank of the inlet and the aircraft's wing on the other.
         const inset = Math.min(390, width * 0.42);
         const span = waterSide > 0 ? 0.26 : 0.37;
@@ -172,28 +173,28 @@ export class CameraFraming {
     {
       heading,
       assisted,
-      inletTime = Infinity,
+      inletTime,
       tilt,
       surfaceMix,
       mapMix,
       rainRunActive,
-      jet = false,
-      climb = 0,
-      flowerView = 0,
+      jet,
+      climb,
+      flowerView,
       width,
       height,
       ease,
     }: {
       heading: number;
       assisted: boolean;
-      inletTime?: number;
+      inletTime: number;
       tilt: number;
       surfaceMix: number;
       mapMix: number;
       rainRunActive: boolean;
-      jet?: boolean;
-      climb?: number;
-      flowerView?: number;
+      jet: boolean;
+      climb: number;
+      flowerView: number;
       width: number;
       height: number;
       ease: number;
@@ -330,6 +331,8 @@ export class CameraFraming {
     }
   }
 
+  /** Makes room for .watershed-panel in style.css, which is usually 400 pixels wide on the left, and
+   * at these breakpoints a strip along the bottom. */
   private frameMap(position: Vector3, width: number, height: number) {
     const { eye, aim, offset, mapBlend } = this;
     const lift = Math.max(0, position.y - 400);
