@@ -213,6 +213,24 @@ export async function startProbe(page: Page, seed = 42) {
   }, module.url());
 }
 
+/** Starts a probe with `step(hz)`: one display frame at that rate, on a clock the test owns. */
+export async function startStepper(page: Page) {
+  const probe = await startProbe(page);
+  return probe.evaluateHandle((sim) => {
+    sim.setPaused(false);
+    let clock = 1000;
+    sim["last"] = clock;
+    return {
+      sim,
+      step(hz: number) {
+        clock += 1000 / hz;
+        sim["animate"](clock);
+        cancelAnimationFrame(sim["frame"]);
+      },
+    };
+  });
+}
+
 /** Buttons on screen whose accessible name leaves out words they show, which voice control needs. */
 export const misnamed = (page: Page) =>
   page.evaluate(() => {
