@@ -1076,6 +1076,9 @@ kbd {
 @media (max-width: 800px) {
   #experience {
     --edge: 26px;
+    /* How far the map, rain, landing and place panels sit from the side. On larger windows this is unset,
+     * and each panel has its own. */
+    --panel-edge: 26px;
   }
   .site-header {
     top: 22px;
@@ -1148,6 +1151,7 @@ kbd {
 @media (max-width: 560px) {
   #experience {
     --edge: 22px;
+    --panel-edge: 23px;
   }
   .site-header {
     top: 17px;
@@ -1281,6 +1285,9 @@ kbd {
   }
 }
 @media (max-height: 500px) {
+  #experience {
+    --panel-edge: 25px;
+  }
   .site-header {
     top: 13px;
     left: 24px;
@@ -1461,7 +1468,7 @@ kbd {
 /* Watershed map. CameraFraming.frameMap repeats the panel's usual width, and the breakpoints that make it a strip. */
 .watershed-panel {
   position: absolute;
-  left: 45px;
+  left: var(--panel-edge, 45px);
   bottom: 150px;
   padding: 23px 25px;
   background: rgba(19, 43, 37, 0.77);
@@ -1561,15 +1568,13 @@ kbd {
 }
 @media (max-width: 800px) {
   .watershed-panel {
-    left: 26px;
     bottom: 140px;
   }
 }
 @media (max-width: 560px) {
   .watershed-panel {
-    left: 23px;
     bottom: 78px;
-    max-width: calc(100% - 46px);
+    max-width: calc(100% - 2 * var(--panel-edge));
   }
   .watershed-panel h2,
   .map-legend {
@@ -1584,7 +1589,6 @@ kbd {
 @media (max-height: 500px) {
   .watershed-panel {
     bottom: 74px;
-    left: 25px;
     max-width: 540px;
   }
 }
@@ -1644,7 +1648,7 @@ kbd {
 @media (max-height: 500px) and (max-width: 960px) {
   .watershed-panel {
     bottom: 62px;
-    max-width: calc(100% - 50px);
+    max-width: calc(100% - 2 * var(--panel-edge));
   }
   .watershed-panel #persistence-note {
     flex-basis: min(190px, 100%);
@@ -1679,7 +1683,7 @@ kbd {
 .place-panel {
   position: absolute;
   bottom: 128px;
-  left: var(--edge);
+  left: var(--panel-edge, var(--edge));
   width: 370px;
   isolation: isolate;
 }
@@ -1739,9 +1743,8 @@ kbd {
 }
 @media (max-width: 560px) {
   .place-panel {
-    left: 23px;
     bottom: 116px;
-    width: calc(100% - 46px);
+    width: calc(100% - 2 * var(--panel-edge));
   }
   .place-panel h2 {
     font-size: 42px;
@@ -1756,9 +1759,8 @@ kbd {
 }
 @media (max-height: 500px) {
   .place-panel {
-    left: 25px;
     bottom: 75px;
-    width: min(330px, 100% - 50px);
+    width: min(330px, 100% - 2 * var(--panel-edge));
   }
   .place-panel h2 {
     font-size: 30px;
@@ -1861,7 +1863,7 @@ kbd {
 }
 .rain-panel {
   position: absolute;
-  left: 45px;
+  left: var(--panel-edge, 45px);
   top: 130px;
   width: 310px;
   padding: 19px 22px 18px;
@@ -1979,11 +1981,6 @@ kbd {
 .rain-running .pilot-help {
   max-width: 700px;
 }
-@media (max-width: 800px) {
-  .rain-panel {
-    left: 26px;
-  }
-}
 @media (max-width: 560px) {
   #grove-label {
     display: none;
@@ -2007,8 +2004,7 @@ kbd {
     display: none;
   }
   .rain-panel {
-    left: 23px;
-    width: calc(100% - 46px);
+    width: calc(100% - 2 * var(--panel-edge));
     padding: 13px 16px;
     top: 100px;
   }
@@ -2061,7 +2057,6 @@ kbd {
     display: none;
   }
   .rain-panel {
-    left: 25px;
     width: 280px;
     top: 89px;
   }
@@ -2122,7 +2117,7 @@ kbd {
 }
 .landing-panel {
   position: absolute;
-  left: var(--edge);
+  left: var(--panel-edge, var(--edge));
   top: 195px;
   max-width: 320px;
   padding: 20px 23px;
@@ -2173,7 +2168,6 @@ kbd {
 }
 @media (max-width: 800px) {
   .landing-panel {
-    left: 26px;
     top: 180px;
   }
   .pilot-power {
@@ -2182,7 +2176,6 @@ kbd {
 }
 @media (max-width: 560px) {
   .landing-panel {
-    left: 23px;
     top: 94px;
     width: calc(100% - 46px);
     max-width: none;
@@ -2274,7 +2267,6 @@ kbd {
 }
 @media (max-height: 500px) {
   .landing-panel {
-    left: 25px;
     top: 66px;
     max-width: 300px;
     padding: 10px 13px;
@@ -2479,7 +2471,7 @@ kbd {
   }
   .piloting .rain-panel {
     display: grid;
-    width: calc(100% - 50px);
+    width: calc(100% - 2 * var(--panel-edge));
     max-width: none;
     grid-template-columns: 157px 1fr 134px;
     column-gap: 14px;
