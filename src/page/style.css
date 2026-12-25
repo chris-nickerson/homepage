@@ -687,7 +687,7 @@ html:not(.profile-ready) .introduction {
   display: none;
 }
 @media (min-width: 1040px) and (min-height: 660px) {
-  .piloting:not(.on-water, .rain-running, .landing-approach) .flight-dynamics {
+  .free-flight .flight-dynamics {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -2219,7 +2219,7 @@ kbd {
     border-radius: 3px;
     padding: 9px 11px 2px;
   }
-  .piloting:not(.on-water):not(.landing-approach) .pilot-power {
+  .free-flight .pilot-power {
     bottom: 310px;
   }
   .landing-approach .reset-view,
@@ -2272,7 +2272,7 @@ kbd {
     bottom: 240px;
     gap: 13px;
   }
-  .piloting:not(.on-water):not(.landing-approach) .pilot-power {
+  .free-flight .pilot-power {
     bottom: 240px;
     left: 27px;
     right: auto;
@@ -2323,7 +2323,7 @@ kbd {
   margin: 0 0 5px;
 }
 @media (min-width: 801px) and (min-height: 501px) and (pointer: fine) {
-  .piloting:not(.on-water, .rain-running, .landing-approach) .scrim::before {
+  .free-flight .scrim::before {
     content: "";
     position: absolute;
     inset: 0 0 auto auto;
@@ -2335,15 +2335,15 @@ kbd {
       transparent
     );
   }
-  .piloting:not(.on-water, .rain-running, .landing-approach) .instruments {
+  .free-flight .instruments {
     top: 124px;
     bottom: auto;
   }
-  .piloting:not(.on-water, .rain-running, .landing-approach) .pilot-power {
+  .free-flight .pilot-power {
     top: 204px;
     bottom: auto;
   }
-  .piloting:not(.on-water, .rain-running, .landing-approach) .reset-view {
+  .free-flight .reset-view {
     top: 204px;
     right: calc(var(--edge) + 174px);
   }

@@ -11,8 +11,13 @@ export function showControls(sim?: Simulation) {
     map = !!sim?.map,
     landed = !!sim?.landed;
   const pilot = !!flight && !flight.assisted;
+  const approaching = !!flight?.approach;
   experience.classList.toggle("visiting", !!arrival);
   experience.classList.toggle("piloting", pilot);
+  experience.classList.toggle(
+    "free-flight",
+    pilot && !landed && !approaching && !sim.rainRun.active,
+  );
   experience.classList.toggle("map-view", map);
   experience.classList.toggle("planting", !!sim?.view.trackingFlowers);
   document.querySelector(".introduction")!.toggleAttribute("inert", pilot);
@@ -42,7 +47,7 @@ export function showControls(sim?: Simulation) {
       !flight.shoreBlocked &&
       !flight.takingOff,
   );
-  experience.classList.toggle("landing-approach", !!flight?.approach);
+  experience.classList.toggle("landing-approach", approaching);
   $("reset-view").hidden = !sim?.view.look.turned;
   $("flyby").hidden = !sim?.canFlyby || sim.view.look.turned || sim.paused;
   const camera = sim?.flyby ? "Chase" : "Flyby";
@@ -51,8 +56,7 @@ export function showControls(sim?: Simulation) {
   setText($("flyby").querySelector("b")!, camera);
   setText($("speed-label"), flight?.onWater ? "Water speed" : "Airspeed");
   $("pilot-power").hidden = !!arrival || map || !pilot;
-  $("landing-panel").hidden =
-    !!arrival || map || (!landed && !flight?.approach);
+  $("landing-panel").hidden = !!arrival || map || (!landed && !approaching);
   showRainRun(sim);
   const paused = !!sim?.paused,
     releasing = !!sim?.release.requested;
