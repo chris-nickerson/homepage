@@ -36,7 +36,7 @@ On contact, `Flight` switches to buoyancy and water drag. Bank and pitch affect 
 
 `valley-wind.ts` derives exposure and rising air from the same terrain grid as everything else. The water shader, the falling water, the flight model and the sound all read it, so a sheltered cove is calm to look at, to fly through and to hear.
 
-The watershed is a 128 × 128 grid that moves surface water downhill, absorbs some into the soil and grows vegetation where it stays wet. Two open tabs could overwrite each other's progress, so each save first checks for a newer one (`watershed-store.ts`).
+The watershed is a 128 × 128 grid that moves surface water downhill, absorbs some into the soil and grows vegetation where it stays wet. Two open tabs could overwrite each other's progress, so before a tab saves its progress, it checks whether another tab has saved since (`watershed-store.ts`).
 
 ## Flowers on land and water
 
@@ -56,7 +56,7 @@ The page opens in the last seconds of a storm. One bolt strikes, the deck tears 
 
 `storm-cycle.ts` holds five quantities: cloud cover, rainfall, water on the rock, streamflow and charge. Each relaxes toward whatever drives it, so a storm can be called or cleared at any moment without a jump. The streams rise after the rain and run on once it has stopped.
 
-**Lightning is limited for safety.** Flashes that fill the view more than three times a second can trigger seizures. The light of each strike brightens only once, and reduced motion dims the flash to a fifth. A flash also ends at once when the visitor pauses, leaves the tab, switches between day and night or jumps to another view, and it fades as the map opens. Nothing brightens it again before the next strike. Real lightning flickers; this does not.
+**Lightning is limited for safety.** Flashes that fill the view more than three times a second can trigger seizures. The [architecture page](architecture.md) says how far apart strikes are. The light of each strike brightens only once, and reduced motion dims the flash to a fifth. A flash also ends at once when the visitor pauses, leaves the tab, switches between day and night or jumps to another view, and it fades as the map opens. Nothing brightens it again before the next strike. Real lightning flickers; this does not.
 
 Swinging the view off a flash and back would also show it twice. A flash therefore dims when a drag or a flypast turns the view faster than 0.2 radians a second, and it is out at 0.6. The camera eases on after a drag or a flypast ends, so the rule holds until the turn slows to 0.2. Turns that only the aircraft makes leave a flash alone, because the aircraft cannot turn back within one. The water may reflect the brighter flash for up to two more frames, which moves the estimates below by three points at most. This keeps a second flash small and does not rule out every one. A flash counts when it covers a quarter of any block ten degrees across. In software estimates of the picture, at most 21% of a block brightened twice, in the jet's hardest turn at 1920×1080. Those estimates have not been confirmed on a real screen.
 

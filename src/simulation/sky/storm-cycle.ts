@@ -11,9 +11,9 @@ export type StormPhase =
 const DOWNPOUR_SECONDS = 48;
 /** Charge a cloud holds before the air breaks down, in the same units it separates per second. */
 const BREAKDOWN = 5.2;
-/** Seconds of flight between flashes, so that no two are seen within 2.4 s. That is well under the three a
- * second that can trigger photosensitive seizures. The rest is margin: one frame may carry 0.1 s of
- * flight. */
+/** Seconds of flight between strikes, which keeps them at least 2.4 s apart. That is well under the three
+ * flashes a second that can trigger photosensitive seizures. The rest is margin: one frame may carry 0.1 s
+ * of flight. */
 export const FLASH_INTERVAL = 2.6;
 
 const approach = (value: number, target: number, seconds: number, dt: number) =>

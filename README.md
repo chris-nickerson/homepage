@@ -42,7 +42,7 @@ The browser tests render the inlet on the GPU, so they run locally rather than i
 
 ## Find your way around
 
-The [architecture page](docs/architecture.md) lists the modules, and says what each one decides and what must not change by accident.
+The [architecture page](docs/architecture.md) lists the page's modules and the simulation's folders, and says what each one decides and what must not change by accident.
 
 The [scripts](scripts/README.md) regenerate the baked images and check the build.
 

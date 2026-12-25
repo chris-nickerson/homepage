@@ -94,7 +94,7 @@ test("the architecture page names files that exist, and every folder of the simu
   ]);
   files.push("index.html");
   for (const [, name] of page.matchAll(
-    /`([\w./-]+?)(?:\/|(?<=\.(?:ts|html|png)))`/g,
+    /`([\w./-]+?)(?:\/|(?<=\.(?:ts|css|html|png)))`/g,
   ))
     assert.ok(
       files.some((file) => `/${file}`.endsWith(`/${name}`)),
