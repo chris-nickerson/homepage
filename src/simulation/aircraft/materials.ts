@@ -3,8 +3,8 @@ import { passToFragment, slopeNormalGLSL } from "../glsl";
 
 /** A fresh set for each aircraft, because each recolors its own. */
 export function createMaterials() {
+  // White until the aircraft sets its own color.
   const enamel = new T.MeshPhysicalMaterial({
-    color: 0xb63d26,
     roughness: 0.39,
     metalness: 0.045,
     clearcoat: 0.72,

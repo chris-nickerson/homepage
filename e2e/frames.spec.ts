@@ -1,25 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
-import { startProbe } from "./support";
+import { expect, test } from "@playwright/test";
+import { startProbe, startStepper } from "./support";
 
 test.use({ viewport: { width: 1440, height: 900 } });
-
-/** Starts a probe with `step(hz)`: one display frame at that rate, on a clock the test owns. */
-async function startStepper(page: Page) {
-  const probe = await startProbe(page);
-  return probe.evaluateHandle((sim) => {
-    sim.setPaused(false);
-    let clock = 1000;
-    sim["last"] = clock;
-    return {
-      sim,
-      step(hz: number) {
-        clock += 1000 / hz;
-        sim["animate"](clock);
-        cancelAnimationFrame(sim["frame"]);
-      },
-    };
-  });
-}
 
 test("the aircraft moves on every displayed frame at 60, 120 and 144 Hz", async ({
   page,
@@ -46,6 +28,14 @@ test("the aircraft moves on every displayed frame at 60, 120 and 144 Hz", async 
     60: 0,
     120: 0,
     144: 0,
+  });
+  const inlet = await stepper.evaluate(({ sim }) => ({
+    wind: sim.flight.valley === sim.world.wind,
+    ground: sim.flight.surfaceHeight === sim.world.surfaceHeight,
+  }));
+  expect(inlet, "the flight has the inlet's wind and drawn ground").toEqual({
+    wind: true,
+    ground: true,
   });
 });
 
@@ -147,7 +137,7 @@ test("a cut draws the aircraft at its new place on the first frame", async ({
     sim.setPaused(true);
     const before = sim["aircraft"].root.position.toArray();
     sim.view.look.drag(0.7, 0.2, 1);
-    sim["updateCamera"](0, true);
+    sim["updateCamera"]();
     const orbited = sim["aircraft"].root.position.toArray();
     sim.setMap(true);
     const mapped = sim["aircraft"].root.position.toArray();
@@ -199,7 +189,7 @@ test("resolution changes preserve the paused lens and draw the first resized fra
   expect(result.color).toBeGreaterThan(0);
 });
 
-test("GPU timings are measured, slow ones lower the pixel ratio, and it can rise again", async ({
+test("GPU timings are measured, slow ones lower the pixel ratio and thin the forest, and both can recover", async ({
   page,
 }) => {
   const stepper = await startStepper(page);
@@ -228,17 +218,23 @@ test("GPU timings are measured, slow ones lower the pixel ratio, and it can rise
     gpu.timerQueries,
   );
 
-  const ratios = await stepper.evaluate(({ sim, step }) => {
+  const { base, lowered, raised } = await stepper.evaluate(({ sim, step }) => {
     // Frames cost nothing here; the injected timings decide.
     sim["render"] = () => {};
-    const base = sim.renderer.getPixelRatio();
+    let thinned = false;
+    sim.world.setLowPower = (value) => {
+      thinned = value;
+    };
+    const look = () => ({ ratio: sim.renderer.getPixelRatio(), thinned });
+    const base = look();
     sim["renderMetrics"].gpu = () => ({ medianMs: 30, p95Ms: 32 });
     for (let i = 0; i < 9 * 60; i++) step(60);
-    const lowered = sim.renderer.getPixelRatio();
+    const lowered = look();
     sim["adaptiveQuality"].nextRatio = (_, base) => base;
     step(60);
-    return { base, lowered, raised: sim.renderer.getPixelRatio() };
+    return { base, lowered, raised: look() };
   });
-  expect(ratios.lowered).toBeLessThan(ratios.base);
-  expect(ratios.raised).toBe(ratios.base);
+  expect(lowered.ratio).toBeLessThan(base.ratio);
+  expect(lowered.thinned, "a slow GPU draws fewer trees").toBe(true);
+  expect(raised, "the full forest returns with the resolution").toEqual(base);
 });

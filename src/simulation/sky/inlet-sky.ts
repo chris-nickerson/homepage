@@ -162,8 +162,8 @@ void main() {
 }`;
 
 export function createInletSky(
+  night: T.IUniform<number>,
   storm = stormUniforms(),
-  night: T.IUniform<number> = { value: 0 },
 ) {
   const skyMat = new T.ShaderMaterial({
     vertexShader: skyVertex,
@@ -202,9 +202,8 @@ export function bakeInletEnvironment(
   panorama?: T.Texture,
   night = false,
 ) {
-  const sky = createInletSky();
+  const sky = createInletSky({ value: Number(night) });
   sky.material.defines.BAKE_INLET = 1;
-  sky.material.uniforms.uNight.value = Number(night);
   if (panorama) setInletSkyPanorama(sky, panorama);
   const scene = new T.Scene();
   scene.add(sky);

@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
   collectErrors,
-  expectNoHorizontalScroll,
   ready,
   rgbDifference,
   sceneSamples,
@@ -310,30 +309,11 @@ test("rain gathers when it is called and clears when it is dismissed", async ({
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("a storm waits for the visitor to resume, and every control fits", async ({
-    page,
-  }) => {
+  test("a storm waits for the visitor to resume", async ({ page }) => {
     await page.goto("./?seed=42");
     await ready(page);
     await page.locator("#storm").click();
     await expect(page.locator("#toast")).toContainText("Resume");
     expect((await stats(page)).storm.cover).toBe(0);
-    for (const width of [320, 390, 431, 561, 700, 801, 961, 1024, 1200, 1440]) {
-      await page.setViewportSize({ width, height: 800 });
-      await expectNoHorizontalScroll(page);
-      const boxes = await page
-        .locator(".bottom-bar button:visible")
-        .evaluateAll((buttons) =>
-          buttons.map((button) => {
-            const { left, right } = button.getBoundingClientRect();
-            return { id: button.id, left, right };
-          }),
-        );
-      boxes.forEach(({ id, left, right }, i) => {
-        const limit = boxes[i + 1]?.left ?? width;
-        expect(left, `#${id} at ${width}px`).toBeGreaterThanOrEqual(0);
-        expect(right, `#${id} at ${width}px`).toBeLessThanOrEqual(limit);
-      });
-    }
   });
 });

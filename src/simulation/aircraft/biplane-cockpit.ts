@@ -2,6 +2,14 @@ import * as T from "three";
 import type { Airframe } from "./airframe";
 import { surface } from "./shapes";
 
+/** The hole in the top of the fuselage, an ellipse seen from above. The leather rim and the tub are
+ * slightly smaller. The seat, stick, dash and windscreen are placed separately. */
+export const cockpitOpening = {
+  centerZ: 0.96,
+  halfWidth: 0.6,
+  halfLength: 1.07,
+};
+
 function instrumentPanel() {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -108,11 +116,12 @@ export function addCockpit(airframe: Airframe, profile: T.CatmullRomCurve3) {
     leather,
     wood,
   } = airframe;
+  const { centerZ, halfWidth, halfLength } = cockpitOpening;
   const cockpitPoints: T.Vector3[] = [];
   for (let i = 0; i < 64; i++) {
     const a = (i / 64) * Math.PI * 2,
-      x = Math.cos(a) * 0.575,
-      z = 0.96 + Math.sin(a) * 1.04;
+      x = Math.cos(a) * (halfWidth - 0.025),
+      z = centerZ + Math.sin(a) * (halfLength - 0.03);
     let lo = 0,
       hi = 1;
     for (let step = 0; step < 16; step++) {
@@ -139,7 +148,7 @@ export function addCockpit(airframe: Airframe, profile: T.CatmullRomCurve3) {
       p.z,
       p.x * 0.84,
       0.48,
-      0.96 + (p.z - 0.96) * 0.87,
+      centerZ + (p.z - centerZ) * 0.87,
     );
     const a = i * 2,
       b = ((i + 1) % cockpitPoints.length) * 2;
@@ -157,9 +166,9 @@ export function addCockpit(airframe: Airframe, profile: T.CatmullRomCurve3) {
     black,
     0,
     0.78,
-    0.96,
+    centerZ,
   );
-  tub.scale.set(0.59, 0.48, 1.04);
+  tub.scale.set(halfWidth - 0.01, 0.48, halfLength - 0.03);
   // The tub is seen from inside. This makes every black part of the biplane double-sided.
   black.side = T.DoubleSide;
   ellipsoid(0, 0.52, 1.34, 0.42, 0.1, 0.39, leather);

@@ -7,6 +7,7 @@ import {
   type SceneUniforms,
   noiseGLSL,
 } from "../glsl";
+import { DAY, inletSun } from "../inlet/light";
 import { smoothstep } from "../math";
 
 /** The shower and its bow along one ray, for any pass that knows where the ray meets the scene.
@@ -69,7 +70,7 @@ export class Shower {
   readonly uniforms = {
     uRainbow: { value: this.texture },
     uAntiSun: { value: new T.Vector3() },
-    uSunColor: { value: new T.Color() },
+    uSunColor: { value: new T.Color(DAY.sun) },
     uShower: { value: new T.Vector4(0, 0, SHOWER_RADIUS, CLOUD_BASE) },
     uRainbowStrength: { value: 0 },
     uShowerTime: { value: 0 },
@@ -84,16 +85,13 @@ export class Shower {
   private readonly down: T.Vector2;
   /** `onReady` runs once the table arrives, so a still frame can be redrawn with it. */
   constructor(
-    sun: T.Vector3,
-    sunColor: T.Color,
     scene: SceneUniforms,
     private readonly onReady: () => void,
   ) {
     this.texture.minFilter = this.texture.magFilter = T.LinearFilter;
     this.texture.colorSpace = T.NoColorSpace;
-    this.uniforms.uAntiSun.value.copy(sun).negate();
-    this.uniforms.uSunColor.value.copy(sunColor);
-    this.down = new T.Vector2(-sun.x, -sun.z).normalize();
+    this.uniforms.uAntiSun.value.copy(inletSun).negate();
+    this.down = new T.Vector2(-inletSun.x, -inletSun.z).normalize();
     const { uDepth, uNearFar, uProjectionInverse, uCameraWorld, uCamera } =
       scene;
     this.mesh = new T.Mesh(
@@ -177,46 +175,8 @@ void main(){
     this.uniforms.uShower.value.setX(camera.x + this.down.x * SHOWER_DISTANCE);
     this.uniforms.uShower.value.setY(camera.z + this.down.y * SHOWER_DISTANCE);
   }
-  /** For browser checks: whether the bow shows, screen points on either flank of the primary bow at
-   * its red and violet edges, in the paler sky just inside it and in Alexander's dark band, and the
-   * red and violet edges of both flanks reflected in the water. */
-  stats<P>(project: (point: T.Vector3) => P, camera: T.Vector3) {
-    const probe = (degrees: number, clock: number) =>
-      project(this.direction(degrees, clock).multiplyScalar(1000).add(camera));
-    // Where calm water mirrors a point on the bow: the mirrored ray from the camera meets the surface.
-    const mirrored = (degrees: number, clock: number) => {
-      const d = this.direction(degrees, clock);
-      d.y = -d.y;
-      return project(d.multiplyScalar(camera.y / -d.y).add(camera));
-    };
-    return {
-      ready: this.ready,
-      presence: this.presence,
-      probes: [-50, 50].map((clock) => ({
-        red: probe(42.1, clock),
-        violet: probe(40.7, clock),
-        inside: probe(38.5, clock),
-        band: probe(46, clock),
-      })),
-      reflections: [-50, 50].map((clock) => ({
-        red: mirrored(42.1, clock),
-        violet: mirrored(40.7, clock),
-      })),
-    };
-  }
-  /** A direction `degrees` from the antisolar point, turned `clock` degrees from straight up around it. */
-  private direction(degrees: number, clock: number) {
-    const anti = this.uniforms.uAntiSun.value;
-    const up = new T.Vector3(0, 1, 0)
-      .addScaledVector(anti, -anti.y)
-      .normalize();
-    const side = new T.Vector3().crossVectors(anti, up);
-    const t = T.MathUtils.degToRad(degrees),
-      c = T.MathUtils.degToRad(clock);
-    return anti
-      .clone()
-      .multiplyScalar(Math.cos(t))
-      .addScaledVector(up, Math.sin(t) * Math.cos(c))
-      .addScaledVector(side, Math.sin(t) * Math.sin(c));
+  /** Whether the bow's optics have arrived, and how far it has faded in. */
+  stats() {
+    return { ready: this.ready, presence: this.presence };
   }
 }

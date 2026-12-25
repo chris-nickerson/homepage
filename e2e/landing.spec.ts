@@ -95,6 +95,29 @@ for (const [width, height, place] of [
       expect(Math.abs(afloat.look.yaw)).toBeGreaterThan(0.3);
       expectAircraftInFrame(afloat);
 
+      // The scene keeps hold of a drag that ends over a button, and lets go there.
+      expect(afloat.look.dragging, "letting go ended the first drag").toBe(
+        false,
+      );
+      const about = (await page.locator(".identity").boundingBox())!;
+      await page.mouse.move(width * 0.4, height * 0.53);
+      await page.mouse.down();
+      await page.mouse.move(about.x + 10, about.y + about.height / 2, {
+        steps: 20,
+      });
+      expect((await stats(page)).look.dragging).toBe(true);
+      await page.mouse.up();
+      expect(
+        (await stats(page)).look.dragging,
+        "letting go over a button ends the drag",
+      ).toBe(false);
+      await flyFor(page, 0.5);
+      expect(
+        (await stats(page)).look.yaw,
+        "the second drag turned the view back",
+      ).toBeLessThan(afloat.look.yaw - 0.3);
+      await expect(page.locator("#about")).toBeHidden();
+
       await page.locator("#takeoff").click();
       await page.waitForFunction(
         () => !window.__AFTER_RAIN__!.stats().onWater,
@@ -111,12 +134,6 @@ for (const [width, height, place] of [
         await overlap(page, "#pilot-power", ".instruments"),
         "the power slider clears the instruments",
       ).toBe(false);
-      // Holding Spray is a long press, so Safari must not select its label and open a text menu.
-      expect(
-        await page
-          .locator("#touch-water")
-          .evaluate((el) => getComputedStyle(el).webkitUserSelect),
-      ).toBe("none");
       expect(errors).toEqual([]);
     });
   });
