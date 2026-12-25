@@ -1,22 +1,16 @@
 import type { Simulation } from "../simulation/simulation";
-import type { Soundscape } from "./sound/soundscape";
 import { $, onBackdropPress } from "./dom";
 
 interface Page {
   simulation: () => Simulation | undefined;
-  sound: Soundscape;
   beforeOpen: () => void;
-  afterClose: () => void;
+  /** Called as a sheet opens, and when one has closed onto the flight. */
+  onChange: () => void;
 }
 
 /** The dialogs that open over the flight, one at a time. The flight waits behind an open sheet and
  * then carries on as it was. */
-export function createSheets({
-  simulation,
-  sound,
-  beforeOpen,
-  afterClose,
-}: Page) {
+export function createSheets({ simulation, beforeOpen, onChange }: Page) {
   let current: HTMLDialogElement | undefined;
 
   function closeSheet() {
@@ -24,7 +18,7 @@ export function createSheets({
     current.close();
     current = undefined;
     simulation()?.hold(false);
-    afterClose();
+    onChange();
   }
   function openSheet(id: string) {
     beforeOpen();
@@ -32,7 +26,9 @@ export function createSheets({
     current?.close();
     current = dialog;
     simulation()?.hold(true);
-    sound.setPaused(true);
+    // If this hides the button that has the focus, the scene takes it. The dialog, opening after, gives it
+    // back there when it closes.
+    onChange();
     dialog.showModal();
     dialog.scrollTop = 0;
   }

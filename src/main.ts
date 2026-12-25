@@ -67,25 +67,24 @@ const hangar = createHangar((id) => {
 });
 const { openSheet, closeSheet, currentSheet } = createSheets({
   simulation: () => sim,
-  sound,
   beforeOpen() {
     cancelTravel();
     letGoAndStopRelease();
   },
-  afterClose: updateUI,
+  onChange: updateUI,
 });
 $("skip").addEventListener("click", (event) => {
   event.preventDefault();
   openSheet("about");
   $("about-heading").focus();
 });
-function updateUI(refreshInstruments = true) {
+function updateUI() {
   const focused = document.activeElement;
   showControls(sim);
   if (!sim) return;
   announcements.update(sim);
   showPilot(sim);
-  if (refreshInstruments) updateInstruments(sim);
+  updateInstruments(sim);
   showStatus(sim);
   // A button that has just gone away would take the focus with it, and the flight keys need the scene.
   if (focused?.closest("[hidden]")) $("scene").focus({ preventScroll: true });
@@ -120,7 +119,7 @@ function travel(move: (simulation: Simulation) => void) {
   travelTimer = timer;
 }
 function startRainRun(index = 0, fresh = false) {
-  return travel((simulation) => {
+  travel((simulation) => {
     simulation.startRainRun(index, fresh);
     setPilot(true);
   });
@@ -276,7 +275,7 @@ function readStory(id: PlaceId) {
   openSheet("story");
 }
 function visit(id: PlaceId) {
-  return travel((simulation) => {
+  travel((simulation) => {
     simulation.visit(id);
     const c = placeContent[id];
     $("place-name").textContent = c.name;
@@ -287,7 +286,7 @@ function visit(id: PlaceId) {
   });
 }
 function depart() {
-  return travel((simulation) => simulation.depart());
+  travel((simulation) => simulation.depart());
 }
 $("reset-view").addEventListener("click", () => {
   sim?.resetView();
@@ -364,9 +363,9 @@ const { letGoAndStopRelease, letGoOfControls } = bindFlightControls({
   joystick: $("joystick"),
   spray: $("touch-water"),
 });
-document.addEventListener("visibilitychange", () =>
-  sound.setPaused(document.hidden || !!sim?.paused),
-);
+document.addEventListener("visibilitychange", () => {
+  if (sim) updateInstruments(sim);
+});
 function setFlightAvailable(available: boolean) {
   document
     .querySelectorAll<
@@ -447,7 +446,7 @@ requestAnimationFrame(() =>
       // Safari restores the choice when the visitor comes back to the page.
       if (chosenQuality() !== "auto") sim.setQuality(chosenQuality());
       showAircraft(sim.aircraftId);
-      sim.onUpdate = () => updateUI(false);
+      sim.onUpdate = updateUI;
       sim.onInstruments = updateInstruments;
       sim.world.storm.onThunder = (distance, pan, strength) =>
         sound.thunder(distance, pan, strength);

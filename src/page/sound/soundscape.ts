@@ -31,7 +31,7 @@ export class Soundscape {
   private output?: ReturnType<typeof openOutput>;
   private suspendTimer?: number;
   private lastBloom = -Infinity;
-  /** The flowers planted by the last update. The first update after the sound comes on only counts them,
+  /** The flowers planted when the sound last played. The first update after it comes on only counts them,
    * so that those planted in silence don't chime. */
   private flowers = Infinity;
   private nextCall = 3;
@@ -139,8 +139,6 @@ export class Soundscape {
   }
   update(flight: FlightSound, paused: boolean) {
     const { output } = this;
-    const previousCount = this.flowers;
-    this.flowers = flight.flowers;
     if (output && this.enabled && !paused) {
       const { flowers, time } = flight;
       output.aircraft.update(flight);
@@ -148,18 +146,19 @@ export class Soundscape {
       if (
         isJet(flight.aircraftId) &&
         !flight.challenge &&
-        flowers > previousCount
+        flowers > this.flowers
       ) {
         if (time - this.lastBloom > 2)
           this.chime([784, 1174.66, 1318.51], 0.048);
         this.lastBloom = time;
       }
+      this.flowers = flowers;
       this.trumpet(output, flight);
     }
     this.setPaused(paused);
   }
   /** Fades everything out while the flight waits, and back in when it carries on. */
-  setPaused(paused: boolean) {
+  private setPaused(paused: boolean) {
     if (!this.output) return;
     const { ctx, master, aircraft } = this.output;
     const active = this.enabled && !paused;

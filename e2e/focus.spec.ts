@@ -89,13 +89,18 @@ test("an arrow key leaves an open map and the automatic flight alone", async ({
   await expect.poll(async () => (await stats(page)).assisted).toBe(false);
 });
 
-test("a button that goes away when it is pressed hands focus to the flight", async ({
-  page,
-}) => {
+test("a button that goes away hands focus to the flight", async ({ page }) => {
   await page.goto("./?seed=42");
   await ready(page);
   const scene = page.locator("#scene");
   await page.getByRole("button", { name: "Go flying", exact: true }).click();
+  // Flyby is hidden while a sheet holds the flight.
+  await page.locator("#flyby").press("c");
+  await expect(page.locator("#postcard")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#postcard")).toBeHidden();
+  await expect(scene).toBeFocused();
+
   await page.locator("#autopilot").press("Enter");
   await expect(page.locator("#autopilot")).toBeHidden();
   await expect(scene).toBeFocused();
