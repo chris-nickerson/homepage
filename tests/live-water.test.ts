@@ -42,7 +42,7 @@ test("the water keeps every press of the floats and the whale in the longest fra
   // The whale presses at most once a tick, and `simulation.ts` runs at most six ticks before a frame.
   for (let tick = 0; tick < 6; tick++) {
     pressWake(flight, water);
-    water.press(0, 0, 1, 0);
+    water.press(0, 0, 1, 0, 0);
     water.tick();
   }
   let kept = 0;

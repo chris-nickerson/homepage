@@ -65,10 +65,18 @@ export function collectErrors(page: Page) {
   return errors;
 }
 
+/** The key that moves focus to the next link. WebKit on macOS passes over links unless Option is held. */
+export function tabKey(browserName: string) {
+  return browserName === "webkit" && process.platform === "darwin"
+    ? "Alt+Tab"
+    : "Tab";
+}
+
 type TouchPoint = { x: number; y: number; id?: number };
 type TouchType = "touchStart" | "touchMove" | "touchEnd" | "touchCancel";
 
-/** Multi-touch input through Chromium's DevTools protocol, which Playwright's touchscreen lacks. */
+/** Multi-touch input through Chromium's DevTools protocol, which Playwright's touchscreen lacks.
+ * A test that uses it skips itself in other browsers. */
 export async function touchscreen(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   return (type: TouchType, touchPoints: TouchPoint[] = []) =>

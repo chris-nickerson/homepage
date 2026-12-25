@@ -18,10 +18,8 @@ export async function renderPreview(id: AircraftId) {
   const renderer = new T.WebGLRenderer({
     antialias: true,
     alpha: true,
-    preserveDrawingBuffer: true,
   });
   renderer.setSize(WIDTH, HEIGHT);
-  renderer.setClearColor(0x9bafb2, 0);
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = EXPOSURE;
   renderer.shadowMap.enabled = true;

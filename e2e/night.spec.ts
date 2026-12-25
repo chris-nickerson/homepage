@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { places } from "../src/simulation/inlet/places";
+import { lighthouseCenter } from "../src/simulation/land/buildings";
 import {
   collectErrors,
   rgbDifference,
@@ -26,17 +28,18 @@ for (const viewport of [
     }) => {
       const errors = collectErrors(page);
       await page.goto("./?seed=42", { waitUntil: "networkidle" });
-      await page.waitForFunction(() => {
-        const s = window.__AFTER_RAIN__?.stats();
-        return s?.skyReady && s.rainbow.ready;
-      });
+      await page.waitForFunction(() => window.__AFTER_RAIN__?.stats().skyReady);
       const night = page.getByRole("button", {
         name: "Night flight",
         exact: true,
       });
       const still = { paused: true, elapsed: 0 };
       await expect(night).toHaveAttribute("aria-pressed", "false");
-      expect(await stats(page)).toMatchObject({ night: false, ...still });
+      expect(await stats(page)).toMatchObject({
+        night: false,
+        rainbow: { presence: 1 },
+        ...still,
+      });
       const dayFrame = await sceneSamples(page);
 
       await night.click();
@@ -114,7 +117,8 @@ test.describe("night lighting", () => {
       "pixel counts are calibrated on Chromium",
     );
     const probe = await startProbe(page);
-    const lit = await probe.evaluate((sim) => {
+    const aims = { tower: lighthouseCenter, berth: places.dock.berth };
+    const lit = await probe.evaluate((sim, { tower, berth }) => {
       sim.setNight(true);
       const gl = sim.renderer.getContext();
       function pixels(x: number, y: number, width: number, height: number) {
@@ -149,8 +153,9 @@ test.describe("night lighting", () => {
       const landing = count(litWater, (i) => litWater[i] - unlitWater[i] > 12);
 
       const dock = sim.world.buildings.roots.dock.position;
-      sim["camera"].position.set(dock.x - 22, dock.y + 46, dock.z + 180);
-      sim["camera"].lookAt(dock.x - 22, dock.y + 46, dock.z - 27);
+      const towerX = dock.x + tower.x;
+      sim["camera"].position.set(towerX, dock.y + 46, dock.z + 180);
+      sim["camera"].lookAt(towerX, dock.y + 46, dock.z + tower.z);
       const seaward = () => pixels(96, 260, 280, 80);
       const beam = seaward();
       const update = sim.world.buildings.update;
@@ -159,19 +164,19 @@ test.describe("night lighting", () => {
       const turned = seaward();
       const lighthouse = count(beam, (i) => beam[i] - turned[i] > 12);
 
-      sim["camera"].position.set(dock.x - 95, 20, dock.z + 85);
-      sim["camera"].lookAt(dock.x - 70, 1.6, dock.z + 42);
-      const berth = () => pixels(458, 278, 44, 44);
-      const marker = berth();
+      sim["camera"].position.set(berth.x - 10, 20, berth.z + 57);
+      sim["camera"].lookAt(berth.x + 15, 1.6, berth.z + 14);
+      const berthLamp = () => pixels(458, 278, 44, 44);
+      const marker = berthLamp();
       sim.world.buildings.setNight(false);
-      const dark = berth();
+      const dark = berthLamp();
       const dockLamp = count(
         marker,
         (i) =>
           marker[i + 1] - dark[i + 1] > 25 && marker[i + 1] - marker[i] > 8,
       );
       return { aurora, landing, lighthouse, dockLamp };
-    });
+    }, aims);
     // Each minimum is a small fraction of what the scene draws (about 44,000, 730, 600 and 270 pixels),
     // so a light that goes missing fails while a change of shade does not.
     expect(lit.aurora, "a green aurora in the north sky").toBeGreaterThan(800);

@@ -175,7 +175,6 @@ export class Simulation {
           seed: this.seed,
           low: this.low,
           still: this.paused,
-          onRainbow: () => this.redrawIfPaused(),
         },
         pause,
       );
@@ -598,6 +597,8 @@ export class Simulation {
         );
     }
     this.groves.update(this.elapsed, this.flight.jet);
+    const { lightning } = this.world.storm;
+    const hadBolt = lightning.mesh.visible;
     this.world.show(
       visualTime,
       {
@@ -613,12 +614,14 @@ export class Simulation {
       this.paused ||
       this.refreshReflection ||
       // A reflection that took up a flash late would brighten the view a second time.
-      this.world.storm.lightning.brightening
+      lightning.brightening ||
+      // One kept after the bolt has gone would show it again when the view swings back.
+      (hadBolt && !lightning.mesh.visible)
     ) {
       this.world.reflect();
       this.refreshReflection = false;
     }
-    this.pipeline.draw(this.scene, this.world.storm.lightning, {
+    this.pipeline.draw(this.scene, lightning, {
       time: visualTime,
       night: this.night,
       sunVisibility: this.world.sunVisibility(),

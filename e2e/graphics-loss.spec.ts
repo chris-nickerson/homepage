@@ -68,7 +68,6 @@ test("a context lost during startup leaves the chart and the profile", async ({
 
 test("losing the context in flight restores the static page and frees the renderer", async ({
   page,
-  context,
 }) => {
   await page.goto("./");
   await ready(page);
@@ -118,11 +117,10 @@ test("losing the context in flight restores the static page and frees the render
   expect((await stats(page)).ready).toBe(false);
   await expect(page.locator("#scene canvas")).toHaveCount(0);
 
-  const cdp = await context.newCDPSession(page);
   await expect
     .poll(
       async () => {
-        await cdp.send("HeapProfiler.collectGarbage");
+        await page.requestGC();
         return canvas.evaluate((ref) => Boolean(ref.deref()));
       },
       { message: "nothing keeps the lost canvas alive" },
@@ -213,7 +211,12 @@ test("a flight that fails to download does not blame the browser", async ({
 test("without WebGL the chart and the profile stand in for the flight", async ({
   playwright,
   baseURL,
+  browserName,
 }) => {
+  test.skip(
+    browserName !== "chromium",
+    "WebKit has no launch option that turns WebGL off",
+  );
   const browser = await playwright.chromium.launch({
     args: ["--disable-webgl"],
   });
