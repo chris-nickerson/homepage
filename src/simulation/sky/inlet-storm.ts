@@ -151,7 +151,7 @@ export class InletStorm {
       (1 - smoothstep(DECK_BASE - 50, DECK_BASE + 650, camera.position.y));
     // From above the deck, or over the map, only the glow inside the cloud shows.
     // A bolt counts as gone once its middle passes a side of the view, so that swinging the view back does
-    // not show it again. The camera has just moved, so its matrices are a frame old until they are updated.
+    // not show it again. Updating the matrices here keeps that true however the camera was last moved.
     camera.updateMatrixWorld();
     const middle = lightning.light.clone().project(camera);
     const channelInView =

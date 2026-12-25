@@ -1,6 +1,6 @@
 # Design notes
 
-The inlet gives the portfolio a place to explore, but it must never stand between a visitor and the writing. These notes record the decisions that follow from that, and why. The field station, workshop and dock are fictional.
+The inlet gives the portfolio a place to explore, but it must never stand between a visitor and the writing. These notes record the decisions that follow from that, and why. The [architecture page](architecture.md) states the rules the code keeps. The field station, workshop and dock are fictional.
 
 ## The page works before the flight does
 
@@ -12,7 +12,7 @@ Reduced motion keeps the eclipse still and opens the simulation paused. Sound st
 
 ## Startup without long tasks
 
-`Simulation.create` builds the inlet in steps and yields to the page between them (`startup.ts`), so a tap on **Get to know me** during startup is handled at once. It also compiles shader programs before the first frame and polls them between steps, which lets drivers with parallel compilation do that work off the main thread. Three.js keys a program on its render target and on whether shadows are enabled, so each scene is compiled into the target it draws into, and shadows are never switched off. Above 45 m the shadow map is not redrawn and its strength is zero. Switching shadows off there would give materials a second program, which an aircraft chosen in the hangar would have to compile on its first approach.
+`Simulation.create` builds the inlet in steps and yields to the page between them (`startup.ts`), so a tap on **Get to know me** during startup is handled at once. It also compiles shader programs before the first frame and polls them between steps, which lets drivers with parallel compilation do that work off the main thread. Three.js keys a program on its render target and on whether shadows are enabled, so each scene is compiled into the target it draws into. Above 45 m the shadow map is not redrawn and its strength is zero. Switching shadows off there would give materials a second program, which an aircraft chosen in the hangar would have to compile on its first approach.
 
 The sky panorama loads while the inlet is built. If it arrives in time, the first lighting bake uses it directly. A slower connection gets the procedural sky until the image arrives. The shadow map is also drawn once at startup so the first touchdown stays smooth.
 
@@ -20,7 +20,7 @@ The sky panorama loads while the inlet is built. If it arrives in time, the firs
 
 The opening flight begins in a shallow bank. The autopilot steers an S-turn under the swans using the same controls as the pilot. Over 15 seconds the camera eases from a close view of the aircraft to its cruising distance. The glide follows the simulation clock so reading a story pauses it. On tall screens the horizontal field of view limits how close the lens can get while keeping both wingtips in frame.
 
-Physics runs at 60 Hz. The renderer interpolates between the last two physics poses (`flight-presentation.ts`). The one-tick delay keeps motion even on faster displays and keeps the floats above the water at touchdown. A new visit, a rain run or a trip across the edge of the map resets that history.
+The renderer interpolates between physics poses (`flight-presentation.ts`). The one-tick delay keeps motion even on faster displays and keeps the floats above the water at touchdown.
 
 Each aircraft has a fictional performance profile in `aerodynamics.ts`. In a turn, the bank tilts the lift vector, and the extra lift needed to hold altitude costs speed. At low airspeed the controls reduce the available bank. Pulling too hard in a climb can still stall the wing. The flight instruments show airspeed in flight and speed across the water when the floats are down.
 
@@ -36,7 +36,7 @@ On contact, `Flight` switches to buoyancy and water drag. Bank and pitch affect 
 
 `valley-wind.ts` derives exposure and rising air from the same terrain grid as everything else. The water shader, the falling water, the flight model and the sound all read it, so a sheltered cove is calm to look at, to fly through and to hear.
 
-The watershed is a 128 × 128 grid that moves surface water downhill, absorbs some into the soil and grows vegetation where it stays wet. Soil moisture is saved in `localStorage`. Two open tabs could overwrite each other's progress, so each save first checks that the stored snapshot is the one this tab last saw; if not, the tab adopts the newer one and drops its unsaved changes. A snapshot from a newer version of the site is left alone: the tab keeps flying on its own soil and stops saving. **Reset the watershed** replaces whatever is stored (`watershed-store.ts`).
+The watershed is a 128 × 128 grid that moves surface water downhill, absorbs some into the soil and grows vegetation where it stays wet. Two open tabs could overwrite each other's progress, so before a tab saves its progress, it checks whether another tab has saved since it last looked (`watershed-store.ts`).
 
 ## Flowers on land and water
 
@@ -56,7 +56,9 @@ The page opens in the last seconds of a storm. One bolt strikes, the deck tears 
 
 `storm-cycle.ts` holds five quantities: cloud cover, rainfall, water on the rock, streamflow and charge. Each relaxes toward whatever drives it, so a storm can be called or cleared at any moment without a jump. The streams rise after the rain and run on once it has stopped.
 
-**Lightning is limited for safety.** Flashes that fill the view more than three times a second can trigger seizures. A storm never flashes twice within 2.4 seconds, each strike brightens only once, and reduced motion dims the flash to a fifth. A flash also ends at once when the visitor pauses, leaves the tab, switches between day and night or jumps to another view, and it fades as the map opens. Nothing brings it back before the next strike. Real lightning flickers; this does not.
+**Lightning is limited for safety.** Flashes that fill the view more than three times a second can trigger seizures. The [architecture page](architecture.md) lists the limits. Real lightning flickers; this does not.
+
+Swinging the view off a flash and back would also show it twice. A flash therefore dims when the view turns faster than 0.2 radians a second, and it is out at 0.4. Every turn counts, whatever causes it: a drag, a flypast, the map or the aircraft. A scene that is sliding, as when a side sheet closes, also gets no light. The autopilot hardly ever turns that fast, so an untouched flight keeps its lightning, and a hard turn by hand loses much of it. The jet's hard turns were first left out, and in a browser they showed a flash a second time. A flash counts when it covers a quarter of a block ten degrees across. The water may reflect the brighter flash for up to two more frames. This keeps a second flash small and does not rule out every one.
 
 A bolt grows from its tips (`lightning.ts`). Each tip keeps its heading, is pulled down the field and bent by uneven air, and now and then splits. A branch leaves at a sharp angle with less charge, so it tapers out. Near the land the tips lean toward high ground, which is why peaks are struck. An earlier version grew on a lattice by dielectric breakdown. It was closer to the physics and looked like coral. Every third discharge is a crawler, which spreads along the underside of the cloud. The bolt is drawn at full resolution into a target of its own, and the smaller mip levels of that target are its glare. The thunder is delayed by the distance to the strike.
 
@@ -74,7 +76,7 @@ Everything that presses on the water also raises a ring around itself, so the vo
 
 ## Night flight
 
-**Night flight** relights the same scene with moonlight, an aurora, the landing light and the station lamps. The lights and materials exist in both modes, with zero intensity by day, because three.js recompiles programs when the number of lights changes, and doing that mid-flight freezes the view while they build. The lamps and windows are attached to their buildings, so their reflections stay put as the pilot turns.
+**Night flight** relights the same scene with moonlight, an aurora, the landing light and the station lamps. The lamps and windows are attached to their buildings, so their reflections stay put as the pilot turns.
 
 ## Rendering choices
 

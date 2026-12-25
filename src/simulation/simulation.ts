@@ -323,6 +323,8 @@ export class Simulation {
     this.pipeline.resize(size.x, size.y, this.low || this.quality === "low");
     this.world.resize(size.x, size.y);
     this.refreshReflection = true;
+    // A new window size crops the scene differently at once, which could show a flash a second time.
+    if (sizeChanged) this.endFlash();
     if (this.paused && this.ready) {
       if (sizeChanged) {
         this.view.settleMap(this.map);
@@ -650,6 +652,8 @@ export class Simulation {
       this.aircraft.root.position.copy(this.presentation.position);
       this.aircraft.root.quaternion.copy(this.presentation.quaternion);
       this.updateAircraft(delta);
+      const { quaternion } = this.camera,
+        before = quaternion.clone();
       this.updateCamera(delta);
       if (rawDelta) this.adaptiveQuality.record(rawDelta);
       if (this.quality === "auto") {
@@ -667,6 +671,12 @@ export class Simulation {
           this.resize();
         }
       }
+      // As a sheet closes, the page slides the scene back into place. To the eye that is a quick turn too.
+      const sliding = this.host.getAnimations().length > 0;
+      if (delta)
+        this.world.storm.lightning.turn(
+          sliding ? Infinity : before.angleTo(quaternion) / delta,
+        );
       this.render();
       const tick = Math.floor(Math.round(this.elapsed / TICK) / 2);
       if (tick !== this.instrumentTick) {

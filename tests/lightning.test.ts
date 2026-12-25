@@ -7,7 +7,7 @@ import { flashLight, Leader, Lightning } from "../src/simulation/sky/lightning";
 
 const DT = 1 / 60;
 
-test("no two flashes are seen within 2.4 seconds, and each only fades", () => {
+test("strikes are at least 2.4 seconds apart, and each flash only fades", () => {
   for (let seed = 1; seed <= 6; seed++) {
     const lightning = new Lightning(new T.Scene(), null, seed, terrainHeight);
     const random = seededRandom(seed);
@@ -81,6 +81,51 @@ test("a flash dimmed while it is rising does not rise again", () => {
   lightning.show(0.8);
   assert.ok(lightning.flash <= dimmed);
   assert.ok(!lightning.brightening);
+});
+
+test("a flash dims as the view turns away, and does not return with the view", () => {
+  const lightning = new Lightning(new T.Scene(), null, 1, terrainHeight);
+  /** The light of a frame drawn while the view turns at `speed`, in radians a second. */
+  const seen = (speed: number) => {
+    lightning.turn(speed);
+    lightning.show(1);
+    return lightning.flash;
+  };
+  strike(lightning);
+  lightning.step(DT);
+  lightning.step(DT);
+  const full = seen(0);
+  assert.ok(full > 0.5);
+  assert.equal(seen(0.2), full, "a slow look takes nothing");
+  const dimmed = seen(0.3);
+  assert.ok(dimmed > 0 && dimmed < full * 0.6);
+  assert.equal(seen(0), dimmed);
+  assert.equal(seen(0.4), 0);
+  assert.equal(seen(0), 0);
+  assert.ok(!lightning.lit, "the bolt goes with its light");
+  strike(lightning);
+  lightning.step(DT);
+  lightning.step(DT);
+  assert.equal(seen(0), full, "the next stroke shows in full");
+});
+
+test("a bolt is nearly out before a gentle turn carries it far", () => {
+  const lightning = new Lightning(new T.Scene(), null, 1, terrainHeight);
+  // The fastest turn that takes no light from a strike. While it glows, the bolt lights each part of the
+  // view that it crosses, and may light it a second time.
+  const speed = 0.2;
+  strike(lightning);
+  const glow = () => {
+    lightning.turn(speed);
+    lightning.show(1);
+    return lightning["uniforms"].uStroke.value.clone();
+  };
+  const struck = glow();
+  for (let turned = 0; turned < 0.06; turned += speed * DT) lightning.step(DT);
+  const left = glow();
+  assert.ok(lightning.flash > 0, "the turn has not put the strike out");
+  assert.ok(left.x < struck.x / 10, "the main channel");
+  assert.ok(left.y < struck.y / 10, "its branches");
 });
 
 test("a flash that has been hidden stays dark until the next stroke", () => {
