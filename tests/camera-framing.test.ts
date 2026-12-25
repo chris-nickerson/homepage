@@ -12,7 +12,6 @@ import { floorHeight, places } from "../src/simulation/inlet/places";
 import { terrainHeight } from "../src/simulation/inlet/terrain";
 
 const chase = {
-  course: 0,
   assisted: false,
   jet: true,
   tilt: 0,
@@ -193,61 +192,6 @@ test("opening and closing the map keeps a turning southbound jet in view", () =>
     assert.ok(Math.abs(center.x) < 0.95 && Math.abs(center.y) < 0.95);
     if (frame) assert.ok(previous.angleTo(camera.quaternion) < 0.15);
   }
-});
-
-test("only a turn that the aircraft does not make moves the view relative to it", () => {
-  const width = 1440,
-    height = 900;
-  const dt = 1 / 60;
-  const { camera, framing } = view(width, height);
-  const position = new Vector3(30, 108, 2750);
-  let mapMix = 0,
-    orbit = 0;
-  /** The fastest turn in a second of banking left and right, of the camera and relative to the aircraft. */
-  const fastest = (each = () => {}) => {
-    const most = { camera: 0, relative: 0 };
-    for (let t = 0; t < 1; t += dt) {
-      const from = {
-        camera: camera.quaternion.clone(),
-        relative: framing.relative,
-      };
-      each();
-      const swing = Math.sin(t * 6),
-        course = 3 + swing * 0.2;
-      framing.lens(width, dt, 100, swing, 1, false);
-      framing.follow(position, {
-        ...chase,
-        width,
-        height,
-        heading: course + orbit,
-        course,
-        mapMix,
-        ease: 1 - Math.exp(-dt * 5),
-      });
-      most.camera = Math.max(
-        most.camera,
-        from.camera.angleTo(camera.quaternion) / dt,
-      );
-      most.relative = Math.max(
-        most.relative,
-        from.relative.angleTo(framing.relative) / dt,
-      );
-    }
-    return most;
-  };
-  framing.follow(position, {
-    ...chase,
-    width,
-    height,
-    heading: 3,
-    course: 3,
-    ease: 1,
-  });
-  const flying = fastest();
-  assert.ok(flying.camera > 0.5);
-  assert.ok(flying.relative < 1e-5, `${flying.relative}`);
-  assert.ok(fastest(() => (orbit += dt)).relative > 0.6);
-  assert.ok(fastest(() => (mapMix += (1 - mapMix) * dt * 1.8)).relative > 1);
 });
 
 test("resetting from a head-on view swings around a fast jet without cutting across it", () => {

@@ -97,10 +97,10 @@ test("a flash dims as the view turns away, and does not return with the view", (
   const full = seen(0);
   assert.ok(full > 0.5);
   assert.equal(seen(0.2), full, "a slow look takes nothing");
-  const dimmed = seen(0.4);
+  const dimmed = seen(0.3);
   assert.ok(dimmed > 0 && dimmed < full * 0.6);
   assert.equal(seen(0), dimmed);
-  assert.equal(seen(0.6), 0);
+  assert.equal(seen(0.4), 0);
   assert.equal(seen(0), 0);
   assert.ok(!lightning.lit, "the bolt goes with its light");
   strike(lightning);

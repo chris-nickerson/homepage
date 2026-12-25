@@ -227,7 +227,7 @@ test("dragging the view off a flash and back does not bring its light back", asy
   expect(up.slice(6)).toEqual(Array(24).fill(0));
 });
 
-test("a stroke stays dark while the camera makes a quick move of its own", async ({
+test("a stroke stays dark while the view turns quickly, whatever turns it", async ({
   page,
 }) => {
   const probe = await startProbe(page);
@@ -259,13 +259,15 @@ test("a stroke stays dark while the camera makes a quick move of its own", async
     };
     /** Starts a move, waits until it turns the view quickly, and lands a stroke. */
     const during = (move: () => void) => {
+      sim.input.roll = 0;
       fly(240);
       move();
       let speed = 0;
-      for (let i = 0; i < 300 && speed < 0.65; i++) speed = frame();
+      for (let i = 0; i < 300 && speed < 0.45; i++) speed = frame();
       return { speed, light: flash() };
     };
     sim.setPaused(false);
+    sim.selectAircraft("kestrel");
     sim.setPilot(true);
     fly(60);
     const flying = { speed: frame(), light: flash() };
@@ -274,13 +276,18 @@ test("a stroke stays dark while the camera makes a quick move of its own", async
       flying,
       during(() => sim.view.reset()),
       during(() => sim.toggleFlyby()),
+      during(() => {
+        sim.input.roll = 1;
+        fly(120);
+        sim.input.roll = -1;
+      }),
       during(() => sim.setMap(true)),
     ];
   });
   expect(flying.speed).toBeLessThan(0.2);
   expect(flying.light).toBeGreaterThan(0.3);
   for (const { speed, light } of moving) {
-    expect(speed).toBeGreaterThan(0.6);
+    expect(speed).toBeGreaterThan(0.4);
     expect(light).toBe(0);
   }
 });

@@ -642,7 +642,8 @@ export class Simulation {
       this.aircraft.root.position.copy(this.presentation.position);
       this.aircraft.root.quaternion.copy(this.presentation.quaternion);
       this.updateAircraft(delta);
-      const before = this.view.relative;
+      const { quaternion } = this.camera,
+        before = quaternion.clone();
       this.updateCamera(delta);
       this.adaptiveQuality.record(rawDelta);
       if (this.quality === "auto") {
@@ -660,12 +661,8 @@ export class Simulation {
           this.resize();
         }
       }
-      // Any turn but the aircraft's own can swing the view back within a flash and show it twice.
-      // The aircraft turns back too little in that time to show much of one again.
       if (delta)
-        this.world.storm.lightning.turn(
-          before.angleTo(this.view.relative) / delta,
-        );
+        this.world.storm.lightning.turn(before.angleTo(quaternion) / delta);
       this.render();
       const tick = Math.floor(Math.round(this.elapsed / TICK) / 2);
       if (tick !== this.instrumentTick) {

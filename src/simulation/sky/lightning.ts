@@ -437,9 +437,9 @@ void main(){
     this.uniforms.uViewport.value.set(this.target.width, this.target.height);
   }
   /** Dims this strike as the view turns, at `speed` radians a second. Swinging away from a flash and back
-   * would show it twice, so a quick turn puts it out. */
+   * would show it twice, so a quick turn puts it out. The autopilot hardly ever passes 0.2. */
   turn(speed: number) {
-    this.exposure = Math.min(this.exposure, 1 - smoothstep(0.2, 0.6, speed));
+    this.exposure = Math.min(this.exposure, 1 - smoothstep(0.2, 0.4, speed));
   }
   draw(renderer: T.WebGLRenderer, camera: T.Camera) {
     if (!this.mesh.visible) return;

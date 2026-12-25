@@ -1,11 +1,10 @@
-import { MathUtils, PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { terrainHeight } from "../inlet/terrain";
 import { clamp, smoothstep } from "../math";
 import type { Arrival } from "../flight/arrival";
 import { places } from "../inlet/places";
 
-const vertical = new Vector3(0, 1, 0),
-  forward = new Vector3(0, 0, 1);
+const vertical = new Vector3(0, 1, 0);
 const mapOffset = new Vector3(800, 3600, 2500);
 const mapYaw = Math.atan2(mapOffset.x, mapOffset.z);
 const mapPullback = new Vector3(mapOffset.x, 0, mapOffset.z).setLength(1200);
@@ -28,7 +27,6 @@ export class CameraFraming {
   private readonly chaseEye = new Vector3();
   private readonly chaseAim = new Vector3();
   private bearing = 0;
-  private course = 0;
   private mapBlend = 0;
   private mapTurn = 0;
   private terrainLift = 0;
@@ -41,15 +39,6 @@ export class CameraFraming {
 
   constructor(private readonly camera: PerspectiveCamera) {}
 
-  /** Where the view points from the aircraft. The heading and bank it has followed are taken out, so
-   * this turns only when something other than the aircraft's own turns moves the camera. */
-  get relative() {
-    const roll = new Quaternion().setFromAxisAngle(forward, -this.bank);
-    return new Quaternion()
-      .setFromAxisAngle(vertical, this.course)
-      .multiply(this.camera.quaternion)
-      .multiply(roll);
-  }
   get passing() {
     return Number.isFinite(this.passEnd);
   }
@@ -177,13 +166,11 @@ export class CameraFraming {
   }
 
   /** Chases the aircraft. The view is composed in the aircraft's own frame, in metres to its right,
-   * above it and behind it, then turned to `heading` and moved to where it is. `course` is the aircraft's
-   * share of that heading, without the visitor's look around. */
+   * above it and behind it, then turned to its heading and moved to where it is. */
   follow(
     position: Vector3,
     {
       heading,
-      course,
       assisted,
       inletTime = Infinity,
       tilt,
@@ -198,7 +185,6 @@ export class CameraFraming {
       ease,
     }: {
       heading: number;
-      course: number;
       assisted: boolean;
       inletTime?: number;
       tilt: number;
@@ -213,8 +199,6 @@ export class CameraFraming {
       ease: number;
     },
   ) {
-    const veer = course - this.course;
-    this.course += Math.atan2(Math.sin(veer), Math.cos(veer)) * ease;
     const { eye, aim, offset } = this;
     const portrait = this.camera.aspect < 0.8;
     const scenic = !portrait && height >= 700 && assisted && !rainRunActive;

@@ -53,9 +53,6 @@ export class FlightCamera {
   get passing() {
     return this.framing.passing;
   }
-  get relative() {
-    return this.framing.relative;
-  }
   /** Holds the camera still while the aircraft flies past it. */
   beginPass(
     { position, bank }: FlightPresentation,
@@ -160,7 +157,6 @@ export class FlightCamera {
       : presentation.heading;
     framing.follow(p, {
       heading: bearing + look.yaw,
-      course: bearing,
       assisted: flight.assisted,
       inletTime: flight.inletTime,
       tilt: look.tilt,
