@@ -53,9 +53,8 @@ export class FlightCamera {
   get passing() {
     return this.framing.passing;
   }
-  /** Whether a visitor's hand or a flypast is turning the view, and not only the flight. */
-  get steered() {
-    return this.framing.passing || this.look.moving;
+  get relative() {
+    return this.framing.relative;
   }
   /** Holds the camera still while the aircraft flies past it. */
   beginPass(
@@ -161,6 +160,7 @@ export class FlightCamera {
       : presentation.heading;
     framing.follow(p, {
       heading: bearing + look.yaw,
+      course: bearing,
       assisted: flight.assisted,
       inletTime: flight.inletTime,
       tilt: look.tilt,

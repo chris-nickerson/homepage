@@ -17,13 +17,6 @@ export class LookAround {
     return this.pointer !== undefined;
   }
 
-  /** Whether the view is still on its way to where it was dragged. */
-  get moving() {
-    return (
-      Math.hypot(this.yawTarget - this.yaw, this.tiltTarget - this.tilt) > 0.002
-    );
-  }
-
   /** Whether the view has been turned away from straight behind the aircraft. */
   get turned() {
     const yaw = Math.atan2(Math.sin(this.yawTarget), Math.cos(this.yawTarget));
