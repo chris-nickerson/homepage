@@ -43,9 +43,9 @@ for (const [width, height] of [
           before.onWater,
         );
         expect(after.arrival?.place).toBe(before.arrival?.place);
-        // The guided path is the same for every aircraft, so only one flies it. Marlin is then chosen
-        // at the berth.
-        if (id !== "alder") continue;
+        // The guided path is the same for every aircraft, so only one flies it. The Kestrel has code of
+        // its own on the water, and the Alder and the Marlin are then chosen at the berth.
+        if (id !== "kestrel") continue;
         await visit(page, "workshop");
         await page.waitForFunction(
           () => window.__AFTER_RAIN__!.stats().arrival?.place === "workshop",
