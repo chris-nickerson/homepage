@@ -90,6 +90,8 @@ export class Simulation {
   private saveClock = 0;
   private uiClock = 0;
   private instrumentTick = -1;
+  /** Whether the view was still turning fast in the last frame, by a hand or a flypast. */
+  private steering = false;
   // Three's setSize leaves a depth texture at its old size. If the water samples the reflection's
   // depth before the reflection is drawn again, three uploads it at that size, and the reflection's
   // framebuffer is then incomplete. Drawing the reflection first sizes it from the target.
@@ -640,6 +642,8 @@ export class Simulation {
       this.aircraft.root.position.copy(this.presentation.position);
       this.aircraft.root.quaternion.copy(this.presentation.quaternion);
       this.updateAircraft(delta);
+      const { quaternion } = this.camera,
+        before = quaternion.clone();
       this.updateCamera(delta);
       this.adaptiveQuality.record(rawDelta);
       if (this.quality === "auto") {
@@ -657,6 +661,12 @@ export class Simulation {
           this.resize();
         }
       }
+      // The aircraft cannot turn back within a flash, so its own turns leave one alone. A turn begun by a
+      // hand or a flypast counts until it slows, because the camera eases on after either ends.
+      if (delta && (this.view.steered || this.steering))
+        this.steering = this.world.storm.lightning.turn(
+          before.angleTo(quaternion) / delta,
+        );
       this.render();
       const tick = Math.floor(Math.round(this.elapsed / TICK) / 2);
       if (tick !== this.instrumentTick) {

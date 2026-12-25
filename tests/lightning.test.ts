@@ -83,6 +83,32 @@ test("a flash dimmed while it is rising does not rise again", () => {
   assert.ok(!lightning.brightening);
 });
 
+test("a flash dims as the view turns away, and does not return with the view", () => {
+  const lightning = new Lightning(new T.Scene(), null, 1, terrainHeight);
+  /** The light of a frame drawn while the view turns at `speed`, in radians a second. */
+  const seen = (speed: number) => {
+    lightning.turn(speed);
+    lightning.show(1);
+    return lightning.flash;
+  };
+  strike(lightning);
+  lightning.step(DT);
+  lightning.step(DT);
+  const full = seen(0);
+  assert.ok(full > 0.5);
+  assert.equal(seen(0.2), full, "a slow look takes nothing");
+  const dimmed = seen(0.4);
+  assert.ok(dimmed > 0 && dimmed < full * 0.6);
+  assert.equal(seen(0), dimmed);
+  assert.equal(seen(0.6), 0);
+  assert.equal(seen(0), 0);
+  assert.ok(!lightning.lit, "the bolt goes with its light");
+  strike(lightning);
+  lightning.step(DT);
+  lightning.step(DT);
+  assert.equal(seen(0), full, "the next stroke shows in full");
+});
+
 test("a flash that has been hidden stays dark until the next stroke", () => {
   const lightning = new Lightning(new T.Scene(), null, 1, terrainHeight);
   strike(lightning);

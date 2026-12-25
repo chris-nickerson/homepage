@@ -1,7 +1,7 @@
 import * as T from "three";
 import { FLASH_INTERVAL } from "./storm-cycle";
 import { DECK_BASE } from "./storm-sky";
-import { clamp, seededRandom } from "../math";
+import { clamp, seededRandom, smoothstep } from "../math";
 
 const MAX_NODES = 2200;
 
@@ -435,6 +435,13 @@ void main(){
       light * Math.exp(-age / 0.15),
     );
     this.uniforms.uViewport.value.set(this.target.width, this.target.height);
+  }
+  /** Dims this strike as the view turns, at `speed` radians a second. Swinging away from a flash and back
+   * would show it twice, so a quick turn puts it out. Returns whether the turn is fast enough to dim it. */
+  turn(speed: number) {
+    const limit = 1 - smoothstep(0.2, 0.6, speed);
+    this.exposure = Math.min(this.exposure, limit);
+    return limit < 1;
   }
   draw(renderer: T.WebGLRenderer, camera: T.Camera) {
     if (!this.mesh.visible) return;
