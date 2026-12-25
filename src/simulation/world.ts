@@ -18,7 +18,6 @@ import { plantForest } from "./land/forest";
 import { createGround } from "./land/ground";
 import { createHeadwall } from "./land/headwall";
 import { gridHeight } from "./land/height-grid";
-import { createRivers } from "./land/rivers";
 import { Runoff } from "./land/runoff";
 import { createShoreDetail } from "./land/shore-detail";
 import type { Watershed } from "./land/watershed";
@@ -132,7 +131,6 @@ export async function createWorld(
   skyLight.shineFrom(sky);
   await pause();
   const buildings = createBuildings(scene);
-  const rivers = createRivers(scene);
   const clouds = createClouds(pipeline.clouds, low, pipeline.view, uniforms);
   const cascades = await createCascades(
     scene,
@@ -194,7 +192,7 @@ export async function createWorld(
       const { position, heading } = aircraft;
       const dark = light === NIGHT;
       storm.show(time, { survey, wind: aircraft.wind, night: dark, paused });
-      cascades.update(time, storm.cycle.discharge, survey);
+      cascades.update(time, storm.cycle.discharge, survey, watershed.delivered);
       migration.update(time);
       whale.update(time, position);
       // The shadows stay centred on the aircraft.
@@ -217,7 +215,6 @@ export async function createWorld(
       sky.material.uniforms.uTime.value = time;
       water.update(time);
       runoff.animate(time, survey);
-      rivers.update(time, watershed.delivered);
       buildings.update(time, position);
       clouds.update(time);
       const { cycle } = storm;
