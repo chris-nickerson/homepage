@@ -28,17 +28,18 @@ for (const viewport of [
     }) => {
       const errors = collectErrors(page);
       await page.goto("./?seed=42", { waitUntil: "networkidle" });
-      await page.waitForFunction(() => {
-        const s = window.__AFTER_RAIN__?.stats();
-        return s?.skyReady && s.rainbow.ready;
-      });
+      await page.waitForFunction(() => window.__AFTER_RAIN__?.stats().skyReady);
       const night = page.getByRole("button", {
         name: "Night flight",
         exact: true,
       });
       const still = { paused: true, elapsed: 0 };
       await expect(night).toHaveAttribute("aria-pressed", "false");
-      expect(await stats(page)).toMatchObject({ night: false, ...still });
+      expect(await stats(page)).toMatchObject({
+        night: false,
+        rainbow: { presence: 1 },
+        ...still,
+      });
       const dayFrame = await sceneSamples(page);
 
       await night.click();

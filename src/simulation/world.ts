@@ -44,8 +44,6 @@ interface Setting {
   low: boolean;
   /** Opens on the moment after the storm instead of its last seconds. */
   still: boolean;
-  /** Runs when the rainbow is ready to show. */
-  onRainbow: () => void;
 }
 
 /** Builds everything in the inlet that would be there without an aircraft: the land and what stands on
@@ -62,7 +60,6 @@ export async function createWorld(
     seed,
     low,
     still,
-    onRainbow,
   }: Setting,
   pause: () => Promise<void>,
 ) {
@@ -113,7 +110,9 @@ export async function createWorld(
   const closeGround = createCloseGround(scene, low, ground);
   createShoreDetail(scene);
   await pause();
-  const shower = new Shower(pipeline.view, onRainbow);
+  // Computing the bow's colours takes long enough to be a task of its own.
+  const shower = new Shower(pipeline.view);
+  await pause();
   const water = createWaterSurface(scene, {
     ...shared,
     wind,

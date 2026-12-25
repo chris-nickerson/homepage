@@ -46,7 +46,7 @@ The garden keeps the latest 2,048 flowers in eight patches. Each patch shares th
 
 ## A rainbow from the optics
 
-The double rainbow opposite the clearing is computed rather than painted. `rainbow.ts` integrates Airy's theory of the rainbow over wavelength, a spread of drop sizes and the disk of the sun, then converts the spectrum to colour. The result puts red outside violet on the primary bow, reverses it on the secondary, and leaves Alexander's dark band between them. The table takes long enough to compute that it would hold up the page, so a worker builds it during startup.
+The double rainbow opposite the clearing is computed rather than painted. `rainbow.ts` integrates Airy's theory of the rainbow over wavelength, a spread of drop sizes and the disk of the sun, then converts the spectrum to colour. The result puts red outside violet on the primary bow, reverses it on the secondary, and leaves Alexander's dark band between them. The table takes long enough to compute that startup gives it a step of its own.
 
 The bow is drawn on a column of rain that stays on the far side of the inlet from the camera. Rays that miss the column return early, so the shower costs little when it is out of view. The water shader traces the same column along the reflected ray, so the inlet mirrors the bow.
 

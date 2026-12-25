@@ -175,7 +175,6 @@ export class Simulation {
           seed: this.seed,
           low: this.low,
           still: this.paused,
-          onRainbow: () => this.redrawIfPaused(),
         },
         pause,
       );
