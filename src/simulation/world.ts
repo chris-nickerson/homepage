@@ -65,7 +65,8 @@ export async function createWorld(
   const night = { value: 0 };
   const headwall = createHeadwall(night, low);
   scene.add(headwall);
-  scene.fog = new T.FogExp2(DAY.haze, HAZE_DENSITY);
+  const haze = new T.FogExp2(DAY.haze, HAZE_DENSITY);
+  scene.fog = haze;
   const { map: landscape, wind } = landscapeMap(seed);
   await pause();
   const hemi = createSkylight(DAY.skylight);
@@ -209,6 +210,8 @@ export async function createWorld(
         watershed.dirty = false;
       }
       ground.survey.value = survey;
+      // The map looks through more air than the chase does, so the haze thins as the view climbs.
+      haze.density = HAZE_DENSITY - survey * 0.00001;
       sky.material.uniforms.uTime.value = time;
       water.update(time);
       runoff.animate(time, survey);
@@ -231,7 +234,7 @@ export async function createWorld(
       keyLight = isNight ? inletMoon : inletSun;
       light = isNight ? NIGHT : DAY;
       sunlight.color.setHex(light.sun);
-      (scene.fog as T.FogExp2).color.setHex(light.haze);
+      haze.color.setHex(light.haze);
       water.setNight(isNight);
       buildings.setNight(isNight);
       skyLight.setNight(isNight);

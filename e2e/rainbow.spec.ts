@@ -86,7 +86,7 @@ test("the primary bow and its reflection show in spectral order", async ({
     const still = sim.stats().rainbow.presence;
     // From the clearing toward the antisolar point.
     sim.view.look.drag(2.89, 0, 1);
-    sim["updateCamera"](0, true);
+    sim["updateCamera"]();
     const draw = () => {
       sim["render"]();
       return sim.renderer.domElement.toDataURL();

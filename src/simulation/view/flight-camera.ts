@@ -2,7 +2,6 @@ import * as T from "three";
 import type { Arrival } from "../flight/arrival";
 import type { Flight } from "../flight/flight";
 import type { FlightPresentation } from "../flight/flight-presentation";
-import { HAZE_DENSITY } from "../inlet/light";
 import type { PlaceId } from "../inlet/places";
 import { CameraFraming } from "./camera-framing";
 import { LookAround } from "./look-around";
@@ -33,10 +32,7 @@ export class FlightCamera {
   private flowerMix = 0;
   private surfaceMix = 0;
   private readonly framing: CameraFraming;
-  constructor(
-    camera: T.PerspectiveCamera,
-    private readonly scene: T.Scene,
-  ) {
+  constructor(camera: T.PerspectiveCamera) {
     this.framing = new CameraFraming(camera);
   }
   /** How far the view has moved to the map, from 0 to 1. */
@@ -60,7 +56,7 @@ export class FlightCamera {
     time: number,
   ) {
     this.look.clear();
-    this.setSurvey(0);
+    this.mapMix = 0;
     this.framing.beginPass(position, flight.velocity, time, bank);
   }
   stopPass() {
@@ -68,12 +64,7 @@ export class FlightCamera {
   }
   /** Finishes the move to the map, or back from it. */
   settleMap(map: boolean) {
-    this.setSurvey(Number(map));
-  }
-  /** The map looks through more air than the chase does, so the haze thins as the view climbs. */
-  private setSurvey(mix: number) {
-    this.mapMix = mix;
-    (this.scene.fog as T.FogExp2).density = HAZE_DENSITY - mix * 0.00001;
+    this.mapMix = Number(map);
   }
   leaveFlowers() {
     this.flowerMix = 0;
@@ -86,12 +77,16 @@ export class FlightCamera {
   /** Forgets the last place, so that nothing eases from it. */
   cut() {
     this.flowerMix = 0;
-    this.setSurvey(0);
+    this.mapMix = 0;
     this.look.clear();
     this.framing.stopPass();
   }
-  /** Moves the camera, and returns whether it jumped. */
-  update(dt: number, instant: boolean, shot: Shot) {
+  /** Moves the camera on by `seconds`, and returns whether it jumped. Without them it jumps to where it
+   * is going, and the turns to the map and the flowers stay as far as they are. A frame that took no time
+   * is not a jump. */
+  update(seconds: number | undefined, shot: Shot) {
+    const dt = seconds ?? 0;
+    let instant = seconds === undefined;
     const { flight, presentation, arrival, rainRun, width, height } = shot;
     const { look, framing } = this;
     const p = presentation.position;
@@ -137,9 +132,7 @@ export class FlightCamera {
       });
       return instant;
     }
-    this.setSurvey(
-      this.mapMix + (Number(shot.map) - this.mapMix) * Math.min(1, dt * 1.8),
-    );
+    this.mapMix += (Number(shot.map) - this.mapMix) * Math.min(1, dt * 1.8);
     const tracking =
       shot.sincePetals < 1.45 &&
       !flight.onWater &&
