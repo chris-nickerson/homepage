@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { isAircraftId } from "../src/fleet";
-import { placeContent, profile } from "../src/page/profile";
+import { profile } from "../src/page/profile";
+import { groves } from "../src/simulation/inlet/groves";
 import { places } from "../src/simulation/inlet/places";
 
 // The page, the TypeScript, and the browser tests refer to one another by
@@ -37,35 +38,23 @@ test("page buttons name a real dialog or place", () => {
   assert.ok(opens.includes("places"));
   for (const id of opens)
     assert.ok(dialogs.has(id), `data-open="${id}" needs <dialog id="${id}">`);
-  const routes = ["visit", "story"];
-  const anyRoute = new RegExp(`data-(?:${routes.join("|")})="([^"]+)"`, "g");
-  for (const id of all(page, anyRoute))
-    assert.ok(id in places, `no place named ${id}`);
-  for (const id of Object.keys(places))
-    for (const route of routes)
-      assert.ok(
-        page.includes(`data-${route}="${id}"`),
-        `${id} has no ${route} button`,
-      );
+  for (const id of all(page, /data-(?:visit|story)="([^"]+)"/g))
+    assert.ok(Object.hasOwn(places, id), `no place named ${id}`);
+  // profile-view.ts fills a copy of this card for each place, and the page stops if a blank is missing.
+  // "Fly in" starts disabled, because no flight has loaded yet.
+  const card = page.match(/<template id="place-card">[^]*?<\/template>/)![0];
+  for (const blank of [
+    "<use></use>",
+    '<p class="sheet-kicker"></p>',
+    "<h3></h3>",
+    '<p class="place-summary"></p>',
+    "<button data-visit disabled>",
+    "<button data-story>",
+  ])
+    assert.ok(card.includes(blank), `the place card has no ${blank}`);
 });
 
-test("the directory names each place as its story does", () => {
-  const cards = [
-    ...page.matchAll(
-      /<p class="sheet-kicker">([^<]+)<\/p>\s*<h3>([^<]+)<\/h3>[\s\S]*?data-visit="(\w+)"/g,
-    ),
-  ].map(([, title, subtitle, id]) => ({ id, title, subtitle }));
-  assert.deepEqual(
-    cards,
-    Object.entries(placeContent).map(([id, { title, subtitle }]) => ({
-      id,
-      title,
-      subtitle,
-    })),
-  );
-});
-
-test("the directory and each story use illustrations from the place sprite", () => {
+test("each place has an illustration in the sprite, and one in its story", () => {
   const prints = new Set(
     all(read("public/places.svg"), /<symbol\b[^>]*\bid="([^"]+)"/g),
   );
@@ -74,8 +63,8 @@ test("the directory and each story use illustrations from the place sprite", () 
     assert.ok(prints.has(id), `missing illustration for ${id}`);
     assert.equal(
       references.filter((place) => place === id).length,
-      2,
-      `expected both a directory and a story illustration for ${id}`,
+      1,
+      `expected a story illustration for ${id}`,
     );
   }
 });
@@ -94,6 +83,14 @@ test("browser tests select elements that exist", () => {
       // hangar.ts builds the hangar's buttons, one per aircraft in the fleet.
       if (attribute === "aircraft") {
         assert.ok(isAircraftId(value), `${name} selects aircraft ${value}`);
+        continue;
+      }
+      // profile-view.ts builds the directory's buttons, a visit and a story for each place.
+      if (attribute === "visit" || attribute === "story") {
+        assert.ok(
+          Object.hasOwn(places, value),
+          `${name} selects place ${value}`,
+        );
         continue;
       }
       assert.ok(
@@ -116,6 +113,15 @@ test("flight chart markers follow the inlet destinations at eight metres per pix
     assert.equal(Number(marker[2]), Math.round(place.x / 8 + 810));
     assert.equal(Number(marker[3]), Math.round(place.z / 8 + 400));
   }
+});
+
+test("the words for a run give the right number of groves", () => {
+  const numbers = ["zero", "one", "two", "three", "four", "five", "six"];
+  for (const { name, text } of sources("src/page", /\.ts$/))
+    for (const word of all(text, /\ball (\w+) groves\b/gi)) {
+      const count = numbers.indexOf(word.toLowerCase());
+      if (count >= 0) assert.equal(count, groves.length, name);
+    }
 });
 
 test("words that a script fills in are not also written on the page", () => {
@@ -159,18 +165,17 @@ test("words that a script fills in are not also written on the page", () => {
 });
 
 test("every profile link is an HTTPS address", () => {
-  // The page lists profile.links as written, so an insecure or relative address would ship.
+  // The page shows these as written, so an insecure or relative address would ship.
   // "https:host/path" parses as a URL but a page resolves it as a relative path, so require the slashes.
-  for (const { label, url } of profile.links) {
-    assert.match(url, /^https:\/\/[^/]/i, label);
-    assert.equal(new URL(url).protocol, "https:", label);
-  }
+  for (const { label, url } of [profile.bio.link, ...profile.links])
+    assert.match(url, /^https:\/\/[^/]/, label);
 });
 
 test("external links in the page open in a new tab without an opener", () => {
   for (const [tag, url] of page.matchAll(
-    /<a\s[^>]*?\bhref="(https?:\/\/[^"]+)"[^>]*>/g,
+    /<a\s[^>]*?\bhref="\s*((?:\w+:)?\/\/[^"]+)"[^>]*>/g,
   )) {
+    assert.match(url, /^https:/, url);
     assert.match(tag, /\btarget="_blank"/, url);
     assert.match(tag, /\brel="[^"]*\bnoopener\b/, url);
   }

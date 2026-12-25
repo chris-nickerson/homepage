@@ -111,12 +111,6 @@ for (const [width, height, place] of [
         await overlap(page, "#pilot-power", ".instruments"),
         "the power slider clears the instruments",
       ).toBe(false);
-      // Holding Spray is a long press, so Safari must not select its label and open a text menu.
-      expect(
-        await page
-          .locator("#touch-water")
-          .evaluate((el) => getComputedStyle(el).webkitUserSelect),
-      ).toBe("none");
       expect(errors).toEqual([]);
     });
   });

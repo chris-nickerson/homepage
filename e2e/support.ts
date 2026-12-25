@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { Box3, Matrix4, Vector3 } from "three";
 import { isJet } from "../src/fleet";
 import type { FlightHook } from "../src/main";
+import type { PlaceId } from "../src/simulation/inlet/places";
 
 export type Stats = ReturnType<FlightHook["stats"]>;
 
@@ -31,8 +32,26 @@ export function stats(page: Page) {
 export async function flyFor(page: Page, seconds: number) {
   const { elapsed } = await stats(page);
   await page.waitForFunction(
-    (until) => window.__AFTER_RAIN__!.stats().elapsed >= until,
+    (until) => window.__AFTER_RAIN__!.stats().elapsed > until,
     elapsed + seconds,
+  );
+}
+
+/** Opens the list of places and chooses one to fly to. The flight cuts to its approach a moment later. */
+export async function visit(page: Page, id: PlaceId) {
+  await page.getByRole("button", { name: "Meet Chris", exact: true }).click();
+  await page.locator(`#places [data-visit="${id}"]`).click();
+}
+
+/** Waits for a guided arrival to touch the water at this place. */
+export async function touchdown(page: Page, id: PlaceId) {
+  await page.waitForFunction(
+    (id) => {
+      const arrival = window.__AFTER_RAIN__!.stats().arrival;
+      return arrival?.place === id && arrival.stage === "water";
+    },
+    id,
+    { timeout: 45_000 },
   );
 }
 
@@ -105,13 +124,15 @@ export function expectAircraftInFrame(now: Stats) {
   expect(b.far, "the aircraft is ahead of the camera").toBeLessThan(1);
 }
 
-/** Where a point in the world shows on the page, in pixels, and whether it is in view. */
+/** Where a point in the world shows on the page, in pixels, and whether it is in view. Its depth is below 1
+ * ahead of the camera and above 1 behind it. */
 export function onPage(page: Page, now: Stats, point: Vector3) {
   const { width, height } = page.viewportSize()!;
   const { x, y, z } = project(now, point);
   return {
     x: ((1 + x) * width) / 2,
     y: ((1 - y) * height) / 2,
+    depth: z,
     visible: Math.abs(z) < 1 && Math.abs(x) < 0.96 && Math.abs(y) < 0.92,
   };
 }
@@ -124,27 +145,40 @@ export function expectNoHorizontalScroll(page: Page) {
     .toBe(true);
 }
 
-/** The rendered scene alone, reduced to 32 × 24 RGB values so lighting changes show and noise does not. */
-export async function sceneSamples(
-  page: Page,
-  clip?: { x: number; y: number; width: number; height: number },
-) {
-  const screenshot = await page.screenshot({
-    clip,
-    style:
-      "#experience > :not(#scene), body > :not(#experience) {visibility:hidden!important}",
-  });
-  return page.evaluate(async (png) => {
-    const image = new Image();
-    image.src = "data:image/png;base64," + png;
-    await image.decode();
-    const ctx = new OffscreenCanvas(32, 24).getContext("2d")!;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(image, 0, 0, 32, 24);
-    return Array.from(ctx.getImageData(0, 0, 32, 24).data).filter(
-      (_, i) => i % 4 !== 3,
-    );
-  }, screenshot.toString("base64"));
+/** Hides everything but the rendered scene in a screenshot. */
+export const sceneOnly =
+  "#experience > :not(#scene), body > :not(#experience) {visibility:hidden!important}";
+
+type Region = { x: number; y: number; width: number; height: number };
+
+/** A picture, or a region of it, reduced to 32 × 24 RGB values so lighting changes show and noise does not. */
+export function samples(page: Page, png: Buffer, region?: Region) {
+  return page.evaluate(
+    async ({ png, region }) => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + png;
+      await image.decode();
+      const ctx = new OffscreenCanvas(32, 24).getContext("2d", {
+        willReadFrequently: true,
+      })!;
+      ctx.imageSmoothingQuality = "high";
+      const { x, y, width, height } = region ?? {
+        x: 0,
+        y: 0,
+        width: image.width,
+        height: image.height,
+      };
+      ctx.drawImage(image, x, y, width, height, 0, 0, 32, 24);
+      return Array.from(ctx.getImageData(0, 0, 32, 24).data).filter(
+        (_, i) => i % 4 !== 3,
+      );
+    },
+    { png: png.toString("base64"), region },
+  );
+}
+
+export async function sceneSamples(page: Page, clip?: Region) {
+  return samples(page, await page.screenshot({ clip, style: sceneOnly }));
 }
 
 /** Mean absolute difference per RGB channel, on a 0–255 scale. */

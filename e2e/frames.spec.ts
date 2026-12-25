@@ -29,6 +29,14 @@ test("the aircraft moves on every displayed frame at 60, 120 and 144 Hz", async 
     120: 0,
     144: 0,
   });
+  const inlet = await stepper.evaluate(({ sim }) => ({
+    wind: sim.flight.valley === sim.world.wind,
+    ground: sim.flight.surfaceHeight === sim.world.surfaceHeight,
+  }));
+  expect(inlet, "the flight has the inlet's wind and drawn ground").toEqual({
+    wind: true,
+    ground: true,
+  });
 });
 
 test("a tab hidden during startup comes back to one frame loop", async ({

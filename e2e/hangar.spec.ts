@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { collectErrors, expectAircraftInFrame, ready, stats } from "./support";
+import {
+  collectErrors,
+  expectAircraftInFrame,
+  ready,
+  stats,
+  visit,
+} from "./support";
 
 for (const [width, height] of [
   [1440, 900],
@@ -8,7 +14,7 @@ for (const [width, height] of [
   test.describe(`${width}×${height}`, () => {
     test.use({ viewport: { width, height }, hasTouch: width < 600 });
 
-    test("each aircraft flies in, and the choice survives a reload", async ({
+    test("each aircraft can be chosen, and the choice survives a visit and a reload", async ({
       page,
     }) => {
       const errors = collectErrors(page);
@@ -17,12 +23,7 @@ for (const [width, height] of [
       const hangar = page.getByRole("button", { name: "Hangar", exact: true });
       await expect(hangar).toBeEnabled();
       expect((await stats(page)).aircraftId).toBe("survey");
-      for (const [id, place] of [
-        ["survey", "memory"],
-        ["kestrel", "dock"],
-        ["alder", "workshop"],
-        ["marlin", "dock"],
-      ]) {
+      for (const id of ["survey", "kestrel", "alder", "marlin"]) {
         await hangar.click();
         const dialog = page.getByRole("dialog", { name: "The hangar" });
         const options = dialog.locator("[data-aircraft]");
@@ -42,20 +43,19 @@ for (const [width, height] of [
           before.onWater,
         );
         expect(after.arrival?.place).toBe(before.arrival?.place);
-        await page
-          .getByRole("button", { name: "Meet Chris", exact: true })
-          .click();
-        await page.locator(`[data-visit="${place}"]`).click();
+        // The guided path is the same for every aircraft, so only one flies it. Marlin is then chosen
+        // at the berth.
+        if (id !== "alder") continue;
+        await visit(page, "workshop");
         await page.waitForFunction(
-          (place) => window.__AFTER_RAIN__!.stats().arrival?.place === place,
-          place,
+          () => window.__AFTER_RAIN__!.stats().arrival?.place === "workshop",
         );
         await expect(page.locator("#place-panel")).toBeVisible({
           timeout: 16_000,
         });
         const landed = await stats(page);
         expect(landed.aircraftId).toBe(id);
-        expect(landed.arrival?.place).toBe(place);
+        expect(landed.arrival?.place).toBe("workshop");
         expect(landed.onWater).toBe(true);
         expect(landed.position[1]).toBeLessThan(8);
       }

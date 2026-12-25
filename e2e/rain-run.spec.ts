@@ -4,6 +4,7 @@ import {
   ready,
   startStepper,
   stats,
+  touchdown,
   touchscreen,
 } from "./support";
 
@@ -103,14 +104,7 @@ test.describe("desktop", () => {
     await page
       .getByRole("button", { name: "Land at the field station", exact: true })
       .click();
-    await page.waitForFunction(
-      () => {
-        const arrival = window.__AFTER_RAIN__!.stats().arrival;
-        return arrival?.place === "memory" && arrival.stage === "water";
-      },
-      null,
-      { timeout: 45_000 },
-    );
+    await touchdown(page, "memory");
     expect(errors).toEqual([]);
   });
 });

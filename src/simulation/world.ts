@@ -135,8 +135,6 @@ export async function createWorld(
   const buildings = createBuildings(scene);
   const rivers = createRivers(scene);
   const clouds = createClouds(pipeline.clouds, low, pipeline.view, uniforms);
-  // Made before the storm, so that bolts draw in front of the falls. The two share an origin, and three.js
-  // then draws them in the order they were made.
   const cascades = await createCascades(
     scene,
     closeGround.heightAt,

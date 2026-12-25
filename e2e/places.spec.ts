@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { profile } from "../src/page/profile";
+import { placeContent, profile } from "../src/page/profile";
 import {
   collectErrors,
   expectAircraftInFrame,
@@ -9,6 +9,7 @@ import {
   onPage,
   ready,
   stats,
+  visit,
 } from "./support";
 
 const stories = [
@@ -83,11 +84,22 @@ for (const [width, height] of [
       await introduction.focus();
       await page.keyboard.press("Enter");
       await expect(page.locator("#places")).toBeVisible();
-      for (const stop of await page.locator("#places article").all())
-        await expect(stop.getByRole("button")).toHaveText([
+      for (const [id, { name, story, summary }] of Object.entries(
+        placeContent,
+      )) {
+        const card = page
+          .locator("#places article")
+          .filter({ has: page.locator(`[data-visit="${id}"]`) });
+        await expect(card.locator("p, h3")).toHaveText([name, story, summary]);
+        await expect(card.locator(".place-print use")).toHaveAttribute(
+          "href",
+          `./places.svg#${id}`,
+        );
+        await expect(card.getByRole("button")).toHaveText([
           "Fly in",
           "Read now",
         ]);
+      }
 
       for (const [id, heading] of stories) {
         if (id !== "memory")
@@ -243,10 +255,7 @@ for (const [width, height] of [
       await page.goto("./");
       await ready(page);
       for (const [id] of stories) {
-        await page
-          .getByRole("button", { name: "Meet Chris", exact: true })
-          .click();
-        await page.locator(`[data-visit="${id}"]`).click();
+        await visit(page, id);
         await page.waitForFunction(
           (id) => window.__AFTER_RAIN__!.stats().arrival?.place === id,
           id,
