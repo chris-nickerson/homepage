@@ -64,6 +64,7 @@ test("flight buttons announce their shortcut keys", () => {
   assert.deepEqual(announced, {
     autopilot: "Escape",
     "end-run": "Escape",
+    "leave-place": "Escape",
     "reset-view": "R",
     flyby: "V",
     "postcard-camera": "C",

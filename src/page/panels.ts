@@ -92,23 +92,15 @@ export function showPilot(sim: Simulation) {
     Math.round(flight.throttle * 100),
   );
   setText($("power-value"), `${Math.round(flight.throttle * 100)}%`);
+  const place = landed ? sim.nearestLandingPlace() : flight.approach;
+  if (!landed && !place) return;
   $("takeoff").hidden = !landed;
   $<HTMLButtonElement>("takeoff").disabled = flight.takingOff;
   setText($("takeoff"), flight.takingOff ? "Gathering speed…" : "Take off");
-  const nearby = sim.nearestLandingPlace();
-  $("landing-story").hidden = !landed || !nearby || flight.speed > 12;
-  setText(
-    $("landing-story"),
-    nearby ? placeContent[nearby].action : "Read the story",
-  );
-  setText(
-    $("landing-kicker"),
-    landed
-      ? nearby
-        ? placeContent[nearby].name
-        : "The inlet"
-      : "Your approach · " + placeContent[flight.approach ?? "memory"].name,
-  );
+  $("landing-story").hidden = !landed || !place || flight.speed > 12;
+  if (place) setText($("landing-story"), placeContent[place].action);
+  const name = place ? placeContent[place].name : "The inlet";
+  setText($("landing-kicker"), landed ? name : `Your approach · ${name}`);
   setText(
     $("landing-title"),
     landed
@@ -197,8 +189,8 @@ function showRainRun(sim?: Simulation) {
   const active = !!sim?.rainRun.active;
   $("experience").classList.toggle("rain-running", active);
   if (!sim || !active || sim.map) {
-    for (const id of ["rain-panel", "water-aim", "grove-label"])
-      $(id).hidden = true;
+    for (const el of [$("rain-panel"), $("water-aim"), $("grove-label")])
+      el.hidden = true;
     return;
   }
   $("rain-panel").hidden = false;
@@ -241,16 +233,16 @@ function showRainRun(sim?: Simulation) {
   $("rain-retry").hidden = run.complete || !run.missed;
   const guide = sim.rainGuide();
   const place = (
-    id: string,
+    el: HTMLElement,
     { visible, x, y }: typeof guide.aim,
     wanted: boolean,
   ) => {
-    $(id).hidden = !wanted || !visible;
-    $(id).style.left = `${x}px`;
-    $(id).style.top = `${y}px`;
+    el.hidden = !wanted || !visible;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
   };
-  place("water-aim", guide.aim, !(jet && run.complete));
-  place("grove-label", guide.grove, guide.distance >= 350 && !run.complete);
+  place($("water-aim"), guide.aim, !(jet && run.complete));
+  place($("grove-label"), guide.grove, guide.distance >= 350 && !run.complete);
   $("water-aim").classList.toggle("on-target", run.aimed);
   setText($("grove-label-name"), run.grove.name);
   setText($("grove-distance"), `${Math.round(guide.distance / 10) * 10} m`);
