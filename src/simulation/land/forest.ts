@@ -97,9 +97,9 @@ function distantMaterial(
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <map_fragment>",
       `#include <map_fragment>
-      float shelter = landscapeAt(vTreeWorld.xz).r;
+      float shade = landscapeAt(vTreeWorld.xz).r;
       float crown = smoothstep(.08,.91,vMapUv.y);
-      float lit = smoothstep(-.28,.55,vBranchLight + crown*.32) * (1.-shelter*.86)*(.50+.50*vClearing);
+      float lit = smoothstep(-.28,.55,vBranchLight + crown*.32) * (1.-shade*.86)*(.50+.50*vClearing);
       diffuseColor.rgb *= mix(vec3(.28,.44,.49),vec3(1.45,1.22,.77),lit)*(.49+.52*crown);`,
     );
   };
@@ -310,6 +310,7 @@ export async function plantForest(
   /** Draws fewer trees, all of them in their simpler form. */
   function setLowPower(value: boolean) {
     for (const lod of lods) lod.levels[1].distance = value ? 0 : farDistance;
+    // `scatterTrees` can stop short of the number it was asked for.
     for (const foliage of meshes)
       foliage.count = value
         ? Math.ceil(

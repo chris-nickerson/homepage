@@ -192,7 +192,7 @@ test("resolution changes preserve the paused lens and draw the first resized fra
   expect(result.color).toBeGreaterThan(0);
 });
 
-test("GPU timings are measured, slow ones lower the pixel ratio, and it can rise again", async ({
+test("GPU timings are measured, slow ones lower the pixel ratio and thin the forest, and both can recover", async ({
   page,
 }) => {
   const stepper = await startStepper(page);
@@ -221,17 +221,23 @@ test("GPU timings are measured, slow ones lower the pixel ratio, and it can rise
     gpu.timerQueries,
   );
 
-  const ratios = await stepper.evaluate(({ sim, step }) => {
+  const { base, lowered, raised } = await stepper.evaluate(({ sim, step }) => {
     // Frames cost nothing here; the injected timings decide.
     sim["render"] = () => {};
-    const base = sim.renderer.getPixelRatio();
+    let thinned = false;
+    sim.world.setLowPower = (value) => {
+      thinned = value;
+    };
+    const look = () => ({ ratio: sim.renderer.getPixelRatio(), thinned });
+    const base = look();
     sim["renderMetrics"].gpu = () => ({ medianMs: 30, p95Ms: 32 });
     for (let i = 0; i < 9 * 60; i++) step(60);
-    const lowered = sim.renderer.getPixelRatio();
+    const lowered = look();
     sim["adaptiveQuality"].nextRatio = (_, base) => base;
     step(60);
-    return { base, lowered, raised: sim.renderer.getPixelRatio() };
+    return { base, lowered, raised: look() };
   });
-  expect(ratios.lowered).toBeLessThan(ratios.base);
-  expect(ratios.raised).toBe(ratios.base);
+  expect(lowered.ratio).toBeLessThan(base.ratio);
+  expect(lowered.thinned, "a slow GPU draws fewer trees").toBe(true);
+  expect(raised, "the full forest returns with the resolution").toEqual(base);
 });
