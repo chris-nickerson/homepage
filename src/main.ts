@@ -119,7 +119,7 @@ function travel(move: (simulation: Simulation) => void) {
   );
   travelTimer = timer;
 }
-function startRainRun(index = 0, fresh = false) {
+function startRainRun(index: number, fresh = false) {
   return travel((simulation) => {
     simulation.startRainRun(index, fresh);
     setPilot(true);
@@ -279,8 +279,8 @@ function visit(id: PlaceId) {
   return travel((simulation) => {
     simulation.visit(id);
     const c = placeContent[id];
-    $("place-title").textContent = c.title;
-    $("place-subtitle").textContent = c.subtitle;
+    $("place-name").textContent = c.name;
+    $("place-story").textContent = c.story;
     $("place-copy").textContent = c.copy;
     $("place-read").textContent = c.action;
     $("scene").focus({ preventScroll: true });

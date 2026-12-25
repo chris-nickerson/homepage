@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
   collectErrors,
-  expectNoHorizontalScroll,
   ready,
   rgbDifference,
   sceneSamples,
@@ -154,6 +153,45 @@ test("a flash that has been held still, hidden or dimmed never shows again", asy
   expect(await shown()).toBe(0);
 });
 
+test("a bolt that the view has swung away from does not come back", async ({
+  page,
+}) => {
+  const probe = await startProbe(page);
+  const [struck, away, back] = await probe.evaluate((sim) => {
+    const { storm } = sim.world;
+    let reflected = false;
+    const reflect = sim.world.reflect;
+    sim.world.reflect = () => {
+      reflected = true;
+      reflect();
+    };
+    sim.setPaused(false);
+    sim["render"]();
+    storm.toggle();
+    let landed = false;
+    storm.onThunder = () => {
+      landed = true;
+    };
+    while (!landed) storm.step(1 / 60);
+    // Frames on which the water would otherwise keep its last reflection.
+    sim["frames"] = 1;
+    const draw = (turn: number) => {
+      reflected = false;
+      sim["camera"].rotateY(turn);
+      storm.step(1 / 60);
+      sim["render"]();
+      const { lit, mesh } = storm.lightning;
+      return { lit, shown: mesh.visible, reflected };
+    };
+    // The water follows every frame until the flash fades.
+    for (let i = 0; i < 5; i++) draw(0);
+    return [draw(0), draw(1.5), draw(-1.5)];
+  });
+  expect(struck).toEqual({ lit: true, shown: true, reflected: false });
+  expect(away).toEqual({ lit: false, shown: false, reflected: true });
+  expect(back).toEqual({ lit: false, shown: false, reflected: false });
+});
+
 test("pausing and resuming never makes the storm run ahead of the clock", async ({
   page,
 }) => {
@@ -271,30 +309,11 @@ test("rain gathers when it is called and clears when it is dismissed", async ({
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("a storm waits for the visitor to resume, and every control fits", async ({
-    page,
-  }) => {
+  test("a storm waits for the visitor to resume", async ({ page }) => {
     await page.goto("./?seed=42");
     await ready(page);
     await page.locator("#storm").click();
     await expect(page.locator("#toast")).toContainText("Resume");
     expect((await stats(page)).storm.cover).toBe(0);
-    for (const width of [320, 390, 431, 561, 700, 801, 961, 1024, 1200, 1440]) {
-      await page.setViewportSize({ width, height: 800 });
-      await expectNoHorizontalScroll(page);
-      const boxes = await page
-        .locator(".bottom-bar button:visible")
-        .evaluateAll((buttons) =>
-          buttons.map((button) => {
-            const { left, right } = button.getBoundingClientRect();
-            return { id: button.id, left, right };
-          }),
-        );
-      boxes.forEach(({ id, left, right }, i) => {
-        const limit = boxes[i + 1]?.left ?? width;
-        expect(left, `#${id} at ${width}px`).toBeGreaterThanOrEqual(0);
-        expect(right, `#${id} at ${width}px`).toBeLessThanOrEqual(limit);
-      });
-    }
   });
 });

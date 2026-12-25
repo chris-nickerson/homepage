@@ -150,7 +150,12 @@ export class InletStorm {
       seen *
       (1 - smoothstep(DECK_BASE - 50, DECK_BASE + 650, camera.position.y));
     // From above the deck, or over the map, only the glow inside the cloud shows.
-    const channelInView = u.uBelow.value >= 0.5;
+    // A bolt counts as gone once its middle passes a side of the view, so that swinging the view back does
+    // not show it again. The camera has just moved, so its matrices are a frame old until they are updated.
+    camera.updateMatrixWorld();
+    const middle = lightning.light.clone().project(camera);
+    const channelInView =
+      u.uBelow.value >= 0.5 && middle.z < 1 && Math.abs(middle.x) < 1;
     // A paused frame stays on screen, so a flash ends at once in it.
     const limit = paused ? 0 : seen * (this.reduced.matches ? 0.2 : 1);
     lightning.show(limit, channelInView);

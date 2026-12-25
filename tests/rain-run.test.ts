@@ -16,7 +16,7 @@ test("a rain run only counts water that lands in the active grove", () => {
   assert.equal(run.progress, 0);
   run.deposit(groves[0].x, groves[0].z, 90);
   assert.equal(run.progress, 0.5);
-  run.start(f, 0);
+  run.start(f, 0, false);
   assert.equal(run.progress, 0.5, "retry retains useful water");
   run.deposit(groves[0].x, groves[0].z, 90);
   assert.equal(run.complete, true);

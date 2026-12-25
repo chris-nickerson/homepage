@@ -62,8 +62,6 @@ export class LookAround {
         host.removeEventListener("pointerup", up);
         host.removeEventListener("pointercancel", up);
         host.removeEventListener("lostpointercapture", up);
-        if (host.hasPointerCapture(e.pointerId))
-          host.releasePointerCapture(e.pointerId);
       };
       host.addEventListener("pointermove", move, { signal });
       host.addEventListener("pointerup", up, { signal });

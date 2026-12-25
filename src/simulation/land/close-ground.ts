@@ -56,13 +56,8 @@ export function createCloseGround(
       a.setY(i, T.MathUtils.lerp(terrainHeight(xx, zz), coarse(xx, zz), edge));
     }
     g.computeVertexNormals();
-    if (low) {
-      patch = terrainTiles(g, patchMaterial, segments / 4);
-    } else {
-      const mesh = new T.Mesh(g, patchMaterial);
-      mesh.receiveShadow = true;
-      patch = new T.Group().add(mesh);
-    }
+    // Low-end devices get 16 tiles, so that those out of view are not drawn. Others get one.
+    patch = terrainTiles(g, patchMaterial, low ? segments / 4 : segments);
     for (const tile of patch.children as T.Mesh[])
       omitLakeBed(tile.geometry, WATER_SIZE);
     scene.add(patch);

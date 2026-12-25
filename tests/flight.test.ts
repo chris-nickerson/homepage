@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { PlaneGeometry } from "three";
 import { type AircraftId, fleet } from "../src/fleet";
 import { Flight, type FlightInput } from "../src/simulation/flight/flight";
 import { FLOAT_HEIGHT } from "../src/simulation/flight/float-contact";
@@ -7,7 +8,6 @@ import { places, type PlaceId } from "../src/simulation/inlet/places";
 import {
   riverCenter,
   terrainHeight,
-  terrainMeshHeight,
   WORLD_SIZE,
 } from "../src/simulation/inlet/terrain";
 import { inletRoute } from "../src/simulation/inlet/routes";
@@ -15,6 +15,7 @@ import { ValleyWind } from "../src/simulation/inlet/valley-wind";
 import { groves } from "../src/simulation/inlet/groves";
 import { landscapeMap } from "../src/simulation/inlet/landscape";
 import { gridPoint } from "../src/simulation/math";
+import { gridHeight } from "../src/simulation/land/height-grid";
 import { RainRun } from "../src/simulation/release/rain-run";
 
 const ids = Object.keys(fleet) as AircraftId[];
@@ -121,20 +122,20 @@ test("a high pass clears the summit and the low-detail mesh, then descends smoot
   f.position.set(2870, 2690, -2600);
   f.setThrottle(1);
   const segments = 300;
-  f.surfaceHeight = (x, z) =>
-    terrainMeshHeight(x, z, segments, (index) =>
-      terrainHeight(
-        ((index % (segments + 1)) / segments - 0.5) * WORLD_SIZE,
-        (Math.floor(index / (segments + 1)) / segments - 0.5) * WORLD_SIZE,
-      ),
-    );
+  const grid = new PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segments, segments);
+  grid.rotateX(-Math.PI / 2);
+  const points = grid.getAttribute("position");
+  for (let i = 0; i < points.count; i++)
+    points.setY(i, terrainHeight(points.getX(i), points.getZ(i)));
+  const meshHeight = gridHeight(grid);
+  f.surfaceHeight = meshHeight;
   let peak = 0;
   for (let i = 0; i < 60 * 30; i++) {
     const previous = f.position.y;
     assert.equal(f.step(dt, neutral), undefined);
     const { x, y, z } = f.position;
     peak = Math.max(peak, y);
-    assert.ok(y >= Math.max(terrainHeight(x, z), f.surfaceHeight(x, z)) + 20);
+    assert.ok(y >= Math.max(terrainHeight(x, z), meshHeight(x, z)) + 20);
     assert.ok(previous - y < 1);
   }
   assert.ok(peak > 3300);
@@ -513,7 +514,7 @@ test("a run or a boundary cut starts in trim, so the first tick does not jolt th
     const entries = groves.map((_, i) => {
       const f = manual(id);
       f.valley = wind;
-      new RainRun().start(f, i);
+      new RainRun().start(f, i, false);
       return f;
     });
     const returned = manual(id);

@@ -1,6 +1,14 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { collectErrors, ready, stats, touchscreen } from "./support";
+import {
+  collectErrors,
+  ready,
+  rgbDifference,
+  samples,
+  sceneOnly,
+  stats,
+  touchscreen,
+} from "./support";
 
 /** Seed, viewport width and moment of each tile in inlet-views.png, left to right. */
 const views = [
@@ -23,59 +31,6 @@ const tileOffsets = views.map((_, i) =>
       0,
     ),
 );
-
-/** Mean absolute RGB difference from the approved tile after both shrink to 32 × 24. */
-async function differenceFromApproved(
-  page: Page,
-  shot: Buffer,
-  left: number,
-  tileWidth: number,
-) {
-  const approved = await readFile(new URL("inlet-views.png", import.meta.url));
-  return page.evaluate(
-    async ({ approved, shot, left, tileWidth }) => {
-      async function decode(data: string) {
-        const image = new Image();
-        image.src = "data:image/png;base64," + data;
-        await image.decode();
-        return image;
-      }
-      const [reference, current] = await Promise.all([
-        decode(approved),
-        decode(shot),
-      ]);
-      const ctx = new OffscreenCanvas(32, 24).getContext("2d", {
-        willReadFrequently: true,
-      })!;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(current, 0, 0, 32, 24);
-      const actual = ctx.getImageData(0, 0, 32, 24).data;
-      ctx.drawImage(
-        reference,
-        left,
-        0,
-        tileWidth,
-        reference.height,
-        0,
-        0,
-        32,
-        24,
-      );
-      const expected = ctx.getImageData(0, 0, 32, 24).data;
-      let delta = 0;
-      for (let i = 0; i < expected.length; i += 4)
-        for (let c = 0; c < 3; c++)
-          delta += Math.abs(actual[i + c] - expected[i + c]);
-      return delta / (32 * 24 * 3);
-    },
-    {
-      approved: approved.toString("base64"),
-      shot: shot.toString("base64"),
-      left,
-      tileWidth,
-    },
-  );
-}
 
 /** Banks right then left with the keyboard, or with the touch stick in portrait. */
 async function steerBothWays(page: Page, portrait: boolean) {
@@ -154,15 +109,23 @@ views.forEach(([seed, width, moment], i) => {
         await page.clock.resume();
       }
       const shot = await page.locator("#scene canvas").screenshot({
-        style:
-          "#experience > :not(#scene),body > :not(#experience) {visibility:hidden!important}",
+        style: sceneOnly,
       });
       await testInfo.attach("render", { body: shot, contentType: "image/png" });
-      const tileWidth = Math.round((tileHeight * width) / height);
+      const approved = await samples(
+        page,
+        await readFile(new URL("inlet-views.png", import.meta.url)),
+        {
+          x: tileOffsets[i],
+          y: 0,
+          width: Math.round((tileHeight * width) / height),
+          height: tileHeight,
+        },
+      );
       // Matching renders measure about three levels of 255 from their tiles. Six leaves room for driver
       // noise and still rejects a frame partway to another look, which measures about ten.
       expect(
-        await differenceFromApproved(page, shot, tileOffsets[i], tileWidth),
+        rgbDifference(approved, await samples(page, shot)),
         `compare the attached render with tile ${i + 1} from the left in e2e/inlet-views.png; if the change is intended, replace that tile`,
       ).toBeLessThanOrEqual(6);
       if (moment === "home") await launch.click();

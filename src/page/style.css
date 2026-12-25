@@ -1463,7 +1463,7 @@ kbd {
   }
 }
 
-/* Watershed map */
+/* Watershed map. CameraFraming.frameMap repeats the panel's usual width, and the breakpoints that make it a strip. */
 .watershed-panel {
   position: absolute;
   left: 45px;
@@ -1680,6 +1680,7 @@ kbd {
   justify-content: flex-end;
   gap: clamp(8px, 1.6vw, 24px);
 }
+/* CameraFraming.arrival keeps the aircraft clear of these words, and allows for how far they reach. */
 .place-panel {
   position: absolute;
   bottom: 128px;

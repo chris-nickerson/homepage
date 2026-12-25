@@ -10,7 +10,7 @@ export class WatershedStore {
 
   constructor(
     private readonly storage: () => Pick<Storage, "getItem" | "setItem">,
-    private readonly isFocused: () => boolean = () => false,
+    private readonly isFocused: () => boolean,
   ) {}
 
   private adopt(watershed: Watershed, stored: string | null) {
@@ -52,10 +52,7 @@ export class WatershedStore {
 
   /** Saves, unless another tab saved first: then it takes that up instead. Returns whether the
    * watershed changed. */
-  save(
-    watershed: Watershed,
-    reason: "periodic" | "blur" | "reset" = "periodic",
-  ) {
+  save(watershed: Watershed, reason: "periodic" | "blur" | "reset") {
     try {
       const storage = this.storage();
       if (reason !== "reset") {

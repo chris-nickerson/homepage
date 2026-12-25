@@ -35,6 +35,21 @@ function renderLinks(host: HTMLElement) {
     host.append(row);
   }
 }
+function renderPlaceCards(host: HTMLElement) {
+  const template = $<HTMLTemplateElement>("place-card");
+  for (const [id, content] of Object.entries(placeContent)) {
+    const card = template.content.cloneNode(true) as DocumentFragment;
+    card
+      .querySelector(".place-print use")!
+      .setAttribute("href", `./places.svg#${id}`);
+    card.querySelector(".sheet-kicker")!.textContent = content.name;
+    card.querySelector("h3")!.textContent = content.story;
+    card.querySelector(".place-summary")!.textContent = content.summary;
+    card.querySelector<HTMLElement>("[data-visit]")!.dataset.visit = id;
+    card.querySelector<HTMLElement>("[data-story]")!.dataset.story = id;
+    host.append(card);
+  }
+}
 function bindTripPhotoViewer() {
   const viewer = $<HTMLDialogElement>("trip-photo-viewer");
   const image = viewer.querySelector("img")!;
@@ -74,6 +89,7 @@ export function populateProfile() {
   renderBio($("bio"));
   renderParagraphs($("about-personal"), profile.aboutMe);
   renderLinks($("contact-links"));
+  renderPlaceCards($("place-list"));
   bindTripPhotoViewer();
 }
 
@@ -112,10 +128,10 @@ export function renderStory(id: PlaceId) {
         print.href.baseVal !== `./places.svg#${id}`,
       ),
     );
-  $("story-kicker").textContent = content.title;
-  $("story-heading").textContent = `${content.subtitle}.`;
+  $("story-kicker").textContent = content.name;
+  $("story-heading").textContent = `${content.story}.`;
   const body = $("story-body");
   body.replaceChildren();
   storyBodies[id](body);
-  $("story-visit").textContent = `Fly to ${content.title.toLowerCase()}`;
+  $("story-visit").textContent = `Fly to ${content.name.toLowerCase()}`;
 }
