@@ -5,7 +5,8 @@ import type { Simulation } from "../src/simulation/simulation";
 
 const buttons = ["M", "P", "R", "T", "V"];
 
-/** The flight's keys on a stand-in page that has only the flight view, a link and a button for each letter. */
+/** The flight's keys on a stand-in page that has only the flight view, a link and a button for each letter.
+ * The body has the focus when nothing else does. */
 function listen(t: TestContext) {
   const done: string[] = [];
   const hidden = new Set<string>();
@@ -20,11 +21,12 @@ function listen(t: TestContext) {
     querySelector: () => ({ style: {} }),
   });
   const page = Object.fromEntries(
-    ["scene", "link", ...buttons].map((name) => [name, element(name)]),
+    ["scene", "body", "link", ...buttons].map((name) => [name, element(name)]),
   );
   const listeners: Record<string, (event: object) => void> = {};
   const document = {
     activeElement: page.scene,
+    body: page.body,
     addEventListener() {},
   };
   const focus = (name: string) => (document.activeElement = page[name]);
@@ -89,11 +91,7 @@ test("a button's key works from the flight and from any button", (t) => {
     assert.deepEqual(press("c", "Escape"), ["C", "let go"]);
   }
   sim.arrival = {};
-  assert.deepEqual(
-    press("t", "w"),
-    ["T"],
-    "at a place, the weather but not the controls",
-  );
+  assert.deepEqual(press("t"), ["T"], "the weather at a place");
 });
 
 test("a letter does nothing in a shortcut, while held, or away from the flight", (t) => {
@@ -120,6 +118,15 @@ test("steering keys and Space leave a focused button alone", (t) => {
   assert.deepEqual(press(" ", "w", "ArrowUp", "="), []);
   focus("scene");
   assert.deepEqual(press(" ", "w"), ["release", "steer"]);
+});
+
+test("steering keys do nothing at a place", (t) => {
+  const { sim, focus, press } = listen(t);
+  sim.arrival = {};
+  for (const name of ["scene", "body"]) {
+    focus(name);
+    assert.deepEqual(press("w"), [], name);
+  }
 });
 
 test("a key that hides the focused button hands focus to the flight", (t) => {
