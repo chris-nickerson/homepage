@@ -18,8 +18,8 @@ export function shoreline(
   detail = false,
 ) {
   const a = geometry.getAttribute("position"),
-    nx = geometry.parameters.widthSegments!,
-    nz = geometry.parameters.heightSegments!;
+    nx = geometry.parameters.widthSegments,
+    nz = geometry.parameters.heightSegments;
   const positions: number[] = [],
     uv: number[] = [],
     indices: number[] = [];

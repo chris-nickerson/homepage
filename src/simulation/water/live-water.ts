@@ -171,7 +171,7 @@ void main(){
   }
   /** Presses on the water around a point for one tick. `push` is an acceleration in m/s^2, down when
    * negative, and `foam` the coverage it adds per second. */
-  press(x: number, z: number, radius: number, push: number, foam = 0) {
+  press(x: number, z: number, radius: number, push: number, foam: number) {
     if (this.count === SOURCES) return;
     this.sources[this.count].set(x, z, radius, push);
     this.foam[this.count++] = foam;

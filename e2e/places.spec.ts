@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { placeContent, profile } from "../src/page/profile";
+import type { PlaceId } from "../src/simulation/inlet/places";
 import {
   collectErrors,
   expectAircraftInFrame,
@@ -12,11 +13,10 @@ import {
   visit,
 } from "./support";
 
-const stories = [
-  ["memory", "A little about me."],
-  ["workshop", "A few things I’ve built."],
-  ["dock", "Away from the keyboard."],
-] as const;
+const places = Object.entries(placeContent) as [
+  PlaceId,
+  (typeof placeContent)[PlaceId],
+][];
 
 for (const [width, height] of [
   [1440, 900],
@@ -84,9 +84,7 @@ for (const [width, height] of [
       await introduction.focus();
       await page.keyboard.press("Enter");
       await expect(page.locator("#places")).toBeVisible();
-      for (const [id, { name, story, summary }] of Object.entries(
-        placeContent,
-      )) {
+      for (const [id, { name, story, summary }] of places) {
         const card = page
           .locator("#places article")
           .filter({ has: page.locator(`[data-visit="${id}"]`) });
@@ -101,18 +99,19 @@ for (const [width, height] of [
         ]);
       }
 
-      for (const [id, heading] of stories) {
+      for (const [id, content] of places) {
         if (id !== "memory")
           await page
             .getByRole("button", { name: "Meet Chris", exact: true })
             .click();
         await page.locator(`[data-story="${id}"]`).first().click();
         const story = page.locator("#story");
-        const { name } = placeContent[id];
-        await expect(page.locator("#story-kicker")).toHaveText(name);
-        await expect(page.locator("#story-heading")).toHaveText(heading);
+        await expect(page.locator("#story-kicker")).toHaveText(content.name);
+        await expect(page.locator("#story-heading")).toHaveText(
+          `${content.story}.`,
+        );
         await expect(page.locator("#story-visit")).toHaveText(
-          `Fly to ${name.toLowerCase()}`,
+          `Fly to ${content.name.toLowerCase()}`,
         );
         const print = story.locator("#story-print use");
         await expect(print).toHaveAttribute("href", `./places.svg#${id}`);
@@ -252,8 +251,9 @@ test("a story's button flies to the place it is about", async ({ page }) => {
   await page.getByRole("button", { name: "All stories" }).click();
   await page.locator('[data-story="dock"]').click();
   await page.locator("#story-visit").click();
-  await page.waitForFunction(() => window.__AFTER_RAIN__!.stats().arrival);
-  expect((await stats(page)).arrival!.place).toBe("dock");
+  await expect
+    .poll(async () => (await stats(page)).arrival?.place)
+    .toBe("dock");
 });
 
 for (const [width, height] of [
@@ -271,7 +271,7 @@ for (const [width, height] of [
       const errors = collectErrors(page);
       await page.goto("./");
       await ready(page);
-      for (const [id] of stories) {
+      for (const [id, content] of places) {
         await visit(page, id);
         await page.waitForFunction(
           (id) => window.__AFTER_RAIN__!.stats().arrival?.place === id,
@@ -282,6 +282,10 @@ for (const [width, height] of [
         await expect(page.locator("#place-panel")).toBeVisible({
           timeout: 8000,
         });
+        await expect(page.locator("#place-name")).toHaveText(content.name);
+        await expect(page.locator("#place-story")).toHaveText(content.story);
+        await expect(page.locator("#place-copy")).toHaveText(content.copy);
+        await expect(page.locator("#place-read")).toHaveText(content.action);
         await expect(
           page.getByRole("button", { name: "Back to the sky", exact: true }),
         ).toHaveCount(1);

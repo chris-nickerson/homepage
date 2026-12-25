@@ -1,4 +1,4 @@
-import { clamp, fbm, noise, smoothstep } from "../math";
+import { fbm, noise, smoothstep } from "../math";
 
 /** Metres along each side of the detailed land and its watershed. The flight stays well inside. */
 export const WORLD_SIZE = 15000;
@@ -64,30 +64,4 @@ export function terrainHeight(x: number, z: number) {
     Math.exp(-((x + 720) ** 2 / (290 * 290) + (z + 1450) ** 2 / (680 * 680))) *
     155;
   return valley + peninsula * smoothstep(300, 650, d) + island;
-}
-/** Sample the actual indexed PlaneGeometry triangles, whose rotated rows run from -Z to +Z. */
-export function terrainMeshHeight(
-  x: number,
-  z: number,
-  segments: number,
-  heightAt: (index: number) => number,
-  size = WORLD_SIZE,
-  depth = size,
-  rows = segments,
-) {
-  const step = size / segments;
-  const u = clamp((x + size / 2) / step, 0, segments - 0.000001);
-  const v = clamp((z + depth / 2) / (depth / rows), 0, rows - 0.000001);
-  const ix = Math.floor(u),
-    iz = Math.floor(v),
-    fx = u - ix,
-    fz = v - iz;
-  const k = iz * (segments + 1) + ix;
-  const a = heightAt(k),
-    b = heightAt(k + segments + 1),
-    c = heightAt(k + segments + 2),
-    d = heightAt(k + 1);
-  return fx + fz < 1
-    ? a * (1 - fx - fz) + b * fz + d * fx
-    : b * (1 - fx) + d * (1 - fz) + c * (fx + fz - 1);
 }

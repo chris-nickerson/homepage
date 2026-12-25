@@ -117,7 +117,11 @@ test.describe("phone", () => {
     hasTouch: true,
   });
 
-  test("holding Spray waters a grove", async ({ page }) => {
+  test("holding Spray waters a grove", async ({ page, browserName }) => {
+    test.skip(
+      browserName !== "chromium",
+      "holding Spray by touch goes through Chromium's DevTools protocol",
+    );
     const errors = collectErrors(page);
     await page.goto("./");
     await ready(page);

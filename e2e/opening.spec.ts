@@ -5,6 +5,7 @@ import {
   sceneSamples,
   simulationModule,
   stats,
+  tabKey,
 } from "./support";
 
 const loadingScreen = ".loading-screen";
@@ -198,12 +199,7 @@ test.describe("while the renderer downloads", () => {
       page.goto("./", { waitUntil: "domcontentloaded" }),
     ]);
     await expect(page.locator(loadingScreen)).toBeVisible();
-    // WebKit on macOS moves focus to links with Option+Tab.
-    const tab =
-      browserName === "webkit" && process.platform === "darwin"
-        ? "Alt+Tab"
-        : "Tab";
-    await page.keyboard.press(tab);
+    await page.keyboard.press(tabKey(browserName));
     await expect(page.locator("#skip")).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.locator("#about-heading")).toBeFocused();

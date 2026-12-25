@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { PlaneGeometry } from "three";
 import { type AircraftId, fleet } from "../src/fleet";
 import { Flight, type FlightInput } from "../src/simulation/flight/flight";
 import { FLOAT_HEIGHT } from "../src/simulation/flight/float-contact";
@@ -7,7 +8,6 @@ import { places, type PlaceId } from "../src/simulation/inlet/places";
 import {
   riverCenter,
   terrainHeight,
-  terrainMeshHeight,
   WORLD_SIZE,
 } from "../src/simulation/inlet/terrain";
 import { inletRoute } from "../src/simulation/inlet/routes";
@@ -15,6 +15,7 @@ import { ValleyWind } from "../src/simulation/inlet/valley-wind";
 import { groves } from "../src/simulation/inlet/groves";
 import { landscapeMap } from "../src/simulation/inlet/landscape";
 import { gridPoint } from "../src/simulation/math";
+import { gridHeight } from "../src/simulation/land/height-grid";
 import { RainRun } from "../src/simulation/release/rain-run";
 
 const ids = Object.keys(fleet) as AircraftId[];
@@ -121,20 +122,20 @@ test("a high pass clears the summit and the low-detail mesh, then descends smoot
   f.position.set(2870, 2690, -2600);
   f.setThrottle(1);
   const segments = 300;
-  f.surfaceHeight = (x, z) =>
-    terrainMeshHeight(x, z, segments, (index) =>
-      terrainHeight(
-        ((index % (segments + 1)) / segments - 0.5) * WORLD_SIZE,
-        (Math.floor(index / (segments + 1)) / segments - 0.5) * WORLD_SIZE,
-      ),
-    );
+  const grid = new PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segments, segments);
+  grid.rotateX(-Math.PI / 2);
+  const points = grid.getAttribute("position");
+  for (let i = 0; i < points.count; i++)
+    points.setY(i, terrainHeight(points.getX(i), points.getZ(i)));
+  const meshHeight = gridHeight(grid);
+  f.surfaceHeight = meshHeight;
   let peak = 0;
   for (let i = 0; i < 60 * 30; i++) {
     const previous = f.position.y;
     assert.equal(f.step(dt, neutral), undefined);
     const { x, y, z } = f.position;
     peak = Math.max(peak, y);
-    assert.ok(y >= Math.max(terrainHeight(x, z), f.surfaceHeight(x, z)) + 20);
+    assert.ok(y >= Math.max(terrainHeight(x, z), meshHeight(x, z)) + 20);
     assert.ok(previous - y < 1);
   }
   assert.ok(peak > 3300);
@@ -322,6 +323,85 @@ test("the floats plane as soon as the throttle opens, before the engine has spoo
   assert.ok(slowed(1) < 0.7 * slowed(0.5));
 });
 
+test("the engine moves the aircraft, and the throttle sets how steeply it glides", () => {
+  const starts: [string, (f: Flight) => void][] = [
+    ["in the air", () => {}],
+    ["on a practice approach", (f) => f.enterManualApproach("dock")],
+    [
+      "on the water",
+      (f) => {
+        f.onWater = true;
+        f.position.y = FLOAT_HEIGHT;
+        f.velocity.set(0, 0, 0);
+      },
+    ],
+  ];
+  for (const [place, enter] of starts) {
+    const afterStep = (throttle: number, power: number) => {
+      const f = approach();
+      enter(f);
+      f.setThrottle(throttle);
+      f.power = power;
+      f.step(dt, neutral);
+      return f;
+    };
+    const closed = afterStep(0, 1);
+    const open = afterStep(0.5, 0);
+    assert.ok(
+      closed.speed > open.speed,
+      `${place}, a running engine must push harder than one still spooling up`,
+    );
+    if (!closed.onWater)
+      assert.ok(
+        closed.velocity.y < open.velocity.y,
+        `${place}, closing the throttle must steepen the glide before the engine slows`,
+      );
+  }
+});
+
+test("a fast takeoff run stays on the water until the engine has spooled up", () => {
+  const leavesWater = (power: number) => {
+    const f = approach();
+    f.onWater = true;
+    f.position.y = FLOAT_HEIGHT;
+    f.velocity.set(0, 0, -60);
+    f.pitch = 0.1;
+    f.requestTakeoff();
+    f.power = power;
+    f.step(dt, neutral);
+    return !f.onWater;
+  };
+  assert.ok(!leavesWater(0), "it lifted off before the engine had spooled up");
+  assert.ok(leavesWater(1), "it stayed on the water at full power");
+});
+
+test("the throttle keys and an abandoned takeoff follow the throttle, not the engine", () => {
+  const afterKey = (key: number, power: number) => {
+    const f = approach();
+    f.setThrottle(0.5);
+    f.power = power;
+    f.step(dt, { ...neutral, throttle: key });
+    return f.throttle;
+  };
+  assert.ok(
+    afterKey(1, 0) > 0.5,
+    "the = key must open the throttle from where it is, not from the engine's power",
+  );
+  assert.ok(
+    afterKey(-1, 1) < 0.5,
+    "the - key must close the throttle from where it is, not from the engine's power",
+  );
+  const f = approach();
+  f.onWater = true;
+  f.requestTakeoff();
+  f.power = 1;
+  f.setThrottle(0);
+  assert.ok(
+    !f.takingOff,
+    "closing the throttle must abandon the takeoff before the engine slows",
+  );
+});
+
 test("water taxi responds to steering and keeps the floats out of a bank", () => {
   const f = approach();
   f.onWater = true;
@@ -434,7 +514,7 @@ test("a run or a boundary cut starts in trim, so the first tick does not jolt th
     const entries = groves.map((_, i) => {
       const f = manual(id);
       f.valley = wind;
-      new RainRun().start(f, i);
+      new RainRun().start(f, i, false);
       return f;
     });
     const returned = manual(id);

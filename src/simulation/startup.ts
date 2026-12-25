@@ -1,4 +1,5 @@
-/** The seed in the address, or a new one. It fixes the departure point, the swans' route and the wind. */
+/** The seed in the address, or a new one. It fixes the departure point, the swans' route, the wind and the
+ * storm's timing. */
 export function flightSeed(query: string, random: () => number) {
   const value = new URLSearchParams(query).get("seed");
   return value !== null && /^\d{1,10}$/.test(value)

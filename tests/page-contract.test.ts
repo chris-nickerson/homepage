@@ -64,6 +64,7 @@ test("flight buttons announce their shortcut keys", () => {
   assert.deepEqual(announced, {
     autopilot: "Escape",
     "end-run": "Escape",
+    "leave-place": "Escape",
     "reset-view": "R",
     flyby: "V",
     "postcard-camera": "C",
@@ -71,7 +72,10 @@ test("flight buttons announce their shortcut keys", () => {
     storm: "T",
     pause: "P",
   });
-  const handled = all(read("src/page/flight-controls.ts"), /\bk === "(\w+)"/g);
+  const handled = all(
+    read("src/page/flight-controls.ts"),
+    /(?:\bk === |^ +\[)"(\w+)"/gm,
+  );
   assert.deepEqual(
     new Set(Object.values(announced).map((key) => key.toLowerCase())),
     new Set(handled),
