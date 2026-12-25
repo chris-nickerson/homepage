@@ -31,6 +31,8 @@ export class FlightCamera {
   private mapMix = 0;
   private flowerMix = 0;
   private surfaceMix = 0;
+  /** How far the view answers a climb, a bank and speed, from 0 to 1. */
+  private following = 0;
   private readonly framing: CameraFraming;
   constructor(camera: T.PerspectiveCamera) {
     this.framing = new CameraFraming(camera);
@@ -85,6 +87,12 @@ export class FlightCamera {
    * is going, and the turns to the map and the flowers stay as far as they are. A frame that took no time
    * is not a jump. */
   update(seconds: number | undefined, shot: Shot) {
+    const jumped = this.frame(seconds, shot, false);
+    // The first frame notes where the view was going, so that the second moves it only as far as the hand has.
+    if (this.look.followHand()) this.frame(0, shot, true);
+    return jumped;
+  }
+  private frame(seconds: number | undefined, shot: Shot, byHand: boolean) {
     const dt = seconds ?? 0;
     let instant = seconds === undefined;
     const { flight, presentation, arrival, rainRun, width, height } = shot;
@@ -96,22 +104,24 @@ export class FlightCamera {
       (instant ? 1 : 1 - Math.exp(-dt * 0.85));
     const passing = framing.passing;
     if (passing && (look.dragging || !shot.canPass)) framing.stopPass();
-    const following =
-      flight.assisted ||
-      flight.approach ||
-      rainRun.active ||
-      shot.map ||
-      look.turned ||
-      flight.onWater
-        ? 0
-        : 1 - this.flowerMix;
+    // Turning a paused view would change this at once, so it waits for the flight to go on.
+    if (seconds !== 0 || !shot.paused)
+      this.following =
+        flight.assisted ||
+        flight.approach ||
+        rainRun.active ||
+        shot.map ||
+        look.turned ||
+        flight.onWater
+          ? 0
+          : 1 - this.flowerMix;
     const lens = (dt: number, instant: boolean) =>
       framing.lens(
         width,
         dt,
         flight.airspeed,
         presentation.bank,
-        following,
+        this.following,
         instant,
       );
     lens(dt, instant);
@@ -129,6 +139,7 @@ export class FlightCamera {
         orbit: look.yaw,
         tilt: look.tilt,
         ease: instant ? 1 : 1 - Math.exp(-dt * 0.8),
+        byHand,
       });
       return instant;
     }
@@ -157,11 +168,12 @@ export class FlightCamera {
       mapMix: this.mapMix,
       rainRunActive: rainRun.active,
       jet: flight.jet,
-      climb: velocity.y * following,
+      climb: velocity.y * this.following,
       flowerView: this.flowerMix,
       width,
       height,
       ease: instant ? 1 : 1 - Math.exp(-dt * (look.dragging ? 14 : 5)),
+      byHand,
     });
     return instant;
   }

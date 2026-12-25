@@ -21,6 +21,7 @@ const chase = {
   inletTime: Infinity,
   climb: 0,
   flowerView: 0,
+  byHand: false,
 };
 
 /** The camera as the page sets it up for a window of this size, in level flight. */
@@ -114,6 +115,7 @@ test("the landing pan keeps both wingtips clear of the story text on either shor
           orbit: 0,
           tilt: 0,
           ease: frame ? 1 - Math.exp(-0.8 / 60) : 1,
+          byHand: false,
         });
         if (arrival.stage === "approach") continue;
         camera.updateMatrixWorld();

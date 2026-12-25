@@ -2,6 +2,7 @@ import { clamp } from "../math";
 
 const FOLLOW_RATE = 14;
 const FLING_DECAY = 10;
+const limitTilt = (tilt: number) => clamp(tilt, -0.12, 0.65);
 
 /** Dragging the scene orbits the chase camera around the aircraft and tilts it. Letting go
  * mid-swipe flings the orbit, which then coasts to a stop. */
@@ -11,6 +12,8 @@ export class LookAround {
   private yawTarget = 0;
   private tiltTarget = 0;
   private velocity = 0;
+  /** How far a hand has moved a still view that has yet to follow it. */
+  private hand?: { yaw: number; tilt: number };
   private pointer?: number;
 
   get dragging() {
@@ -41,6 +44,7 @@ export class LookAround {
         t = e.timeStamp;
       const move = (m: PointerEvent) => {
         if (m.pointerId !== this.pointer) return;
+        const { yawTarget, tiltTarget } = this;
         // A drag across the full width turns the view about half a circle.
         this.drag(
           ((m.clientX - x) / Math.max(320, host.clientWidth)) * 3.2,
@@ -50,7 +54,13 @@ export class LookAround {
         x = m.clientX;
         y = m.clientY;
         t = m.timeStamp;
-        if (still()) onStill();
+        if (still()) {
+          this.hand = {
+            yaw: this.yawTarget - yawTarget,
+            tilt: this.tiltTarget - tiltTarget,
+          };
+          onStill();
+        }
       };
       const up = (m: PointerEvent) => {
         if (m.pointerId !== this.pointer) return;
@@ -74,8 +84,18 @@ export class LookAround {
   /** Turns the view by `yaw` and `tilt` radians over `seconds`, which sets the fling speed. */
   drag(yaw: number, tilt: number, seconds: number) {
     this.yawTarget += yaw;
-    this.tiltTarget = clamp(this.tiltTarget + tilt, -0.12, 0.65);
+    this.tiltTarget = limitTilt(this.tiltTarget + tilt);
     this.velocity = clamp(yaw / Math.max(0.001, seconds), -1.5, 1.5);
+  }
+
+  /** Turns a still view with the hand, and returns whether the hand had moved. */
+  followHand() {
+    const { hand } = this;
+    if (!hand) return false;
+    this.yaw += hand.yaw;
+    this.tilt = limitTilt(this.tilt + hand.tilt);
+    this.hand = undefined;
+    return true;
   }
 
   /** Advances the fling and eases the view toward its target. `instant` jumps there. */

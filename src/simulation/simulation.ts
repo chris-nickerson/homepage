@@ -226,7 +226,7 @@ export class Simulation {
       this.host,
       signal,
       () => this.paused,
-      () => this.reframeIfPaused(),
+      () => this.reframeIfPaused(0),
     );
     this.host.addEventListener("dblclick", () => this.resetView(), options);
     window.addEventListener("resize", this.resize, options);
@@ -391,9 +391,10 @@ export class Simulation {
   private redrawIfPaused() {
     if (this.paused && this.ready) this.render();
   }
-  /** Moves the camera of a paused flight straight to its new view, and draws it. */
-  private reframeIfPaused() {
-    if (this.paused) this.updateCamera();
+  /** Moves the camera of a paused flight straight to its new view and draws it. With 0 seconds, only a hand
+   * moves the view. */
+  private reframeIfPaused(dt?: number) {
+    if (this.paused) this.updateCamera(dt);
     this.redrawIfPaused();
   }
   setPilot(value: boolean) {

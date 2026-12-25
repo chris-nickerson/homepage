@@ -26,10 +26,16 @@ export class CameraFraming {
   private readonly offset = new Vector3();
   private readonly chaseEye = new Vector3();
   private readonly chaseAim = new Vector3();
+  // Where the last frame was going, before easing. The turn is the orbit of an arrival or the heading of a chase.
+  private readonly goalEye = new Vector3();
+  private readonly goalAim = new Vector3();
+  private goalTurn = 0;
+  private goalLift = 0;
   private bearing = 0;
   private mapBlend = 0;
   private mapTurn = 0;
   private terrainLift = 0;
+  private arrivalLift = 0;
 
   private readonly passEye = new Vector3();
   private readonly passTrack = new Vector3();
@@ -80,7 +86,7 @@ export class CameraFraming {
         this.passTrack,
         Math.min(12, distance * (this.camera.aspect < 0.8 ? 0.02 : 0.083)),
       );
-    this.apply(1);
+    this.apply();
     if (this.camera.aspect < 0.8)
       this.camera.rotateX(height < 690 ? -0.15 : -0.057);
     return true;
@@ -115,6 +121,7 @@ export class CameraFraming {
       orbit,
       tilt,
       ease,
+      byHand,
     }: {
       arrival: Arrival;
       landmark: Vector3;
@@ -123,6 +130,8 @@ export class CameraFraming {
       orbit: number;
       tilt: number;
       ease: number;
+      /** Set when the visitor drags a paused view. */
+      byHand: boolean;
     },
   ) {
     const { eye, aim } = this;
@@ -163,7 +172,16 @@ export class CameraFraming {
     eye.applyAxisAngle(vertical, orbit).add(position);
     eye.y = Math.max(eye.y + tilt * 90, terrainHeight(eye.x, eye.z) + 10);
     aim.applyAxisAngle(vertical, orbit).add(position);
-    this.apply(ease);
+    const at = this.camera.position;
+    at.y -= this.arrivalLift;
+    this.followGoal(byHand, at, this.target, orbit - this.goalTurn);
+    this.goalTurn = orbit;
+    at.lerp(eye, ease);
+    // A paused view that a hand has turned can pass over higher ground on its way there. In flight it stays
+    // about 10 m up by itself.
+    this.arrivalLift = Math.max(0, terrainHeight(at.x, at.z) + 9 - at.y);
+    at.y += this.arrivalLift;
+    this.face(ease);
   }
 
   /** Chases the aircraft. The view is composed in the aircraft's own frame, in metres to its right,
@@ -184,6 +202,7 @@ export class CameraFraming {
       width,
       height,
       ease,
+      byHand,
     }: {
       heading: number;
       assisted: boolean;
@@ -198,6 +217,7 @@ export class CameraFraming {
       width: number;
       height: number;
       ease: number;
+      byHand: boolean;
     },
   ) {
     const { eye, aim, offset } = this;
@@ -237,6 +257,12 @@ export class CameraFraming {
       offset.set(0, 6, -35),
       Math.max(surfaceMix, clamp((tilt - 0.12) / 0.35, 0, 1)),
     );
+    if (byHand) {
+      this.bearing += heading - this.goalTurn;
+      this.mapTurn += heading - this.goalTurn;
+    }
+    this.goalTurn = heading;
+    this.followGoal(byHand, this.chaseEye, this.chaseAim, 0);
     const turn = heading - this.bearing;
     this.bearing += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease;
     this.chaseEye.lerp(eye, ease);
@@ -252,8 +278,26 @@ export class CameraFraming {
     this.mapBlend = MathUtils.lerp(this.mapBlend, mapMix, ease);
     if (this.mapBlend > 0.0001) this.frameMap(position, width, height);
     else this.mapTurn = 0;
-    this.clearTerrain(position, ease);
-    this.apply(1);
+    this.clearTerrain(position, ease, byHand);
+    this.apply();
+  }
+
+  /** Notes where the view is going. A hand on a paused view keeps the eye and the aim as far from there as they
+   * were, which is left to ease when the flight goes on. In an arrival those distances turn with the hand. In a
+   * chase `bearing` turns them. */
+  private followGoal(
+    byHand: boolean,
+    eye: Vector3,
+    aim: Vector3,
+    turn: number,
+  ) {
+    const { goalEye, goalAim } = this;
+    if (byHand) {
+      eye.sub(goalEye).applyAxisAngle(vertical, turn).add(this.eye);
+      aim.sub(goalAim).applyAxisAngle(vertical, turn).add(this.aim);
+    }
+    goalEye.copy(this.eye);
+    goalAim.copy(this.aim);
   }
 
   /** Where the chase stands and looks for this window, aircraft and task. */
@@ -374,12 +418,12 @@ export class CameraFraming {
       .add(position);
   }
 
-  private clearTerrain(position: Vector3, ease: number) {
+  private clearTerrain(position: Vector3, ease: number, byHand: boolean) {
     const { eye, aim } = this;
-    this.terrainLift = Math.max(
-      this.terrainLift * (1 - ease),
-      terrainHeight(eye.x, eye.z) + 25 - eye.y,
-    );
+    const goal = Math.max(0, terrainHeight(eye.x, eye.z) + 25 - eye.y);
+    if (byHand) this.terrainLift += goal - this.goalLift;
+    this.goalLift = goal;
+    this.terrainLift = Math.max(this.terrainLift * (1 - ease), goal);
     if (this.terrainLift > 0.001) {
       const toPlane = Math.hypot(position.x - eye.x, position.z - eye.z);
       const toTarget = Math.hypot(aim.x - eye.x, aim.z - eye.z);
@@ -424,8 +468,12 @@ export class CameraFraming {
     );
   }
 
-  private apply(ease: number) {
-    this.camera.position.lerp(this.eye, ease);
+  private apply() {
+    this.camera.position.lerp(this.eye, 1);
+    this.face(1);
+  }
+
+  private face(ease: number) {
     this.target.lerp(this.aim, ease);
     this.camera.lookAt(this.target);
     this.camera.rotateZ(this.bank);
