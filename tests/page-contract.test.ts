@@ -78,19 +78,12 @@ test("flight buttons announce their shortcut keys", () => {
   );
 });
 
-test("each place has an illustration in the sprite, and one in its story", () => {
+test("each place has an illustration in the sprite", () => {
   const prints = new Set(
     all(read("public/places.svg"), /<symbol\b[^>]*\bid="([^"]+)"/g),
   );
-  const references = all(page, /href="\.\/places\.svg#([^"]+)"/g);
-  for (const id of Object.keys(places)) {
+  for (const id of Object.keys(places))
     assert.ok(prints.has(id), `missing illustration for ${id}`);
-    assert.equal(
-      references.filter((place) => place === id).length,
-      1,
-      `expected a story illustration for ${id}`,
-    );
-  }
 });
 
 test("browser tests select elements that exist", () => {

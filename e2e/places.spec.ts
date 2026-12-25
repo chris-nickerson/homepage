@@ -114,7 +114,7 @@ for (const [width, height] of [
         await expect(page.locator("#story-visit")).toHaveText(
           `Fly to ${name.toLowerCase()}`,
         );
-        const print = story.locator("#story-print use:not([hidden])");
+        const print = story.locator("#story-print use");
         await expect(print).toHaveAttribute("href", `./places.svg#${id}`);
         await expect
           .poll(() =>

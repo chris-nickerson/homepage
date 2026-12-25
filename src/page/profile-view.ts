@@ -120,14 +120,9 @@ const storyBodies: Record<PlaceId, (body: HTMLElement) => void> = {
 
 export function renderStory(id: PlaceId) {
   const content = placeContent[id];
-  document
-    .querySelectorAll<SVGUseElement>("#story-print use")
-    .forEach((print) =>
-      print.toggleAttribute(
-        "hidden",
-        print.href.baseVal !== `./places.svg#${id}`,
-      ),
-    );
+  $("story-print")
+    .querySelector("use")!
+    .setAttribute("href", `./places.svg#${id}`);
   $("story-kicker").textContent = content.name;
   $("story-heading").textContent = `${content.story}.`;
   const body = $("story-body");
