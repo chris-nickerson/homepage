@@ -1,4 +1,10 @@
-import { IDLE_RPM, isJet, propellerRpm, type AircraftId } from "../../fleet";
+import {
+  IDLE_RPM,
+  isJet,
+  propellerRpm,
+  type AircraftId,
+  type PropellerId,
+} from "../../fleet";
 import { SPEED_OF_SOUND } from "./storm-audio";
 
 export interface AircraftSound {
@@ -19,6 +25,13 @@ export interface AircraftSound {
   exposure: number;
   time: number;
 }
+
+/** The propellers heard on each aircraft that has them. */
+const propellers: Record<PropellerId, "wood" | "metal" | "twin metal"> = {
+  survey: "wood",
+  alder: "metal",
+  marlin: "twin metal",
+};
 
 const sampleRate = 22050;
 const revolutionsPerSecond = 34;
@@ -183,11 +196,12 @@ export function createAircraftAudio(ctx: BaseAudioContext, out: AudioNode) {
       const rate =
         (doppler * Math.max(IDLE_RPM, rpm)) / (60 * revolutionsPerSecond);
       const cutoff = (360 + 1100 * throttle) * (0.42 + 0.58 * near);
-      const twin = id === "marlin";
-      wood(now, id === "survey" ? motor : 0, cutoff * 0.76, rate, pan);
+      const propeller = jet ? undefined : propellers[id];
+      const twin = propeller === "twin metal";
+      wood(now, propeller === "wood" ? motor : 0, cutoff * 0.76, rate, pan);
       port(
         now,
-        id === "alder" ? motor : twin ? motor * 0.64 : 0,
+        propeller === "metal" ? motor : twin ? motor * 0.64 : 0,
         cutoff,
         rate * (twin ? 0.998 : 1),
         pan - (twin ? 0.31 : 0),

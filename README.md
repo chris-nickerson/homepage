@@ -31,7 +31,7 @@ Two query parameters help when working on the flight. `?seed=` with a number of 
 
 ```sh
 npm test              # simulation, persistence and page tests, in Node
-npm run build         # type-check everything, then build dist/
+npm run build         # type-check everything, then build dist/ and check it
 npm run format        # Prettier
 npm run test:e2e      # browser tests in Chromium and WebKit, against a production build
 ```

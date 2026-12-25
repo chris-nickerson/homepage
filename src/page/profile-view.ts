@@ -77,6 +77,31 @@ export function populateProfile() {
   bindTripPhotoViewer();
 }
 
+/** What each story holds. */
+const storyBodies: Record<PlaceId, (body: HTMLElement) => void> = {
+  memory(body) {
+    const bio = document.createElement("p");
+    bio.className = "bio";
+    renderBio(bio);
+    const copy = document.createElement("div");
+    copy.className = "personal-copy";
+    renderParagraphs(copy, profile.aboutMe);
+    body.append(bio, copy);
+  },
+  workshop(body) {
+    const template = $<HTMLTemplateElement>("workshop-stories");
+    body.append(template.content.cloneNode(true));
+  },
+  dock(body) {
+    renderParagraphs(body, profile.personalNotes);
+    const photos = $<HTMLTemplateElement>("trip-photos");
+    const links = document.createElement("div");
+    links.className = "contact-links";
+    renderLinks(links);
+    body.append(photos.content.cloneNode(true), links);
+  },
+};
+
 export function renderStory(id: PlaceId) {
   const content = placeContent[id];
   document
@@ -91,24 +116,6 @@ export function renderStory(id: PlaceId) {
   $("story-heading").textContent = `${content.subtitle}.`;
   const body = $("story-body");
   body.replaceChildren();
-  if (id === "memory") {
-    const bio = document.createElement("p");
-    bio.className = "bio";
-    renderBio(bio);
-    const copy = document.createElement("div");
-    copy.className = "personal-copy";
-    renderParagraphs(copy, profile.aboutMe);
-    body.append(bio, copy);
-  } else if (id === "workshop") {
-    const template = $<HTMLTemplateElement>("workshop-stories");
-    body.append(template.content.cloneNode(true));
-  } else {
-    renderParagraphs(body, profile.personalNotes);
-    const photos = $<HTMLTemplateElement>("trip-photos");
-    const links = document.createElement("div");
-    links.className = "contact-links";
-    renderLinks(links);
-    body.append(photos.content.cloneNode(true), links);
-  }
+  storyBodies[id](body);
   $("story-visit").textContent = `Fly to ${content.title.toLowerCase()}`;
 }
