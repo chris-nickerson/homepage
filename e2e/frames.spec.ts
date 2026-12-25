@@ -96,12 +96,14 @@ test("instruments keep time and engine pitch follows the pass through camera cut
     const chase = sim.flightSound().closingSpeed;
     sim.setMap(true);
     step(60);
+    sim.flight.setThrottle(1);
     return {
       cadence,
       inbound,
       outbound,
       chase,
       map: sim.flightSound().closingSpeed,
+      power: sim.flightSound().power,
     };
   });
   expect(Math.abs(result.cadence - 600)).toBeLessThanOrEqual(1);
@@ -109,6 +111,7 @@ test("instruments keep time and engine pitch follows the pass through camera cut
   expect(result.outbound).toBeLessThan(-10);
   expect(result.chase).toBe(0);
   expect(result.map).toBe(0);
+  expect(result.power, "the engine lags behind the throttle").toBeLessThan(1);
 });
 
 test("a cut draws the aircraft at its new place on the first frame", async ({
