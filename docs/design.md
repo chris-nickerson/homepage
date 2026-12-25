@@ -1,6 +1,6 @@
 # Design notes
 
-The inlet gives the portfolio a place to explore, but it must never stand between a visitor and the writing. These notes record the decisions that follow from that, and why. The field station, workshop and dock are fictional.
+The inlet gives the portfolio a place to explore, but it must never stand between a visitor and the writing. These notes record the decisions that follow from that, and why. The [architecture page](architecture.md) states the rules the code keeps. The field station, workshop and dock are fictional.
 
 ## The page works before the flight does
 
@@ -12,7 +12,7 @@ Reduced motion keeps the eclipse still and opens the simulation paused. Sound st
 
 ## Startup without long tasks
 
-`Simulation.create` builds the inlet in steps and yields to the page between them (`startup.ts`), so a tap on **Get to know me** during startup is handled at once. It also compiles shader programs before the first frame and polls them between steps, which lets drivers with parallel compilation do that work off the main thread. Three.js keys a program on its render target and on whether shadows are enabled, so each scene is compiled into the target it draws into, and shadows are never switched off. Above 45 m the shadow map is not redrawn and its strength is zero. Switching shadows off there would give materials a second program, which an aircraft chosen in the hangar would have to compile on its first approach.
+`Simulation.create` builds the inlet in steps and yields to the page between them (`startup.ts`), so a tap on **Get to know me** during startup is handled at once. It also compiles shader programs before the first frame and polls them between steps, which lets drivers with parallel compilation do that work off the main thread. Three.js keys a program on its render target and on whether shadows are enabled, so each scene is compiled into the target it draws into. Above 45 m the shadow map is not redrawn and its strength is zero. Switching shadows off there would give materials a second program, which an aircraft chosen in the hangar would have to compile on its first approach.
 
 The sky panorama loads while the inlet is built. If it arrives in time, the first lighting bake uses it directly. A slower connection gets the procedural sky until the image arrives. The shadow map is also drawn once at startup so the first touchdown stays smooth.
 
@@ -20,7 +20,7 @@ The sky panorama loads while the inlet is built. If it arrives in time, the firs
 
 The opening flight begins in a shallow bank. The autopilot steers an S-turn under the swans using the same controls as the pilot. Over 15 seconds the camera eases from a close view of the aircraft to its cruising distance. The glide follows the simulation clock so reading a story pauses it. On tall screens the horizontal field of view limits how close the lens can get while keeping both wingtips in frame.
 
-Physics runs at 60 Hz. The renderer interpolates between the last two physics poses (`flight-presentation.ts`). The one-tick delay keeps motion even on faster displays and keeps the floats above the water at touchdown. A new visit, a rain run or a trip across the edge of the map resets that history.
+The renderer interpolates between physics poses (`flight-presentation.ts`). The one-tick delay keeps motion even on faster displays and keeps the floats above the water at touchdown.
 
 Each aircraft has a fictional performance profile in `aerodynamics.ts`. In a turn, the bank tilts the lift vector, and the extra lift needed to hold altitude costs speed. At low airspeed the controls reduce the available bank. Pulling too hard in a climb can still stall the wing. The flight instruments show airspeed in flight and speed across the water when the floats are down.
 
@@ -36,7 +36,7 @@ On contact, `Flight` switches to buoyancy and water drag. Bank and pitch affect 
 
 `valley-wind.ts` derives exposure and rising air from the same terrain grid as everything else. The water shader, the falling water, the flight model and the sound all read it, so a sheltered cove is calm to look at, to fly through and to hear.
 
-The watershed is a 128 × 128 grid that moves surface water downhill, absorbs some into the soil and grows vegetation where it stays wet. Soil moisture is saved in `localStorage`. Two open tabs could overwrite each other's progress, so each save first checks that the stored snapshot is the one this tab last saw; if not, the tab adopts the newer one and drops its unsaved changes. A snapshot from a newer version of the site is left alone: the tab keeps flying on its own soil and stops saving. **Reset the watershed** replaces whatever is stored (`watershed-store.ts`).
+The watershed is a 128 × 128 grid that moves surface water downhill, absorbs some into the soil and grows vegetation where it stays wet. Two open tabs could overwrite each other's progress, so each save first checks for a newer one (`watershed-store.ts`).
 
 ## Flowers on land and water
 
@@ -74,7 +74,7 @@ Everything that presses on the water also raises a ring around itself, so the vo
 
 ## Night flight
 
-**Night flight** relights the same scene with moonlight, an aurora, the landing light and the station lamps. The lights and materials exist in both modes, with zero intensity by day, because three.js recompiles programs when the number of lights changes, and doing that mid-flight freezes the view while they build. The lamps and windows are attached to their buildings, so their reflections stay put as the pilot turns.
+**Night flight** relights the same scene with moonlight, an aurora, the landing light and the station lamps. The lamps and windows are attached to their buildings, so their reflections stay put as the pilot turns.
 
 ## Rendering choices
 

@@ -83,3 +83,30 @@ test("the page never waits for three.js", () => {
       }
   assert.ok(reached.has("page/hangar.ts"));
 });
+
+test("the architecture page names files that exist, and every folder of the simulation", () => {
+  const page = readFileSync("docs/architecture.md", "utf8");
+  const files = ["e2e", "public", "src", "tests"].flatMap((folder) => [
+    folder,
+    ...readdirSync(folder, { recursive: true, encoding: "utf8" }).map(
+      (name) => `${folder}/${name}`,
+    ),
+  ]);
+  files.push("index.html");
+  for (const [, name] of page.matchAll(
+    /`([\w./-]+?)(?:\/|(?<=\.(?:ts|html|png)))`/g,
+  ))
+    assert.ok(
+      files.some((file) => `/${file}`.endsWith(`/${name}`)),
+      `there is no ${name}`,
+    );
+  const folders = page
+    .split("## The simulation")[1]
+    .matchAll(/^\| `(\w+)\/`/gm);
+  assert.deepEqual(
+    Array.from(folders, ([, name]) => name).sort(),
+    readdirSync("src/simulation")
+      .filter((name) => !name.includes("."))
+      .sort(),
+  );
+});
