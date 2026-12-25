@@ -35,13 +35,9 @@ export function isJet(id: AircraftId): id is JetId {
 
 export const IDLE_RPM = 650;
 
-export function propellerRpm(
-  id: PropellerId,
-  throttle: number,
-  onWater: boolean,
-) {
-  if (onWater && throttle < 0.01) return 0;
-  return IDLE_RPM + (fleet[id].maxRpm - IDLE_RPM) * Math.sqrt(throttle);
+export function propellerRpm(id: PropellerId, power: number, onWater: boolean) {
+  if (onWater && power < 0.01) return 0;
+  return IDLE_RPM + (fleet[id].maxRpm - IDLE_RPM) * Math.sqrt(power);
 }
 
 export function isAircraftId(value: unknown): value is AircraftId {

@@ -20,8 +20,9 @@ export interface AircraftSound {
   enginePan: number;
   /** Radial speed toward the listener in m/s. The chase camera travels with the aircraft. */
   closingSpeed: number;
-  water: boolean;
-  throttle: number;
+  onWater: boolean;
+  /** What the engine gives, from 0 to 1, and not where the throttle is set. */
+  power: number;
   exposure: number;
   time: number;
 }
@@ -175,27 +176,27 @@ export function createAircraftAudio(ctx: BaseAudioContext, out: AudioNode) {
         closingSpeed,
         loadFactor,
         stall,
-        water,
+        onWater,
         exposure,
         time,
-        throttle,
+        power,
       } = flight;
       const jet = isJet(id);
       const doppler =
         SPEED_OF_SOUND / (SPEED_OF_SOUND - 62 * Math.tanh(closingSpeed / 62));
       const near = Math.min(1.12, 225 / (90 + engineDistance));
       const pan = enginePan * 0.76;
-      const load = water ? 0 : Math.min(1, Math.abs(loadFactor - 1) / 3);
+      const load = onWater ? 0 : Math.min(1, Math.abs(loadFactor - 1) / 3);
       const flow = Math.min(1.5, speed / 63);
       const gust =
         0.92 + 0.05 * Math.sin(time * 1.45) + 0.03 * Math.cos(time * 2.89);
-      const power = Math.sqrt(Math.max(0, throttle));
-      const spinning = water ? Math.min(1, throttle * 9) : 1;
-      const motor = near * spinning * (0.28 + 0.58 * power + 0.08 * load);
-      const rpm = jet ? 0 : propellerRpm(id, throttle, water);
+      const revs = Math.sqrt(Math.max(0, power));
+      const spinning = onWater ? Math.min(1, power * 9) : 1;
+      const motor = near * spinning * (0.28 + 0.58 * revs + 0.08 * load);
+      const rpm = jet ? 0 : propellerRpm(id, power, onWater);
       const rate =
         (doppler * Math.max(IDLE_RPM, rpm)) / (60 * revolutionsPerSecond);
-      const cutoff = (360 + 1100 * throttle) * (0.42 + 0.58 * near);
+      const cutoff = (360 + 1100 * power) * (0.42 + 0.58 * near);
       const propeller = jet ? undefined : propellers[id];
       const twin = propeller === "twin metal";
       wood(now, propeller === "wood" ? motor : 0, cutoff * 0.76, rate, pan);
@@ -209,13 +210,13 @@ export function createAircraftAudio(ctx: BaseAudioContext, out: AudioNode) {
       starboard(now, twin ? motor * 0.64 : 0, cutoff, rate * 1.002, pan + 0.31);
 
       const spool = jet ? motor : 0;
-      thrust(now, spool * gust, 255 + throttle * 615, 0.78 + 0.41 * power, pan);
-      compressor(now, spool * 5.5, (305 + 725 * power) * doppler, 1, pan);
+      thrust(now, spool * gust, 255 + power * 615, 0.78 + 0.41 * revs, pan);
+      compressor(now, spool * 5.5, (305 + 725 * revs) * doppler, 1, pan);
       exhaust(
         now,
-        spool * (0.38 + throttle),
-        680 + throttle * 1400,
-        0.89 + 0.33 * power,
+        spool * (0.38 + power),
+        680 + power * 1400,
+        0.89 + 0.33 * revs,
         pan,
       );
       wind(
@@ -227,12 +228,12 @@ export function createAircraftAudio(ctx: BaseAudioContext, out: AudioNode) {
       );
       buffet(
         now,
-        water ? 0 : (0.46 * load + 1.34 * stall) * near,
+        onWater ? 0 : (0.46 * load + 1.34 * stall) * near,
         70 + 40 * flow,
         0.92 + 0.25 * stall,
         bank * 0.29,
       );
-      const wake = water ? (0.36 + exposure) * Math.min(1, speed / 18) : 0;
+      const wake = onWater ? (0.36 + exposure) * Math.min(1, speed / 18) : 0;
       const spray = flight.releasing && !jet ? 0.63 : 0;
       wash(
         now,
@@ -241,8 +242,8 @@ export function createAircraftAudio(ctx: BaseAudioContext, out: AudioNode) {
         1 + 0.16 * flow,
         pan,
       );
-      if (wasOnWater === false && water) splash(now, sink, near);
-      wasOnWater = water;
+      if (wasOnWater === false && onWater) splash(now, sink, near);
+      wasOnWater = onWater;
     },
   };
 }

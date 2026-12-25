@@ -2,6 +2,10 @@ import * as T from "three";
 import { inletSun } from "../inlet/light";
 
 export const RIPPLE_DURATION = 1.35;
+/** Radii in metres. Flowers land in pairs, and the companion is a share of the first one's size. */
+export const BLOSSOM = { radius: 3.35, spread: 2.1, companion: 0.56 };
+/** Larger than any companion, so that only the first blossom of a pair rings the water. */
+const RIPPLE_RADIUS = 3.2;
 
 const common = `
 uniform float uTime, uNight, uWaterLevel;
@@ -155,7 +159,7 @@ void main() {
   vUv = position.xy;
   vec3 p = planted.xyz;
   vColor = tint.rgb * uNight;
-  if (p.y <= uWaterLevel && vAge >= 0. && (vAge < ${RIPPLE_DURATION} || uNight > .5) && tint.w > 3.2) {
+  if (p.y <= uWaterLevel && vAge >= 0. && (vAge < ${RIPPLE_DURATION} || uNight > .5) && tint.w > ${RIPPLE_RADIUS}) {
     p.xz += vUv * 3. * tint.w;
     p.y += .08;
   }

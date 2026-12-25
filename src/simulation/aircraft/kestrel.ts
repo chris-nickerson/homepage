@@ -510,8 +510,8 @@ export function buildKestrel(a: Airframe) {
     plane.update(dt, state);
     fire.uniforms.time.value += dt;
     fire.uniforms.power.value = state.onWater
-      ? state.throttle
-      : 0.23 + 0.77 * state.throttle;
+      ? state.power
+      : 0.23 + 0.77 * state.power;
     for (const { side, main, stabilator, rudder } of surfaces) {
       const roll = -side * plane.motion.aileron;
       main.morphTargetInfluences![0] = plane.motion.flap * 0.72;

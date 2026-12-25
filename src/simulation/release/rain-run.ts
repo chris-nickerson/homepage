@@ -19,7 +19,8 @@ export class RainRun {
   index = 0;
   delivered = groves.map(() => 0);
   missed = false;
-  impact = new T.Vector3();
+  /** Where the aiming mark is shown. */
+  mark = new T.Vector3();
   get grove() {
     return groves[this.index];
   }
@@ -37,11 +38,11 @@ export class RainRun {
   }
   get aimed() {
     return (
-      Math.hypot(this.impact.x - this.grove.x, this.impact.z - this.grove.z) <
+      Math.hypot(this.mark.x - this.grove.x, this.mark.z - this.grove.z) <
       this.grove.radius * 0.85
     );
   }
-  start(f: Flight, index: number, fresh = false) {
+  start(f: Flight, index: number, fresh: boolean) {
     if (fresh) this.delivered.fill(0);
     this.active = true;
     this.index = index;
@@ -55,13 +56,15 @@ export class RainRun {
   deposit(x: number, z: number, amount: number) {
     if (!this.active) return;
     const g = this.grove;
-    if (Math.hypot(x - g.x, z - g.z) < g.radius && terrainHeight(x, z) > 0)
+    if (Math.hypot(x - g.x, z - g.z) < g.radius)
       this.delivered[this.index] += amount;
   }
   /** `predict` says where something released now would land. */
   update(f: Flight, predict: ImpactPredictor) {
     if (!this.active) return;
-    this.impact.copy(predict(f.position, f.velocity, f.wind));
+    this.mark.copy(predict(f.position, f.velocity, f.wind));
+    // The mark floats two metres above the landing point.
+    this.mark.y += 2;
     this.missed = !this.complete && f.position.z < this.grove.z - 240;
   }
   stop() {

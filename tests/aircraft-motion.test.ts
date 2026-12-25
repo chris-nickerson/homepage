@@ -8,7 +8,7 @@ const cruise = {
   steer: 0,
   bank: 0,
   stickPitch: 0,
-  throttle: 0.65,
+  power: 0.65,
   speed: 53,
   loadFactor: 1,
   onWater: false,
@@ -21,10 +21,11 @@ test("a right roll lifts the right aileron before the bank changes", () => {
   const wing = airframe.wing(21, 3, 0, 0, airframe.cream, {
     braced: false,
     flaps: [21, 29],
+    lightTips: true,
   });
   const tail = new Group();
   const rudder = new Group();
-  const plane = airframe.finish(tail, [rudder]);
+  const plane = airframe.finish(tail, [rudder], new Vector3());
   const hinges = plane.root.children.filter((c) => c.name === "Aileron");
   const flaps = plane.root.children.filter((c) => c.name === "Flap");
   assert.equal(hinges.length, 2);
@@ -35,7 +36,7 @@ test("a right roll lifts the right aileron before the bank changes", () => {
   assert.ok(tail.rotation.x < 0 && rudder.rotation.y > 0);
   assert.ok(wing.morphTargetInfluences![0] > 0);
   assert.ok(flaps.every((f) => f.rotation.x === 0));
-  plane.update(1, { ...cruise, speed: 32, throttle: 0.2 });
+  plane.update(1, { ...cruise, speed: 32, power: 0.2 });
   assert.ok(flaps.every((f) => f.rotation.x > 0.35));
   plane.update(1, { ...cruise, onWater: true, steer: -1 });
   assert.ok(hinges.every((h) => Math.abs(h.rotation.x) < 0.01));
@@ -43,9 +44,9 @@ test("a right roll lifts the right aileron before the bank changes", () => {
 });
 
 test("propellers coast to a stop independently of display refresh rate", () => {
-  const idle = { ...cruise, onWater: true, throttle: 0, speed: 0 };
+  const idle = { ...cruise, onWater: true, power: 0, speed: 0 };
   function coast(hz: number) {
-    const shaft = new PropellerMotion("survey");
+    const shaft = new PropellerMotion("survey", 0);
     shaft.update(0, cruise);
     const initial = shaft.speed;
     for (let i = 0; i < hz; i++) shaft.update(1 / hz, idle);
@@ -63,6 +64,14 @@ test("propellers coast to a stop independently of display refresh rate", () => {
   assert.equal(slow.angle, stopped);
   slow.update(1 / 30, cruise);
   assert.ok(slow.speed > 0 && slow.speed < 100);
+});
+
+test("an aircraft cannot be finished without its wingtip lights", () => {
+  const airframe = createAirframe("test");
+  assert.throws(
+    () => airframe.finish(new Group(), [], new Vector3()),
+    /two wingtip lights/,
+  );
 });
 
 test("the night lights follow the flexing tips and hold their phase on pause", () => {

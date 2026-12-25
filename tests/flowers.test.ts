@@ -12,6 +12,15 @@ import { terrainHeight } from "../src/simulation/inlet/terrain";
 
 const dt = 1 / 60;
 
+function flowerRelease({
+  scene = new Scene(),
+  onImpact = (_x: number, _z: number) => {},
+  heightAt = terrainHeight,
+  waterLevel = 0.2,
+} = {}) {
+  return new FlowerRelease(scene, onImpact, heightAt, waterLevel);
+}
+
 test("a flower pass descending from a high summit reaches the inlet", () => {
   const f = new Flight();
   f.aircraftId = "kestrel";
@@ -20,8 +29,8 @@ test("a flower pass descending from a high summit reaches the inlet", () => {
   f.heading = Math.atan2(f.velocity.x, -f.velocity.z);
   f.quaternion.setFromAxisAngle(new Vector3(0, 1, 0), -f.heading);
   const guide = predictFlowerImpact(f.position, f.velocity, f.wind);
-  assert.equal(guide.y, 2);
-  const flowers = new FlowerRelease(new Scene());
+  assert.equal(guide.y, 0);
+  const flowers = flowerRelease();
   for (let i = 0; i < 60; i++) {
     flowers.emit(dt, f);
     flowers.update(dt, f.wind, 0);
@@ -40,15 +49,17 @@ test("the flower guide tracks both streams in crosswind over water and land", ()
     f.wind.set(6, 0, -3);
     const center = new Vector3();
     let impacts = 0;
-    const flowers = new FlowerRelease(new Scene(), (x, z) => {
-      center.x += x;
-      center.z += z;
-      impacts++;
+    const flowers = flowerRelease({
+      onImpact: (x, z) => {
+        center.x += x;
+        center.z += z;
+        impacts++;
+      },
     });
     const guide = predictFlowerImpact(f.position, f.velocity, f.wind);
     assert.ok(guide.z < f.position.z - 50);
     assert.ok(guide.x > f.position.x + 6);
-    assert.equal(guide.y, Math.max(0, terrainHeight(guide.x, guide.z)) + 2);
+    assert.equal(guide.y, Math.max(0, terrainHeight(guide.x, guide.z)));
 
     for (let i = 0; i < 60; i++) {
       flowers.emit(dt, f);
@@ -66,7 +77,11 @@ test("the flower guide tracks both streams in crosswind over water and land", ()
 test("a brief tap plants lilies and night mode lights them even while paused", () => {
   const scene = new Scene(),
     f = new Flight();
-  const flowers = new FlowerRelease(scene, undefined, () => -9, 0.6);
+  const flowers = flowerRelease({
+    scene,
+    heightAt: () => -9,
+    waterLevel: 0.6,
+  });
   f.enterInlet(inletRoute(0).start);
   for (let tap = 1; tap <= 2; tap++) {
     flowers.emit(dt, f);
@@ -83,7 +98,7 @@ test("a brief tap plants lilies and night mode lights them even while paused", (
 
 test("retry discards falling petals but preserves the planted garden until reset", () => {
   const scene = new Scene();
-  const flowers = new FlowerRelease(scene);
+  const flowers = flowerRelease({ scene });
   const f = new Flight();
   f.enterInlet(inletRoute(0).start);
   for (let i = 0; i < 120; i++) {
@@ -107,7 +122,7 @@ test("the garden reuses bounded patches rooted on the rendered hillside", () => 
     f = new Flight();
   let baseHeight = 160;
   const height = (x: number) => baseHeight + x * 0.17;
-  const flowers = new FlowerRelease(scene, undefined, height);
+  const flowers = flowerRelease({ scene, heightAt: height });
   f.enterInlet([0, 180, 2750]);
   const meshCount = scene.children.length;
   for (let i = 0; i < 60 * 45; i++) {

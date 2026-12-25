@@ -6,7 +6,7 @@ import { terrainHeight } from "../src/simulation/inlet/terrain";
 import { RainRun } from "../src/simulation/release/rain-run";
 import { predictWaterImpact } from "../src/simulation/release/water-release";
 
-test("rain run only credits water that reaches the active land target", () => {
+test("a rain run only counts water that lands in the active grove", () => {
   const run = new RainRun(),
     f = new Flight();
   run.start(f, 0, true);
@@ -16,7 +16,7 @@ test("rain run only credits water that reaches the active land target", () => {
   assert.equal(run.progress, 0);
   run.deposit(groves[0].x, groves[0].z, 90);
   assert.equal(run.progress, 0.5);
-  run.start(f, 0);
+  run.start(f, 0, false);
   assert.equal(run.progress, 0.5, "retry retains useful water");
   run.deposit(groves[0].x, groves[0].z, 90);
   assert.equal(run.complete, true);
@@ -44,5 +44,7 @@ test("every rain approach is clear of terrain and offers a usable water window",
       `grove ${i} needs over 1.6 s of release opportunity, got ${aimed / 60}`,
     );
     assert.equal(run.missed, true);
+    const landing = predictWaterImpact(f.position, f.velocity, f.wind);
+    assert.deepEqual(run.mark.toArray(), [landing.x, landing.y + 2, landing.z]);
   }
 });

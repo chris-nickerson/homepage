@@ -306,7 +306,7 @@ export class Simulation {
       stickPitch: this.flight.controls.pitch,
       speed: this.flight.airspeed,
       loadFactor: this.flight.loadFactor,
-      throttle: this.flight.power,
+      power: this.flight.power,
       time: this.elapsed,
       night: this.night,
       onWater: this.flight.onWater,
@@ -482,7 +482,7 @@ export class Simulation {
   rainGuide() {
     const g = this.rainRun.grove;
     return {
-      aim: this.project(this.rainRun.impact),
+      aim: this.project(this.rainRun.mark),
       grove: this.project(
         new T.Vector3(g.x, terrainHeight(g.x, g.z) + 20, g.z),
       ),
@@ -593,6 +593,8 @@ export class Simulation {
         );
     }
     this.groves.update(this.elapsed, this.flight.jet);
+    const { lightning } = this.world.storm;
+    const hadBolt = lightning.mesh.visible;
     this.world.show(
       visualTime,
       {
@@ -608,12 +610,14 @@ export class Simulation {
       this.paused ||
       this.refreshReflection ||
       // A reflection that took up a flash late would brighten the view a second time.
-      this.world.storm.lightning.brightening
+      lightning.brightening ||
+      // One kept after the bolt has gone would show it again when the view swings back.
+      (hadBolt && !lightning.mesh.visible)
     ) {
       this.world.reflect();
       this.refreshReflection = false;
     }
-    this.pipeline.draw(this.scene, this.world.storm.lightning, {
+    this.pipeline.draw(this.scene, lightning, {
       time: visualTime,
       night: this.night,
       sunVisibility: this.world.sunVisibility(),
@@ -695,8 +699,8 @@ export class Simulation {
       challenge: this.rainRun.active,
       rain: this.world.storm.cycle.rain,
       exposure: this.flight.exposure,
-      water: this.flight.onWater,
-      throttle: this.flight.power,
+      onWater: this.flight.onWater,
+      power: this.flight.power,
     };
   }
   setNight(value: boolean) {
