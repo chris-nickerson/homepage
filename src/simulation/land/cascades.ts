@@ -1,7 +1,7 @@
 import * as T from "three";
 import { noiseGLSL } from "../glsl";
 import { terrainHeight } from "../inlet/terrain";
-import { clamp, gridPoint, hash, smoothstep } from "../math";
+import { gridPoint, hash, smoothstep } from "../math";
 
 /** The square of land the falls are traced over, in metres and in cells. */
 export const EXTENT = 11800;
@@ -21,7 +21,7 @@ const SPRINGS = [
 ];
 
 /** Where rain that lands on each cell drains to, and how many cells drain through it. */
-export interface Drainage {
+interface Drainage {
   heights: Float32Array;
   /** The next cell downhill, or -1 at the water. */
   receiver: Int32Array;
@@ -468,8 +468,8 @@ void main(){
       material.uniforms.uSurvey.value = survey;
       puffs.visible = survey < 0.3;
       material.uniforms.uTime.value = time;
-      material.uniforms.uDischarge.value = clamp(discharge, 0, 1);
-      material.uniforms.uWatered.value = clamp(delivered / 5000, 0, 1);
+      material.uniforms.uDischarge.value = discharge;
+      material.uniforms.uWatered.value = Math.min(1, delivered / 5000);
       mesh.visible = discharge > 0.02;
       dryMesh.visible = !mesh.visible;
     },
