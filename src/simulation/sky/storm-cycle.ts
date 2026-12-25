@@ -38,7 +38,7 @@ export class StormCycle {
   private sinceStrike = Infinity;
   private threshold = BREAKDOWN;
   private readonly random;
-  constructor(seed = 1) {
+  constructor(seed: number) {
     this.random = seededRandom(seed);
   }
   get active() {
