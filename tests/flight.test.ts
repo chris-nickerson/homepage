@@ -322,6 +322,55 @@ test("the floats plane as soon as the throttle opens, before the engine has spoo
   assert.ok(slowed(1) < 0.7 * slowed(0.5));
 });
 
+test("the engine moves the aircraft, and the throttle sets how steeply it glides", () => {
+  const afterStep = (place: string, throttle: number, power: number) => {
+    const f = approach();
+    if (place === "on a practice approach") f.enterManualApproach("dock");
+    if (place === "on the water") {
+      f.onWater = true;
+      f.position.y = FLOAT_HEIGHT;
+      f.velocity.set(0, 0, 0);
+    }
+    f.setThrottle(throttle);
+    f.power = power;
+    f.step(dt, neutral);
+    return f;
+  };
+  for (const place of [
+    "in the air",
+    "on a practice approach",
+    "on the water",
+  ]) {
+    const closed = afterStep(place, 0, 1);
+    const open = afterStep(place, 0.5, 0);
+    assert.ok(
+      closed.speed > open.speed,
+      `${place}, a running engine must push harder than one still spooling up`,
+    );
+    if (!closed.onWater)
+      assert.ok(
+        closed.velocity.y < open.velocity.y,
+        `${place}, closing the throttle must steepen the glide before the engine slows`,
+      );
+  }
+});
+
+test("a fast takeoff run stays on the water until the engine has spooled up", () => {
+  const leavesWater = (power: number) => {
+    const f = approach();
+    f.onWater = true;
+    f.position.y = FLOAT_HEIGHT;
+    f.velocity.set(0, 0, -60);
+    f.pitch = 0.1;
+    f.requestTakeoff();
+    f.power = power;
+    f.step(dt, neutral);
+    return !f.onWater;
+  };
+  assert.ok(!leavesWater(0), "it lifted off before the engine had spooled up");
+  assert.ok(leavesWater(1), "it stayed on the water at full power");
+});
+
 test("water taxi responds to steering and keeps the floats out of a bank", () => {
   const f = approach();
   f.onWater = true;
