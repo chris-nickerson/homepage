@@ -7,7 +7,7 @@ import { flashLight, Leader, Lightning } from "../src/simulation/sky/lightning";
 
 const DT = 1 / 60;
 
-test("no two flashes are seen within 2.4 seconds, and each only fades", () => {
+test("strikes are at least 2.4 seconds apart, and each flash only fades", () => {
   for (let seed = 1; seed <= 6; seed++) {
     const lightning = new Lightning(new T.Scene(), null, seed, terrainHeight);
     const random = seededRandom(seed);
