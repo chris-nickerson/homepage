@@ -1,5 +1,11 @@
 import * as T from "three";
-import { RAINBOW_MAX_DEG, RAINBOW_MIN_DEG, RAINBOW_SAMPLES } from "./rainbow";
+import {
+  halfFloats,
+  RAINBOW_MAX_DEG,
+  RAINBOW_MIN_DEG,
+  RAINBOW_SAMPLES,
+  rainbowTable,
+} from "./rainbow";
 import {
   hazeGLSL,
   screenVertex,
@@ -60,7 +66,7 @@ const FADE_SECONDS = 4;
 export class Shower {
   /** Half floats, because linear filtering of float32 textures is optional in WebGL. */
   readonly texture = new T.DataTexture(
-    new Uint16Array(RAINBOW_SAMPLES * 4),
+    halfFloats(rainbowTable()),
     RAINBOW_SAMPLES,
     1,
     T.RGBAFormat,
@@ -77,20 +83,15 @@ export class Shower {
   /** A full-screen layer for the cloud pass. Rain is soft, so it shares the clouds' reduced resolution
    * and their depth-aware reconstruction in the composite. */
   readonly mesh: T.Mesh;
-  ready = false;
-  private shownAt?: number;
+  /** Whether a still frame has shown the bow in full. */
+  private full = false;
   /** How far the bow has faded in, whatever brightness the weather gives it. */
   private presence = 0;
   private readonly down: T.Vector2;
-  /** `onReady` runs once the table arrives, so a still frame can be redrawn with it. */
-  constructor(
-    sun: T.Vector3,
-    sunColor: T.Color,
-    scene: SceneUniforms,
-    private readonly onReady: () => void,
-  ) {
+  constructor(sun: T.Vector3, sunColor: T.Color, scene: SceneUniforms) {
     this.texture.minFilter = this.texture.magFilter = T.LinearFilter;
     this.texture.colorSpace = T.NoColorSpace;
+    this.texture.needsUpdate = true;
     this.uniforms.uAntiSun.value.copy(sun).negate();
     this.uniforms.uSunColor.value.copy(sunColor);
     this.down = new T.Vector2(-sun.x, -sun.z).normalize();
@@ -135,23 +136,8 @@ void main(){
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = -1;
     this.mesh.visible = false;
-    // The optics take tens of milliseconds, so a worker computes and packs them off the main thread.
-    // A page that cannot start a worker flies on without the bow.
-    try {
-      const worker = new Worker(
-        new URL("./rainbow-worker.ts", import.meta.url),
-        { type: "module" },
-      );
-      worker.onmessage = (e: MessageEvent<Uint16Array>) => this.receive(e.data);
-    } catch {}
   }
-  private receive(table: Uint16Array) {
-    this.texture.image.data = table;
-    this.texture.needsUpdate = true;
-    this.ready = true;
-    this.onReady();
-  }
-  /** The bow fades in over a few seconds once its table arrives. A still frame is the only one anyone
+  /** The bow fades in over the first few seconds of the flight. A still frame is the only one anyone
    * sees, so it shows the bow in full, and the bow stays in full afterwards. The overhead survey looks
    * down through the cloud base and night has no sunlight, so both put the shower out. */
   update(
@@ -162,11 +148,8 @@ void main(){
     night: boolean,
     weather: number,
   ) {
-    if (this.ready) this.shownAt = still ? -Infinity : (this.shownAt ?? time);
-    const shown =
-      this.shownAt === undefined
-        ? 0
-        : smoothstep(0, FADE_SECONDS, time - this.shownAt);
+    if (still) this.full = true;
+    const shown = this.full ? 1 : smoothstep(0, FADE_SECONDS, time);
     const presence = night ? 0 : shown * (1 - survey);
     this.presence = presence < 0.002 || weather < 0.002 ? 0 : presence;
     const strength = presence * weather;
@@ -177,8 +160,8 @@ void main(){
     this.uniforms.uShower.value.setX(camera.x + this.down.x * SHOWER_DISTANCE);
     this.uniforms.uShower.value.setY(camera.z + this.down.y * SHOWER_DISTANCE);
   }
-  /** Whether the bow's optics have arrived, and how far it has faded in. */
+  /** How far the bow has faded in. */
   stats() {
-    return { ready: this.ready, presence: this.presence };
+    return { presence: this.presence };
   }
 }

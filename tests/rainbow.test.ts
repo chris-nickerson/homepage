@@ -120,7 +120,7 @@ test("the radiance table shows both bows in reversed order with a dark band betw
   assert.equal(Math.max(...rgb), 1, "the brightest channel is 1");
 });
 
-test("the worker packs the table into the nearest half-precision values", () => {
+test("the table packs into the nearest half-precision values", () => {
   const decode = (h: number) => {
     const exponent = (h >> 10) & 0x1f,
       fraction = h & 0x3ff;
@@ -132,8 +132,8 @@ test("the worker packs the table into the nearest half-precision values", () => 
   const packed = halfFloats(values);
   assert.equal(packed.length, values.length);
   for (const h of packed) assert.ok(h <= 0x3c00, `${h} is beyond 1.0`);
-  // Halfway between 1.0 (0x3c00) and the next half (0x3c01), ties round up.
-  assert.equal(halfFloats(Float32Array.of(1 + 2 ** -11))[0], 0x3c01);
+  // Halfway between 0.5 (0x3800) and the next half (0x3801), ties round up.
+  assert.equal(halfFloats(Float32Array.of(0.5 + 2 ** -12))[0], 0x3801);
   packed.forEach((h, i) => {
     const error = Math.abs(decode(h) - values[i]);
     for (const neighbour of [h - 1, h + 1])
