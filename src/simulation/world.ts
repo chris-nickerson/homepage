@@ -10,14 +10,14 @@ import {
   NIGHT,
   sunlightVisibility,
 } from "./inlet/light";
-import { terrainHeight, WATER_SIZE, WORLD_SIZE } from "./inlet/terrain";
+import { terrainHeight, WORLD_SIZE } from "./inlet/terrain";
 import { createBuildings } from "./land/buildings";
 import { createCascades } from "./land/cascades";
 import { createCloseGround } from "./land/close-ground";
 import { plantForest } from "./land/forest";
 import { createGround } from "./land/ground";
 import { createHeadwall } from "./land/headwall";
-import { gridHeight, omitLakeBed } from "./land/height-grid";
+import { gridHeight } from "./land/height-grid";
 import { createRivers } from "./land/rivers";
 import { Runoff } from "./land/runoff";
 import { createShoreDetail } from "./land/shore-detail";
@@ -66,11 +66,11 @@ export async function createWorld(
   }: Setting,
   pause: () => Promise<void>,
 ) {
-  const headwall = createHeadwall(inletSun, low);
-  omitLakeBed(headwall.geometry, WATER_SIZE);
+  const night = { value: 0 };
+  const headwall = createHeadwall(night, low);
   scene.add(headwall);
   scene.fog = new T.FogExp2(DAY.haze, HAZE_DENSITY);
-  const { map: landscape, wind } = landscapeMap(inletSun, seed);
+  const { map: landscape, wind } = landscapeMap(seed);
   await pause();
   const hemi = createSkylight(DAY.skylight);
   scene.add(hemi);
@@ -91,10 +91,9 @@ export async function createWorld(
   sunlight.shadow.bias = -0.0001;
   sunlight.shadow.normalBias = 0.35;
   sunlight.shadow.radius = 2;
-  const sky = createInletSky(uniforms);
-  const night = sky.material.uniforms.uNight;
-  // The headwall was built before the sky, whose switch it shares.
-  headwall.material.uniforms.uNight = night;
+  // Made after the headwall, so that it is drawn after it and its shader skips what the headwall hides.
+  // Three.js draws solid meshes in the order their materials were made.
+  const sky = createInletSky(night, uniforms);
   let light = DAY;
   let keyLight = inletSun;
   scene.add(sky);
@@ -113,14 +112,17 @@ export async function createWorld(
   const closeGround = createCloseGround(scene, low, ground);
   createShoreDetail(scene);
   await pause();
-  const water = createWaterSurface(scene, { ...shared, wind });
+  const shower = new Shower(pipeline.view, onRainbow);
+  const water = createWaterSurface(scene, {
+    ...shared,
+    wind,
+    shower: shower.uniforms,
+  });
   const upstream = gridHeight(headwall.geometry, -Infinity);
   const skylineHeight = (x: number, z: number) =>
     Math.max(Math.abs(x), Math.abs(z)) <= WORLD_SIZE / 2
       ? closeGround.heightAt(x, z)
       : Math.max(upstream(x, z), ground.farHeightAt(x, z));
-  const shower = new Shower(inletSun, sunlight.color, pipeline.view, onRainbow);
-  water.addUniforms(shower.uniforms);
   const migration = new Migration(wind, low);
   const whale = new Whale(wind, low);
   scene.add(whale.root);

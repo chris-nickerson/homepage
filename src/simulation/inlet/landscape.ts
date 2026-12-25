@@ -1,5 +1,6 @@
 import { ValleyWind } from "./valley-wind";
 import * as T from "three";
+import { inletSun } from "./light";
 import { groves } from "./groves";
 import { terrainHeight, WORLD_SIZE } from "./terrain";
 import { clamp, fbm, gridPoint, smoothstep } from "../math";
@@ -24,7 +25,7 @@ function coverOnSlope(density: number, y: number, slope: number) {
   return density * (1 - smoothstep(0.24, 0.64, slope)) * smoothstep(6, 35, y);
 }
 
-export function forestCover(x: number, z: number, y: number, slope: number) {
+function forestCover(x: number, z: number, y: number, slope: number) {
   return coverOnSlope(forestDensity(x, z, y), y, slope);
 }
 
@@ -35,6 +36,8 @@ export function canPlantTree(x: number, z: number, y: number, roll: number) {
   const slope =
     Math.abs(terrainHeight(x + 12, z) - y) +
     Math.abs(terrainHeight(x, z + 12) - y);
+  // On even ground that slopes along the diagonal, the two rises add up to 12 * sqrt(2), about 17, times
+  // the slope.
   return roll <= coverOnSlope(density, y, slope / 17);
 }
 
@@ -51,9 +54,9 @@ vec4 landscapeAt(vec2 p){return worldMap(uLandscape,p);}
 float groundHeight(vec4 land){return land.b*${HEIGHT_RANGE}.+(${LOWEST}.);}
 `;
 
-/** A CPU-baked map of sun shelter, forest cover and depth, plus wind exposure from `ValleyWind`.
+/** A CPU-baked map of shade, forest cover, height and wind exposure, one to a channel.
  * The terrain, trees and water all sample it. */
-export function landscapeMap(sun: T.Vector3, seed: number) {
+export function landscapeMap(seed: number) {
   const n = TEXELS,
     heights = new Float32Array(n * n),
     data = new Uint8Array(n * n * 4);
@@ -62,15 +65,16 @@ export function landscapeMap(sun: T.Vector3, seed: number) {
     const ground = gridPoint(i, n, WORLD_SIZE);
     heights[i] = terrainHeight(ground.x, ground.z);
   }
-  const horizontal = Math.hypot(sun.x, sun.z),
-    dx = sun.x / horizontal,
-    dz = sun.z / horizontal;
+  const wind = new ValleyWind(seed, heights, n);
+  const horizontal = Math.hypot(inletSun.x, inletSun.z),
+    dx = inletSun.x / horizontal,
+    dz = inletSun.z / horizontal;
   const sunProbes = Array.from({ length: 36 }, (_, i) => {
     const cells = i + 1 + (i + 1) ** 2 * 0.07;
     return {
       x: dx * cells,
       z: dz * cells,
-      rise: (cells * spacing * sun.y) / horizontal,
+      rise: (cells * spacing * inletSun.y) / horizontal,
     };
   });
   for (let z = 0; z < n; z++)
@@ -98,9 +102,8 @@ export function landscapeMap(sun: T.Vector3, seed: number) {
       data[i * 4 + 2] = Math.round(
         clamp((y - LOWEST) / HEIGHT_RANGE, 0, 1) * 255,
       );
+      data[i * 4 + 3] = wind.exposed[i];
     }
-  // The wind fills in the alpha channel.
-  const wind = new ValleyWind(seed, heights, data, n);
   const map = new T.DataTexture(data, n, n, T.RGBAFormat);
   map.minFilter = map.magFilter = T.LinearFilter;
   map.needsUpdate = true;

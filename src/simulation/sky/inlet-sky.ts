@@ -161,7 +161,10 @@ void main() {
  #include <colorspace_fragment>
 }`;
 
-export function createInletSky(storm = stormUniforms()) {
+export function createInletSky(
+  night: T.IUniform<number>,
+  storm = stormUniforms(),
+) {
   const skyMat = new T.ShaderMaterial({
     vertexShader: skyVertex,
     fragmentShader: skyFragment,
@@ -172,7 +175,7 @@ export function createInletSky(storm = stormUniforms()) {
       uMoon: { value: inletMoon },
       uCloudDeck: { value: null },
       uSkyReady: { value: 0 },
-      uNight: { value: 0 },
+      uNight: night,
     },
     side: T.BackSide,
     depthWrite: false,
@@ -199,9 +202,8 @@ export function bakeInletEnvironment(
   panorama?: T.Texture,
   night = false,
 ) {
-  const sky = createInletSky();
+  const sky = createInletSky({ value: Number(night) });
   sky.material.defines.BAKE_INLET = 1;
-  sky.material.uniforms.uNight.value = Number(night);
   if (panorama) setInletSkyPanorama(sky, panorama);
   const scene = new T.Scene();
   scene.add(sky);

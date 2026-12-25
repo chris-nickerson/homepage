@@ -4,7 +4,7 @@ import { inletMoon, inletSun, sunlightGLSL } from "../inlet/light";
 import { WATER_SIZE } from "../inlet/terrain";
 import type { ValleyWind } from "../inlet/valley-wind";
 import { landscapeGLSL } from "../inlet/landscape";
-import { showerGLSL } from "../sky/shower";
+import { showerGLSL, type Shower } from "../sky/shower";
 import { LiveWater } from "./live-water";
 import { createWaveSlopeTexture } from "./wave-slopes";
 
@@ -35,7 +35,7 @@ uniform mat4 uTextureMatrix;
 uniform sampler2D uLandscape, uReflection, uWaves;
 uniform vec3 uSun, uMoon;
 uniform vec2 uWindAxis;
-uniform float uTime, uReflectReady, uNight, uStorm, uRain, uFlash;
+uniform float uTime, uNight, uStorm, uRain, uFlash;
 uniform vec3 uFlashAt;
 uniform sampler2D uLive;
 uniform vec4 uLiveFrame;
@@ -178,7 +178,7 @@ void main() {
     float caustic = exp(-min(fold.x*fold.x,fold.y*fold.y))*smoothstep(-.09,.23,swell.y-.4*chop.x);
     base += vec3(.26,.48,.29)*caustic*bedLight*illumination*(1.-smoothstep(.45,2.,footprint));
   }
-  vec3 col = mix(base,reflected,fresnel*uReflectReady);
+  vec3 col = mix(base,reflected,fresnel);
   float skyScatter = energy * (.08+.14*gust) * (1.-.4*fresnel);
   col = mix(col,vec3(.065,.26,.32)*mix(.53,1.,illumination),skyScatter);
   col *= 1.-.45*exp(-depth*.24)*(1.-illumination);
@@ -262,20 +262,22 @@ export function createWaterSurface(
     landscape,
     wind,
     storm,
+    shower,
     night,
   }: {
     low: boolean;
     landscape: T.Texture;
     wind: ValleyWind;
     storm: StormUniforms;
+    shower: Shower["uniforms"];
     night: { value: number };
   },
 ) {
-  const reflection = new T.WebGLRenderTarget(
-    low ? 512 : 1024,
-    low ? 256 : 512,
-    { type: T.HalfFloatType, depthTexture: new T.DepthTexture(1, 1) },
-  );
+  // `resizeReflection` gives it a size before anything is drawn.
+  const reflection = new T.WebGLRenderTarget(1, 1, {
+    type: T.HalfFloatType,
+    depthTexture: new T.DepthTexture(1, 1),
+  });
   const liveWater = new LiveWater(low, landscape);
   const material = new T.ShaderMaterial({
     vertexShader: waterVertex,
@@ -284,6 +286,7 @@ export function createWaterSurface(
     uniforms: {
       ...T.UniformsUtils.clone(T.UniformsLib.lights),
       ...storm,
+      ...shower,
       uLive: { value: liveWater.texture },
       uLiveFrame: { value: liveWater.frame },
       uLiveTexel: { value: liveWater.texel },
@@ -298,7 +301,6 @@ export function createWaterSurface(
       uReflectionInverse: { value: new T.Matrix4() },
       uSun: { value: inletSun },
       uTextureMatrix: { value: new T.Matrix4() },
-      uReflectReady: { value: 0 },
     },
   });
   const mesh = new T.Mesh(
@@ -367,14 +369,9 @@ export function createWaterSurface(
       renderer.setRenderTarget(previous);
       mesh.visible = true;
     }
-    material.uniforms.uReflectReady.value = 1;
   }
   return {
     level: mesh.position.y,
-    /** Adds what the water reflects from another layer. Only before its program is compiled. */
-    addUniforms(uniforms: Record<string, T.IUniform>) {
-      Object.assign(material.uniforms, uniforms);
-    },
     liveWater,
     reflect,
     resizeReflection(width: number, height: number) {

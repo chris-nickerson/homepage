@@ -7,12 +7,7 @@ import { Whale } from "../src/simulation/wildlife/whale";
 
 test("the whale surfaces in open water on each route and stays down for a landing plane", () => {
   for (const seed of [42, 43, 44]) {
-    const wind = new ValleyWind(
-      seed,
-      new Float32Array(4),
-      new Uint8Array(16),
-      2,
-    );
+    const wind = new ValleyWind(seed, new Float32Array(4), 2);
     const whale = new Whale(wind, false);
     const overhead = new Vector3(0, 500, 0);
     const pools = new Set<number>();

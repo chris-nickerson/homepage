@@ -10,7 +10,6 @@ import {
   terrainMeshHeight,
   WORLD_SIZE,
 } from "../src/simulation/inlet/terrain";
-import { inletSun } from "../src/simulation/inlet/light";
 import { inletRoute } from "../src/simulation/inlet/routes";
 import { ValleyWind } from "../src/simulation/inlet/valley-wind";
 import { groves } from "../src/simulation/inlet/groves";
@@ -159,7 +158,7 @@ test("a slow pull can stall, then releasing the stick and adding power restores 
 });
 
 test("every aircraft can flare, taxi to a story, and lift off in valley wind", () => {
-  const { wind } = landscapeMap(inletSun, 42);
+  const { wind } = landscapeMap(42);
   for (const id of ids)
     for (const place of Object.values(places)) {
       const f = manual(id);
@@ -389,7 +388,7 @@ test("crossing the world boundary, by air or water, cuts back to assisted flight
 });
 
 test("a run or a boundary cut starts in trim, so the first tick does not jolt the aircraft", () => {
-  const { wind } = landscapeMap(inletSun, 42);
+  const { wind } = landscapeMap(42);
   for (const id of ids) {
     const entries = groves.map((_, i) => {
       const f = manual(id);
@@ -423,7 +422,6 @@ test("the autopilot stays clear of the terrain through a full storm", () => {
       const { x, z } = gridPoint(i, n, WORLD_SIZE);
       return terrainHeight(x, z);
     }),
-    new Uint8Array(n * n * 4),
     n,
   );
   let shaken = 0;
