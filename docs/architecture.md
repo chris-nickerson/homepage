@@ -54,7 +54,7 @@ Imports between folders never form a loop. Of the other folders, `land/` and `sk
 
 **Jumps.** Every move to another place goes through `cutTo`: a visit and the return from it, a practice approach, each try at a rain run's grove, and a trip across the edge of the map. It resets the camera, the trail, the waves, any lightning and the blending, and ends the visitor's pause.
 
-**Flashes.** Bright flashes can trigger seizures, so the limit applies to what is seen: 2.4 s between flashes in one tab. Strokes are 2.6 s of flight apart to allow for uneven frames. `Lightning.show` sets how bright a stroke may be before anything draws or reflects it, and that only falls until the next stroke. The map, reduced motion or a pause can dim a flash, and nothing brings it back.
+**Flashes.** Bright flashes can trigger seizures. Strikes are at least 2.4 s apart in one tab. A quick turn of the view, by a drag or a flypast, puts a flash out, which keeps a second sight of it small. The code waits 2.6 s of flight between strikes, to allow for uneven frames. `Lightning.show` sets how bright a strike may be before anything draws or reflects it, and that only falls until the next strike. The map, reduced motion or a pause can dim a flash, and nothing brings it back.
 
 **Night.** Night changes the values of the scene's lights and materials, and never adds a light.
 
