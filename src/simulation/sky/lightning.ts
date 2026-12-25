@@ -430,9 +430,12 @@ void main(){
     this.flash = this.fading ? Math.min(flash, this.flash) : flash;
     const light = age > GLOW_SECONDS ? 0 : this.exposure;
     this.uniforms.uAge.value = Math.min(age, 9);
+    // The main channel, then its branches. These are short for safety, not for looks. A gentle turn is too
+    // slow to dim the strike, but it carries the bolt over parts of the view that have just gone dark, and a
+    // longer glow lights more of them a second time.
     this.uniforms.uStroke.value.set(
-      light * Math.exp(-age / 0.34),
-      light * Math.exp(-age / 0.15),
+      light * Math.exp(-age / 0.12),
+      light * Math.exp(-age / 0.08),
     );
     this.uniforms.uViewport.value.set(this.target.width, this.target.height);
   }
