@@ -70,7 +70,7 @@ const { openSheet, closeSheet, currentSheet } = createSheets({
   sound,
   beforeOpen() {
     cancelTravel();
-    releaseControls();
+    letGoAndStopRelease();
   },
   afterClose: updateUI,
 });
@@ -145,7 +145,7 @@ function setPilot(pilot: boolean) {
   if (!sim) return;
   if (sim.landed && !pilot) {
     sim.flight.setThrottle(0);
-    releaseControls();
+    letGoAndStopRelease();
     sim.resetView();
     updateUI();
     return;
@@ -154,7 +154,7 @@ function setPilot(pilot: boolean) {
     depart();
     return;
   }
-  if (!pilot) releaseHeldControls();
+  if (!pilot) letGoOfControls();
   sim.setPilot(pilot);
   if (pilot) {
     sim.setPaused(false);
@@ -351,7 +351,7 @@ experience.addEventListener(
   },
   { capture: true },
 );
-const { releaseControls, releaseHeldControls } = bindFlightControls({
+const { letGoAndStopRelease, letGoOfControls } = bindFlightControls({
   simulation: () => sim,
   dialogOpen: () => !!currentSheet(),
   setPilot,

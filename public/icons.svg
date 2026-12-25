@@ -40,6 +40,9 @@
     <path d="M7 15.5a4.3 4.3 0 0 1-.5-8.6 5.6 5.6 0 0 1 10.8-.6 4.7 4.7 0 0 1 .5 9.2"/>
     <path d="m12.8 10.5-3.1 5h4.2l-2.7 5.2"/>
   </symbol>
+  <symbol id="moon" viewBox="0 0 24 24">
+    <path d="M20.5 14.1A8.9 8.9 0 0 1 9.9 3.5a8.9 8.9 0 1 0 10.6 10.6Z"/>
+  </symbol>
   <symbol id="speaker" viewBox="0 0 24 24">
     <path d="M3 9.1h4.1L12 5v14l-4.9-4.1H3z"/>
   </symbol>
@@ -66,6 +69,9 @@
     <circle cx="12" cy="17" r=".95" fill="currentColor" stroke="none"/>
   </symbol>
   <symbol id="close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24">
+    <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
+  </symbol>
   <symbol id="growth" viewBox="0 0 24 24">
     <path d="M5 20h14m-7-.8v-5.8M12 16C7.5 16 4.8 13 5 8.8c4.5-.1 7 2.4 7 7.2zm.2-3.8C12.2 7.5 15 4.3 20 4c.2 4.6-2.4 8-7.8 8.2Z"/>
   </symbol>

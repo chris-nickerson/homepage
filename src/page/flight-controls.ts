@@ -61,7 +61,7 @@ export function bindFlightControls({
     const sim = simulation();
     sim?.release.hold(spaceDown || sprayPointer !== undefined, sim.paused);
   }
-  function releaseHeldControls() {
+  function letGoOfControls() {
     keys.clear();
     spaceDown = false;
     if (stick && joystick.hasPointerCapture(stick.pointer))
@@ -82,8 +82,7 @@ export function bindFlightControls({
       e.ctrlKey ||
       e.metaKey ||
       e.altKey ||
-      e.target instanceof HTMLInputElement ||
-      e.target instanceof HTMLSelectElement
+      e.target instanceof HTMLInputElement
     )
       return;
     const k = e.key.toLowerCase();
@@ -165,13 +164,13 @@ export function bindFlightControls({
       updateRelease();
     }
   });
-  function releaseControls() {
-    releaseHeldControls();
+  function letGoAndStopRelease() {
+    letGoOfControls();
     simulation()?.release.stop();
   }
-  window.addEventListener("blur", releaseControls);
+  window.addEventListener("blur", letGoAndStopRelease);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) releaseControls();
+    if (document.hidden) letGoAndStopRelease();
   });
 
   function moveStick(event: PointerEvent) {
@@ -218,5 +217,5 @@ export function bindFlightControls({
       updateRelease();
     });
   }
-  return { releaseControls, releaseHeldControls };
+  return { letGoAndStopRelease, letGoOfControls };
 }

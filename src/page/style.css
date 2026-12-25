@@ -84,7 +84,8 @@ button:hover {
 }
 button svg,
 .source-link svg,
-.contact-links svg {
+.contact-links svg,
+.dark-button svg {
   width: 22px;
   height: 22px;
   fill: none;
@@ -500,9 +501,6 @@ html:not(.profile-ready) .introduction {
   letter-spacing: -0.04em;
   margin: 0 0 0.115em -0.035em;
   text-shadow: 0 3px 26px #04222842;
-}
-#hero-name {
-  font-weight: inherit;
 }
 .introduction h1 span {
   color: var(--flight-accent);
@@ -2844,7 +2842,7 @@ kbd {
   color: var(--field-paper);
   border-color: currentColor;
 }
-.contact-note {
+.run-note {
   font-size: 13px;
   color: var(--field-muted);
   line-height: 1.6;

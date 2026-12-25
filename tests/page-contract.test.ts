@@ -54,6 +54,30 @@ test("page buttons name a real dialog or place", () => {
     assert.ok(card.includes(blank), `the place card has no ${blank}`);
 });
 
+test("flight buttons announce their shortcut keys", () => {
+  const announced = Object.fromEntries(
+    [...page.matchAll(/<button\b[^>]*\bid="([^"]+)"[^>]*>/g)].flatMap(
+      ([tag, id]) =>
+        all(tag, /aria-keyshortcuts="([^"]+)"/g).map((key) => [id, key]),
+    ),
+  );
+  assert.deepEqual(announced, {
+    autopilot: "Escape",
+    "end-run": "Escape",
+    "reset-view": "R",
+    flyby: "V",
+    "postcard-camera": "C",
+    view: "M",
+    storm: "T",
+    pause: "P",
+  });
+  const handled = all(read("src/page/flight-controls.ts"), /\bk === "(\w+)"/g);
+  assert.deepEqual(
+    new Set(Object.values(announced).map((key) => key.toLowerCase())),
+    new Set(handled),
+  );
+});
+
 test("each place has an illustration in the sprite, and one in its story", () => {
   const prints = new Set(
     all(read("public/places.svg"), /<symbol\b[^>]*\bid="([^"]+)"/g),
