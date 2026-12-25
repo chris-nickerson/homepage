@@ -13,6 +13,7 @@ import {
   type SceneUniforms,
   noiseGLSL,
 } from "../glsl";
+import { DAY, inletSun } from "../inlet/light";
 import { smoothstep } from "../math";
 
 /** The shower and its bow along one ray, for any pass that knows where the ray meets the scene.
@@ -75,7 +76,7 @@ export class Shower {
   readonly uniforms = {
     uRainbow: { value: this.texture },
     uAntiSun: { value: new T.Vector3() },
-    uSunColor: { value: new T.Color() },
+    uSunColor: { value: new T.Color(DAY.sun) },
     uShower: { value: new T.Vector4(0, 0, SHOWER_RADIUS, CLOUD_BASE) },
     uRainbowStrength: { value: 0 },
     uShowerTime: { value: 0 },
@@ -88,13 +89,12 @@ export class Shower {
   /** How far the bow has faded in, whatever brightness the weather gives it. */
   private presence = 0;
   private readonly down: T.Vector2;
-  constructor(sun: T.Vector3, sunColor: T.Color, scene: SceneUniforms) {
+  constructor(scene: SceneUniforms) {
     this.texture.minFilter = this.texture.magFilter = T.LinearFilter;
     this.texture.colorSpace = T.NoColorSpace;
     this.texture.needsUpdate = true;
-    this.uniforms.uAntiSun.value.copy(sun).negate();
-    this.uniforms.uSunColor.value.copy(sunColor);
-    this.down = new T.Vector2(-sun.x, -sun.z).normalize();
+    this.uniforms.uAntiSun.value.copy(inletSun).negate();
+    this.down = new T.Vector2(-inletSun.x, -inletSun.z).normalize();
     const { uDepth, uNearFar, uProjectionInverse, uCameraWorld, uCamera } =
       scene;
     this.mesh = new T.Mesh(
