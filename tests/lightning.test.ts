@@ -109,6 +109,25 @@ test("a flash dims as the view turns away, and does not return with the view", (
   assert.equal(seen(0), full, "the next stroke shows in full");
 });
 
+test("a bolt is nearly out before a gentle turn carries it far", () => {
+  const lightning = new Lightning(new T.Scene(), null, 1, terrainHeight);
+  // The fastest turn that takes no light from a strike. While it glows, the bolt lights each part of the
+  // view that it crosses, and may light it a second time.
+  const speed = 0.2;
+  strike(lightning);
+  const glow = () => {
+    lightning.turn(speed);
+    lightning.show(1);
+    return lightning["uniforms"].uStroke.value.clone();
+  };
+  const struck = glow();
+  for (let turned = 0; turned < 0.06; turned += speed * DT) lightning.step(DT);
+  const left = glow();
+  assert.ok(lightning.flash > 0, "the turn has not put the strike out");
+  assert.ok(left.x < struck.x / 10, "the main channel");
+  assert.ok(left.y < struck.y / 10, "its branches");
+});
+
 test("a flash that has been hidden stays dark until the next stroke", () => {
   const lightning = new Lightning(new T.Scene(), null, 1, terrainHeight);
   strike(lightning);
