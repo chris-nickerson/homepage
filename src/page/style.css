@@ -2186,7 +2186,7 @@ kbd {
 @media (max-width: 560px) {
   .landing-panel {
     left: 23px;
-    top: 149px;
+    top: 94px;
     width: calc(100% - 46px);
     max-width: none;
     padding: 15px 18px;
@@ -2207,10 +2207,6 @@ kbd {
   .landing-approach .world-caption,
   .on-water .world-caption {
     display: none;
-  }
-  .landing-approach .landing-panel,
-  .on-water .landing-panel {
-    top: 94px;
   }
   .landing-approach .instruments,
   .on-water .instruments {
@@ -2247,7 +2243,6 @@ kbd {
 }
 @media (max-height: 689px) and (max-width: 560px) {
   .landing-panel {
-    top: 87px !important;
     padding: 11px 15px;
   }
   .landing-panel h2 {
@@ -2306,6 +2301,11 @@ kbd {
   .pilot-power {
     bottom: 145px;
     right: 26px;
+  }
+}
+@media (max-height: 689px) and (max-width: 560px) {
+  .landing-panel {
+    top: 87px;
   }
 }
 
