@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { Mesh, Scene, Vector3 } from "three";
 import { terrainHeight } from "../src/simulation/inlet/terrain";
 import {
   CELLS,
+  createCascades,
   drainage,
   EXTENT,
   traceStreams,
@@ -70,5 +72,43 @@ test("water behind a ridge leaves by its one low pass", () => {
       while (heights[at] === 20) at = receiver[at];
       assert.equal(at, pass, `cell ${start} leaves by the pass`);
     }
+  }
+});
+
+test("in dry weather, each stream runs down to the water without a break", async () => {
+  const scene = new Scene();
+  const cascades = await createCascades(
+    scene,
+    terrainHeight,
+    { uFlash: { value: 0 }, uStorm: { value: 0 } },
+    async () => {},
+  );
+  const drawn = () =>
+    scene.children.filter((mesh): mesh is Mesh => mesh.visible);
+  cascades.update(0, 1, 0, 0);
+  const [falls, ...others] = drawn();
+  assert.equal(others.length, 0, "a storm draws the falls and streams as one");
+  cascades.update(0, 0, 0, 0);
+  const [dry, ...rest] = drawn();
+  assert.equal(rest.length, 0);
+  assert.notEqual(dry, falls, "the falls stop when the water has gone");
+  const position = dry.geometry.getAttribute("position");
+  const rows = Array.from(dry.geometry.getIndex()!.array);
+  const at = (row: number) => new Vector3().fromBufferAttribute(position, row);
+  // Two triangles join each row of two vertices to the next.
+  const streams: Vector3[][] = [];
+  for (let i = 0; i < rows.length; i += 6) {
+    const from = at(rows[i]);
+    if (!streams.at(-1)?.at(-1)?.equals(from)) streams.push([from]);
+    streams.at(-1)!.push(at(rows[i + 1]));
+  }
+  assert.equal(streams.length, 5);
+  for (const stream of streams) {
+    const from = `the stream from ${stream[0].x}, ${stream[0].z}`;
+    // It lies on the ground, which has small bumps between the cells of the network.
+    for (let k = 1; k < stream.length; k++)
+      assert.ok(stream[k].y < stream[k - 1].y + 1, `${from} climbs`);
+    const end = stream.at(-1)!;
+    assert.ok(terrainHeight(end.x, end.z) <= 0, `${from} stops on land`);
   }
 });
