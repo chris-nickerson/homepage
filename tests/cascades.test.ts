@@ -88,6 +88,8 @@ test("in dry weather, each stream runs down to the water without a break", async
   cascades.update(0, 1, 0, 0);
   const [falls, ...others] = drawn();
   assert.equal(others.length, 0, "a storm draws the falls and streams as one");
+  cascades.update(0, 0.03, 0, 0);
+  assert.ok(falls.visible, "the falls are drawn until they run dry");
   cascades.update(0, 0, 0, 0);
   const [dry, ...rest] = drawn();
   assert.equal(rest.length, 0);
@@ -105,9 +107,16 @@ test("in dry weather, each stream runs down to the water without a break", async
   assert.equal(streams.length, 5);
   for (const stream of streams) {
     const from = `the stream from ${stream[0].x}, ${stream[0].z}`;
-    // It lies on the ground, which has small bumps between the cells of the network.
-    for (let k = 1; k < stream.length; k++)
-      assert.ok(stream[k].y < stream[k - 1].y + 1, `${from} climbs`);
+    // It lies on the ground, which has bumps between the cells of the network. Half the width of the
+    // narrowest stream, 3.5 m, is still a bump. Most other falls climb more than that.
+    let lowest = Infinity,
+      length = 0;
+    for (const [k, point] of stream.entries()) {
+      lowest = Math.min(lowest, point.y);
+      assert.ok(point.y < lowest + 3.5, `${from} climbs`);
+      if (k) length += point.distanceTo(stream[k - 1]);
+    }
+    assert.ok(length > 300, `${from} is only ${length} m long`);
     const end = stream.at(-1)!;
     assert.ok(terrainHeight(end.x, end.z) <= 0, `${from} stops on land`);
   }

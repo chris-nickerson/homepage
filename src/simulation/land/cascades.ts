@@ -11,11 +11,11 @@ const MAX_STREAMS = 240;
 /** Falls kept apart by at least this many cells, so a cliff carries a few that read as water. */
 const SPACING = 2;
 /** Where the hillside gives water in dry weather too. Each spring is beside a fall that reaches the water
- * without joining another or crossing a hollow. */
+ * without joining another, crossing a hollow or running straight for long. */
 const SPRINGS = [
-  [2300, -2100],
+  [-2460, -2970],
   [980, -3790],
-  [-2100, -1900],
+  [-2230, -1930],
   [-2130, -3740],
   [2490, 1180],
 ];
