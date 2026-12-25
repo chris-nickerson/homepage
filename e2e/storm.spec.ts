@@ -151,6 +151,203 @@ test("a flash that has been held still, hidden or dimmed never shows again", asy
   expect(await flash()).toBeGreaterThan(BRIGHT);
   await probe.evaluate((sim) => sim.depart());
   expect(await shown()).toBe(0);
+
+  // This may be a stroke that stays in the cloud, which reaches only 0.47.
+  expect(await flash()).toBeGreaterThan(0.4);
+  await page.setViewportSize({ width: 700, height: 900 });
+  await nextFrame();
+  expect(await shown()).toBe(0);
+});
+
+test("a bolt that the view has swung away from does not come back", async ({
+  page,
+}) => {
+  const probe = await startProbe(page);
+  const swings = await probe.evaluate((sim) => {
+    const { storm } = sim.world,
+      camera = sim["camera"];
+    let reflected = false;
+    const reflect = sim.world.reflect;
+    sim.world.reflect = () => {
+      reflected = true;
+      reflect();
+    };
+    sim.setPaused(false);
+    sim["render"]();
+    storm.toggle();
+    // Frames on which the water would otherwise keep its last reflection.
+    sim["frames"] = 1;
+    const draw = (turn: number) => {
+      reflected = false;
+      camera.rotateY(turn);
+      storm.step(1 / 60);
+      sim["render"]();
+      const { lit, mesh } = storm.lightning;
+      return { lit, shown: mesh.visible, reflected };
+    };
+    /** Looks straight at a new bolt, turns away from it and turns back. */
+    const swing = (turn: number) => {
+      let landed = false;
+      storm.onThunder = () => (landed = true);
+      while (!landed) storm.step(1 / 60);
+      camera.lookAt(storm.lightning.light);
+      // The water follows every frame until the flash fades.
+      for (let i = 0; i < 5; i++) draw(0);
+      return [draw(0), draw(turn), draw(-turn)];
+    };
+    const halfWidth = Math.atan(1 / camera.projectionMatrix.elements[0]);
+    // Just past the side of the view, still in front of the camera, and then right behind it.
+    return [swing(halfWidth + 0.1), swing(Math.PI)];
+  });
+  for (const [struck, away, back] of swings) {
+    expect(struck).toEqual({ lit: true, shown: true, reflected: false });
+    expect(away).toEqual({ lit: false, shown: false, reflected: true });
+    expect(back).toEqual({ lit: false, shown: false, reflected: false });
+  }
+});
+
+test("dragging the view off a flash and back does not bring its light back", async ({
+  page,
+}) => {
+  const probe = await startProbe(page);
+  const [still, sideways, up] = await probe.evaluate((sim) => {
+    const { storm } = sim.world;
+    let now = 1000;
+    const frame = () => {
+      sim["animate"]((now += 1000 / 60));
+      cancelAnimationFrame(sim["frame"]);
+    };
+    sim.setPaused(false);
+    storm.toggle();
+    /** The light on the cloud in each frame after a stroke, with the view dragged away and back in 0.2 s. */
+    const flash = (yaw: number, tilt: number) => {
+      let struck = false;
+      // Cloud hides part of the light of a stroke that stays in it, so this waits for one to the ground.
+      storm.onThunder = (_distance, _pan, strength) =>
+        (struck = strength === 1);
+      // Whole frames keep the camera up with the flight, so it isn't turning to catch up as the stroke lands.
+      while (!struck) frame();
+      return Array.from({ length: 30 }, (_, i) => {
+        if (i < 12) {
+          const way = i < 6 ? 1 / 6 : -1 / 6;
+          sim.view.look.drag(yaw * way, tilt * way, 1 / 60);
+        }
+        frame();
+        return storm["inlet"].uniforms.uFlash.value;
+      });
+    };
+    return [flash(0, 0), flash(1, 0), flash(0, 0.5)];
+  });
+  expect(Math.max(...still)).toBeGreaterThan(0.5);
+  expect(still[12]).toBeGreaterThan(0.05);
+  expect(sideways.slice(6)).toEqual(Array(24).fill(0));
+  expect(up.slice(6)).toEqual(Array(24).fill(0));
+});
+
+test("a stroke stays dark while the view turns quickly, whatever turns it", async ({
+  page,
+}) => {
+  const probe = await startProbe(page);
+  const [flying, ...moving] = await probe.evaluate((sim) => {
+    const { storm } = sim.world;
+    let now = 1000;
+    /** Draws a frame, and returns how fast the view turned in it, in radians a second. */
+    const frame = () => {
+      const before = sim["camera"].quaternion.clone();
+      sim["animate"]((now += 1000 / 60));
+      cancelAnimationFrame(sim["frame"]);
+      return before.angleTo(sim["camera"].quaternion) * 60;
+    };
+    const fly = (frames: number) => {
+      for (let i = 0; i < frames; i++) frame();
+    };
+    /** The most light on the cloud in the quarter of a second after a stroke that lands now. */
+    const flash = () => {
+      storm.lightning["stroke"]();
+      return Math.max(
+        ...Array.from({ length: 15 }, () => {
+          frame();
+          // A second frame at the same instant tells nothing about the turn, and changes nothing.
+          sim["animate"](now);
+          cancelAnimationFrame(sim["frame"]);
+          return storm["inlet"].uniforms.uFlash.value;
+        }),
+      );
+    };
+    /** Starts a move, waits until it turns the view quickly, and lands a stroke. */
+    const during = (move: () => void) => {
+      sim.input.roll = 0;
+      fly(240);
+      move();
+      let speed = 0;
+      for (let i = 0; i < 300 && speed < 0.45; i++) speed = frame();
+      return { speed, light: flash() };
+    };
+    sim.setPaused(false);
+    sim.selectAircraft("kestrel");
+    sim.setPilot(true);
+    fly(60);
+    const flying = { speed: frame(), light: flash() };
+    sim.view.look.drag(3, 0, 1);
+    return [
+      flying,
+      during(() => sim.view.reset()),
+      during(() => sim.toggleFlyby()),
+      during(() => {
+        sim.input.roll = 1;
+        fly(120);
+        sim.input.roll = -1;
+      }),
+      during(() => sim.setMap(true)),
+    ];
+  });
+  expect(flying.speed).toBeLessThan(0.2);
+  expect(flying.light).toBeGreaterThan(0.3);
+  for (const { speed, light } of moving) {
+    expect(speed).toBeGreaterThan(0.4);
+    expect(light).toBe(0);
+  }
+});
+
+test("a stroke stays dark while a closing sheet slides the scene back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const probe = await startProbe(page);
+  const { slides, sliding, still } = await probe.evaluate((sim) => {
+    const { storm } = sim.world,
+      scene = document.querySelector<HTMLElement>("#scene")!;
+    let now = 1000;
+    /** The most light on the cloud in the quarter of a second after a stroke that lands now. */
+    const flash = () => {
+      storm.lightning["stroke"]();
+      return Math.max(
+        ...Array.from({ length: 15 }, () => {
+          sim["animate"]((now += 1000 / 60));
+          cancelAnimationFrame(sim["frame"]);
+          return storm["inlet"].uniforms.uFlash.value;
+        }),
+      );
+    };
+    // The page slides its own scene, and only once a flight is ready.
+    sim["host"] = scene;
+    scene.hidden = false;
+    document.querySelector("#experience")!.className = "flight-ready";
+    document.querySelector<HTMLElement>('[data-open="about"]')!.click();
+    for (const slide of scene.getAnimations()) slide.finish();
+    document.querySelector<HTMLElement>("#about .close")!.click();
+    sim.setPaused(false);
+    const slides = scene.getAnimations();
+    for (const slide of slides) slide.pause();
+    const sliding = flash();
+    for (const slide of slides) slide.finish();
+    return { slides: slides.length, sliding, still: flash() };
+  });
+  // Where a closed sheet can't stay on top while it leaves, the scene is back at once.
+  const slidesBack = await page.evaluate(() => CSS.supports("overlay", "auto"));
+  expect(slides).toBe(slidesBack ? 1 : 0);
+  if (slidesBack) expect(sliding).toBe(0);
+  expect(still).toBeGreaterThan(0.3);
 });
 
 test("pausing and resuming never makes the storm run ahead of the clock", async ({

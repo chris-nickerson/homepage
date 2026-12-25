@@ -5,24 +5,28 @@ import type { Simulation } from "../src/simulation/simulation";
 
 const buttons = ["M", "P", "R", "T", "V"];
 
-/** The flight's keys on a stand-in page that has only the flight view and a button for each letter. */
+/** The flight's keys on a stand-in page that has only the flight view, a link and a button for each letter.
+ * The body has the focus when nothing else does. */
 function listen(t: TestContext) {
   const done: string[] = [];
   const hidden = new Set<string>();
+  /** What is true as a key goes down, such as `ctrlKey`, or `sheet` for an open one. */
+  const during: Record<string, boolean> = {};
   const element = (name: string) => ({
     name,
-    closest: () => (name === "scene" ? null : {}),
+    closest: () => (buttons.includes(name) ? {} : null),
     getClientRects: () => (hidden.has(name) ? [] : [{}]),
     focus: () => focus(name),
     addEventListener() {},
     querySelector: () => ({ style: {} }),
   });
   const page = Object.fromEntries(
-    ["scene", ...buttons].map((name) => [name, element(name)]),
+    ["scene", "body", "link", ...buttons].map((name) => [name, element(name)]),
   );
   const listeners: Record<string, (event: object) => void> = {};
   const document = {
     activeElement: page.scene,
+    body: page.body,
     addEventListener() {},
   };
   const focus = (name: string) => (document.activeElement = page[name]);
@@ -49,7 +53,7 @@ function listen(t: TestContext) {
   const scene = page.scene as unknown as HTMLElement;
   bindFlightControls({
     simulation: () => sim as unknown as Simulation,
-    dialogOpen: () => false,
+    dialogOpen: () => !!during.sheet,
     setPilot: (pilot) => done.push(pilot ? "steer" : "let go"),
     togglePause: act("P"),
     toggleView: () => {
@@ -66,13 +70,14 @@ function listen(t: TestContext) {
   return {
     sim,
     hidden,
+    during,
     focus,
     focused: () => document.activeElement.name,
     /** What pressing these keys does. */
     press(...keys: string[]) {
       done.length = 0;
       for (const key of keys)
-        listeners.keydown({ key, code: key, preventDefault() {} });
+        listeners.keydown({ key, code: key, preventDefault() {}, ...during });
       return done;
     },
   };
@@ -89,6 +94,17 @@ test("a button's key works from the flight and from any button", (t) => {
   assert.deepEqual(press("t"), ["T"], "the weather at a place");
 });
 
+test("a letter does nothing in a shortcut, while held, or away from the flight", (t) => {
+  const { during, focus, press } = listen(t);
+  for (const name of ["ctrlKey", "metaKey", "altKey", "repeat", "sheet"]) {
+    during[name] = true;
+    assert.deepEqual(press("p", "c"), [], name);
+    during[name] = false;
+  }
+  focus("link");
+  assert.deepEqual(press("p"), [], "link");
+});
+
 test("V starts a flyby after the view is turned, and R ends one", (t) => {
   const { hidden, press } = listen(t);
   // Flyby is hidden while the view is turned, and Reset view while it isn't.
@@ -102,6 +118,15 @@ test("steering keys and Space leave a focused button alone", (t) => {
   assert.deepEqual(press(" ", "w", "ArrowUp", "="), []);
   focus("scene");
   assert.deepEqual(press(" ", "w"), ["release", "steer"]);
+});
+
+test("steering keys do nothing at a place", (t) => {
+  const { sim, focus, press } = listen(t);
+  sim.arrival = {};
+  for (const name of ["scene", "body"]) {
+    focus(name);
+    assert.deepEqual(press("w"), [], name);
+  }
 });
 
 test("a key that hides the focused button hands focus to the flight", (t) => {

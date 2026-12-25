@@ -46,7 +46,7 @@ test("a right roll lifts the right aileron before the bank changes", () => {
 test("propellers coast to a stop independently of display refresh rate", () => {
   const idle = { ...cruise, onWater: true, power: 0, speed: 0 };
   function coast(hz: number) {
-    const shaft = new PropellerMotion("survey");
+    const shaft = new PropellerMotion("survey", 0);
     shaft.update(0, cruise);
     const initial = shaft.speed;
     for (let i = 0; i < hz; i++) shaft.update(1 / hz, idle);

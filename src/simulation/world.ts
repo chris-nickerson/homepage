@@ -44,8 +44,6 @@ interface Setting {
   low: boolean;
   /** Opens on the moment after the storm instead of its last seconds. */
   still: boolean;
-  /** Runs when the rainbow is ready to show. */
-  onRainbow: () => void;
 }
 
 /** Builds everything in the inlet that would be there without an aircraft: the land and what stands on
@@ -62,14 +60,14 @@ export async function createWorld(
     seed,
     low,
     still,
-    onRainbow,
   }: Setting,
   pause: () => Promise<void>,
 ) {
   const night = { value: 0 };
   const headwall = createHeadwall(night, low);
   scene.add(headwall);
-  scene.fog = new T.FogExp2(DAY.haze, HAZE_DENSITY);
+  const haze = new T.FogExp2(DAY.haze, HAZE_DENSITY);
+  scene.fog = haze;
   const { map: landscape, wind } = landscapeMap(seed);
   await pause();
   const hemi = createSkylight(DAY.skylight);
@@ -93,7 +91,7 @@ export async function createWorld(
   sunlight.shadow.radius = 2;
   // Made after the headwall, so that it is drawn after it and its shader skips what the headwall hides.
   // Three.js draws solid meshes in the order their materials were made.
-  const sky = createInletSky(uniforms, night);
+  const sky = createInletSky(night, uniforms);
   let light = DAY;
   let keyLight = inletSun;
   scene.add(sky);
@@ -112,7 +110,9 @@ export async function createWorld(
   const closeGround = createCloseGround(scene, low, ground);
   createShoreDetail(scene);
   await pause();
-  const shower = new Shower(inletSun, sunlight.color, pipeline.view, onRainbow);
+  // Computing the bow's colours takes long enough to be a task of its own.
+  const shower = new Shower(pipeline.view);
+  await pause();
   const water = createWaterSurface(scene, {
     ...shared,
     wind,
@@ -212,6 +212,8 @@ export async function createWorld(
         watershed.dirty = false;
       }
       ground.survey.value = survey;
+      // The map looks through more air than the chase does, so the haze thins as the view climbs.
+      haze.density = HAZE_DENSITY - survey * 0.00001;
       sky.material.uniforms.uTime.value = time;
       water.update(time);
       runoff.animate(time, survey);
@@ -235,7 +237,7 @@ export async function createWorld(
       keyLight = isNight ? inletMoon : inletSun;
       light = isNight ? NIGHT : DAY;
       sunlight.color.setHex(light.sun);
-      (scene.fog as T.FogExp2).color.setHex(light.haze);
+      haze.color.setHex(light.haze);
       water.setNight(isNight);
       buildings.setNight(isNight);
       skyLight.setNight(isNight);

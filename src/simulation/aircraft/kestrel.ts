@@ -404,6 +404,9 @@ export function buildKestrel(a: Airframe) {
   const fire = exhaust();
   const lowerSkids = landingSkids(a);
   const { inner, split, outer, front, sweep } = hingeLine;
+  // How high the middle of each engine's intake and nozzle sits.
+  const intakeY = -0.26,
+    nozzleY = -0.18;
   for (const side of [-1, 1]) {
     const x = side * 1.25;
     const wing = swept(side, wingSections);
@@ -436,12 +439,12 @@ export function buildKestrel(a: Airframe) {
     mesh(
       hullGeometry(
         [
-          [-3.6, 0.77, 0.67, -0.26],
+          [-3.6, 0.77, 0.67, intakeY],
           [-3.22, 0.89, 0.83, -0.24],
           [-1, 1.15, 1.06, -0.24],
           [1.38, 1.15, 1.03, -0.17],
           [3.3, 1.03, 0.96, -0.15],
-          [5.21, 0.89, 0.89, -0.18],
+          [5.21, 0.89, 0.89, nozzleY],
         ],
         0.78,
       ),
@@ -452,7 +455,7 @@ export function buildKestrel(a: Airframe) {
       new T.CircleGeometry(0.755, 32),
       black,
       x,
-      -0.26,
+      intakeY,
       -3.62,
     );
     intake.scale.y = 0.88;
@@ -461,17 +464,17 @@ export function buildKestrel(a: Airframe) {
       new T.TorusGeometry(0.731, 0.069, 6, 32),
       trim,
       x,
-      -0.26,
+      intakeY,
       -3.62,
     ).scale.y = 0.88;
-    ellipsoid(x, -0.26, -3.64, 0.25, 0.25, 0.14, metal);
+    ellipsoid(x, intakeY, -3.64, 0.25, 0.25, 0.14, metal);
     ellipsoid(side * vent.x, vent.y + 0.225, vent.z, 0.21, 0.225, 0.83, metal);
-    mesh(new T.TorusGeometry(0.89, 0.05, 6, 32), trim, x, -0.18, 5.2);
+    mesh(new T.TorusGeometry(0.89, 0.05, 6, 32), trim, x, nozzleY, 5.2);
     mesh(
       new T.CylinderGeometry(0.765, 0.91, 1.2, 32, 1, true),
       metal,
       x,
-      -0.18,
+      nozzleY,
       5.72,
     ).rotation.x = Math.PI / 2;
     for (let i = 0; i < 16; i++) {
@@ -480,15 +483,15 @@ export function buildKestrel(a: Airframe) {
         new T.BoxGeometry(0.034, 0.038, 0.97),
         black,
         x + 0.824 * Math.sin(angle),
-        -0.18 + 0.824 * Math.cos(angle),
+        nozzleY + 0.824 * Math.cos(angle),
         5.83,
       );
       rib.rotation.set(0.121, 0, -angle, "ZXY");
     }
-    mesh(new T.TorusGeometry(0.73, 0.07, 6, 32), black, x, -0.18, 6.31);
-    mesh(new T.TorusGeometry(0.63, 0.038, 6, 32), trim, x, -0.18, 6.26);
-    mesh(new T.CircleGeometry(0.67, 32), black, x, -0.18, 6.21);
-    const glow = mesh(new T.PlaneGeometry(1, 1), fire, x, -0.18, 6.34);
+    mesh(new T.TorusGeometry(0.73, 0.07, 6, 32), black, x, nozzleY, 6.31);
+    mesh(new T.TorusGeometry(0.63, 0.038, 6, 32), trim, x, nozzleY, 6.26);
+    mesh(new T.CircleGeometry(0.67, 32), black, x, nozzleY, 6.21);
+    const glow = mesh(new T.PlaneGeometry(1, 1), fire, x, nozzleY, 6.34);
     glow.castShadow = glow.receiveShadow = false;
     a.wingtipLight(
       ellipsoid(

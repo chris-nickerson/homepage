@@ -25,7 +25,7 @@ npm run dev
 
 The dev server also listens on your local network, so the Network URL it prints opens the site on a phone.
 
-Two query parameters help when working on the flight. `?seed=` with a number of up to ten digits fixes the departure point, the swans' route and the wind, and `42`, `43` and `44` give the three different routes; without a seed, each visit draws a new one. `?fallback` skips the renderer and shows the static page that browsers without WebGL get.
+Two query parameters help when working on the flight. `?seed=` with a number of up to ten digits fixes the departure point, the swans' route, the wind and the storm's timing, and `42`, `43` and `44` give the three different routes; without a seed, each visit draws a new one. `?fallback` skips the renderer and shows the static page that browsers without WebGL get.
 
 ## Check a change
 
@@ -42,36 +42,8 @@ The browser tests render the inlet on the GPU, so they run locally rather than i
 
 ## Find your way around
 
-`index.html` holds the page, the workshop stories and the no-JavaScript copy. Behind it, `src/` has two halves:
+The [architecture page](docs/architecture.md) lists the page's modules and the simulation's folders, and says what each one decides and what must not change by accident.
 
-- `src/page/` is what a visitor reads, presses and hears. It works on its own and never waits for three.js. The biography, the links and what the page says of each place are in `profile.ts`, and the hangar's cards in `hangar.ts`.
-- `src/simulation/` is the inlet and the flight over it, which load after the page.
-
-`src/main.ts` starts the page and then the flight, and carries what a visitor asks for from one to the other. `src/fleet.ts` lists the four aircraft for both. The page may name the simulation's types but never loads its code, and the simulation knows nothing of the page.
-
-In `src/simulation/`, each folder answers one question:
-
-| Folder      | What it decides                                                                                                                                                       |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `inlet/`    | The facts of the place: the height of the land, the wind, the light, the forest's extent, the landmarks and the routes through it. Everything else is built on these. |
-| `flight/`   | How each aircraft flies, lands on the water and takes off again.                                                                                                      |
-| `aircraft/` | How each aircraft looks, with its lights, vapor and spray, and how it presses on the water.                                                                           |
-| `release/`  | What an aircraft drops: water, flowers, and the runs that use them.                                                                                                   |
-| `land/`     | Rock, forest, streams, buildings and the soil that remembers being watered.                                                                                           |
-| `water/`    | The surface of the inlet and the waves on it.                                                                                                                         |
-| `sky/`      | Clouds, storms, lightning, rain and the rainbow, and the light the inlet takes from them.                                                                             |
-| `wildlife/` | The swans and the whale.                                                                                                                                              |
-| `view/`     | Where the camera goes, and how a frame is drawn, measured and kept fast.                                                                                              |
-
-The modules beside them put the folders together or serve them all:
-
-- `world.ts` is the inlet as it would be without an aircraft. It builds the land, the water, the sky and the wildlife, and sets them for each frame, by day and by night. New scenery is added here.
-- `simulation.ts` is the flight's clock. It starts everything without blocking the page, steps the physics at a fixed 60 Hz and draws each frame.
-- `startup.ts` picks the flight's seed and lets the page respond while the inlet is built.
-- `math.ts` and `glsl.ts` hold the arithmetic and shader code that several folders share.
-
-Imports between folders never form a loop. `land/` and `sky/` build only on the facts in `inlet/`, and neither knows of the other. Where they meet, as when a storm fills the waterfalls, `world.ts` carries it across. `tests/structure.test.ts` checks all of this, and the line between the two halves.
-
-The [scripts](scripts/README.md) regenerate the baked images.
+The [scripts](scripts/README.md) regenerate the baked images and check the build.
 
 The site is static. Cloudflare Pages deploys `main`. Three.js ships with its [license notice](public/THIRD_PARTY_NOTICES.txt).

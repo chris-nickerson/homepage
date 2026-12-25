@@ -218,23 +218,18 @@ export function rainbowTable() {
 
 const bits = new Float32Array(1),
   word = new Uint32Array(bits.buffer);
-/** IEEE 754 half-precision words for a half-float texture: nearest for the table's finite,
- * non-negative values, with ties rounding up. */
+/** The table's values as IEEE 754 half-precision words for a half-float texture: the nearest to each, with
+ * ties rounding up. It handles only what the table has, from 0 to 1. */
 export function halfFloats(values: Float32Array) {
   const out = new Uint16Array(values.length);
   for (let i = 0; i < values.length; i++) {
     bits[0] = values[i];
     const x = word[0],
-      sign = (x >>> 16) & 0x8000,
-      exponent = ((x >>> 23) & 0xff) - 112,
+      exponent = (x >>> 23) - 112,
       mantissa = x & 0x7fffff;
-    if (exponent >= 31) out[i] = sign | 0x7c00;
-    else if (exponent > 0)
-      out[i] = sign | ((exponent << 10) + ((mantissa + 0x1000) >> 13));
+    if (exponent > 0) out[i] = (exponent << 10) + ((mantissa + 0x1000) >> 13);
     else if (exponent > -11)
-      out[i] =
-        sign | ((((mantissa | 0x800000) >> (1 - exponent)) + 0x1000) >> 13);
-    else out[i] = sign;
+      out[i] = (((mantissa | 0x800000) >> (1 - exponent)) + 0x1000) >> 13;
   }
   return out;
 }
