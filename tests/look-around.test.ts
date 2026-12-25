@@ -16,6 +16,21 @@ test("a fling coasts on after the drag and comes to rest", () => {
   assert.ok(Math.abs(look.yaw - rest) < 1e-6, "the fling has stopped");
 });
 
+test("the view is moving from a drag until it has settled", () => {
+  for (const [yaw, tilt] of [
+    [0.1, 0],
+    [0, -0.1],
+  ]) {
+    const look = new LookAround();
+    assert.ok(!look.moving);
+    look.drag(yaw, tilt, 1);
+    look.update(1 / 60, false, false);
+    assert.ok(look.moving);
+    settle(look, 1);
+    assert.ok(!look.moving);
+  }
+});
+
 test("a still frame does not coast", () => {
   const look = new LookAround();
   look.drag(0.2, 0, 0.016);

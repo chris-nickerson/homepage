@@ -1,7 +1,7 @@
 import * as T from "three";
-import { FLASH_INTERVAL, flashLight } from "./storm-cycle";
+import { FLASH_INTERVAL } from "./storm-cycle";
 import { DECK_BASE } from "./storm-sky";
-import { clamp, seededRandom } from "../math";
+import { clamp, seededRandom, smoothstep } from "../math";
 
 const MAX_NODES = 2200;
 
@@ -33,7 +33,7 @@ export class Leader {
     readonly origin: T.Vector3,
     private readonly height: (x: number, z: number) => number,
     private readonly random: () => number,
-    readonly crawler = false,
+    readonly crawler: boolean,
   ) {
     const root = this.add(origin.x, origin.y, origin.z, -1, true);
     const arms = crawler ? 5 : 1;
@@ -182,6 +182,16 @@ export type Strike = {
   ground?: T.Vector3;
 };
 
+/** Light from one discharge, `age` seconds after the return stroke: a fast rise, then the glow of
+ * the continuing current. It rises once, so a strike is a single flash. */
+export function flashLight(age: number) {
+  if (age < 0) return 0;
+  return (
+    clamp(age / 0.03, 0, 1) *
+    (0.72 * Math.exp(-age / 0.09) + 0.28 * Math.exp(-age / 0.42))
+  );
+}
+
 /** Draws one discharge at a time as camera-facing ribbons. The view takes it from a target of its own, at
  * full resolution, whose smaller mip levels are the glow around it. The inlet reflects a copy in the
  * scene. */
@@ -193,7 +203,7 @@ export class Lightning {
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
   });
-  readonly scene = new T.Scene();
+  private readonly scene = new T.Scene();
   readonly reflected: T.Mesh;
   /** How much of the last stroke may still be seen. It only falls until the next stroke. */
   private exposure = 0;
@@ -425,6 +435,13 @@ void main(){
       light * Math.exp(-age / 0.15),
     );
     this.uniforms.uViewport.value.set(this.target.width, this.target.height);
+  }
+  /** Dims this strike as the view turns, at `speed` radians a second. Swinging away from a flash and back
+   * would show it twice, so a quick turn puts it out. Returns whether the turn is fast enough to dim it. */
+  turn(speed: number) {
+    const limit = 1 - smoothstep(0.2, 0.6, speed);
+    this.exposure = Math.min(this.exposure, limit);
+    return limit < 1;
   }
   draw(renderer: T.WebGLRenderer, camera: T.Camera) {
     if (!this.mesh.visible) return;

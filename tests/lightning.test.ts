@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import { terrainHeight } from "../src/simulation/inlet/terrain";
 import { seededRandom } from "../src/simulation/math";
-import { Leader, Lightning } from "../src/simulation/sky/lightning";
+import { flashLight, Leader, Lightning } from "../src/simulation/sky/lightning";
 
 const DT = 1 / 60;
 
@@ -48,6 +48,17 @@ test("no two flashes are seen within 2.4 seconds, and each only fades", () => {
   }
 });
 
+test("each strike brightens once and then only fades", () => {
+  let falling = false,
+    before = 0;
+  for (let age = 0; age < 2; age += 0.002) {
+    const light = flashLight(age);
+    if (light < before) falling = true;
+    else if (falling) assert.ok(light <= before);
+    before = light;
+  }
+});
+
 /** Steps until a stroke lands. */
 function strike(lightning: Lightning) {
   let struck = false;
@@ -70,6 +81,32 @@ test("a flash dimmed while it is rising does not rise again", () => {
   lightning.show(0.8);
   assert.ok(lightning.flash <= dimmed);
   assert.ok(!lightning.brightening);
+});
+
+test("a flash dims as the view turns away, and does not return with the view", () => {
+  const lightning = new Lightning(new T.Scene(), null, 1, terrainHeight);
+  /** The light of a frame drawn while the view turns at `speed`, in radians a second. */
+  const seen = (speed: number) => {
+    lightning.turn(speed);
+    lightning.show(1);
+    return lightning.flash;
+  };
+  strike(lightning);
+  lightning.step(DT);
+  lightning.step(DT);
+  const full = seen(0);
+  assert.ok(full > 0.5);
+  assert.equal(seen(0.2), full, "a slow look takes nothing");
+  const dimmed = seen(0.4);
+  assert.ok(dimmed > 0 && dimmed < full * 0.6);
+  assert.equal(seen(0), dimmed);
+  assert.equal(seen(0.6), 0);
+  assert.equal(seen(0), 0);
+  assert.ok(!lightning.lit, "the bolt goes with its light");
+  strike(lightning);
+  lightning.step(DT);
+  lightning.step(DT);
+  assert.equal(seen(0), full, "the next stroke shows in full");
 });
 
 test("a flash that has been hidden stays dark until the next stroke", () => {
@@ -109,6 +146,7 @@ test("a leader reaches the ground along one connected channel", () => {
       new T.Vector3(300, 1400, -500),
       terrainHeight,
       seededRandom(seed),
+      false,
     );
     while (!leader.advance(24));
     assert.ok(leader.ground > 0, `seed ${seed} never landed`);
