@@ -65,10 +65,18 @@ export function collectErrors(page: Page) {
   return errors;
 }
 
+/** The key that moves focus to the next link. WebKit on macOS passes over links unless Option is held. */
+export function tabKey(browserName: string) {
+  return browserName === "webkit" && process.platform === "darwin"
+    ? "Alt+Tab"
+    : "Tab";
+}
+
 type TouchPoint = { x: number; y: number; id?: number };
 type TouchType = "touchStart" | "touchMove" | "touchEnd" | "touchCancel";
 
-/** Multi-touch input through Chromium's DevTools protocol, which Playwright's touchscreen lacks. */
+/** Multi-touch input through Chromium's DevTools protocol, which Playwright's touchscreen lacks.
+ * A test that uses it skips itself in other browsers. */
 export async function touchscreen(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   return (type: TouchType, touchPoints: TouchPoint[] = []) =>
@@ -211,6 +219,24 @@ export async function startProbe(page: Page, seed = 42) {
       await new Promise((resolve) => setTimeout(resolve, 50));
     return sim;
   }, module.url());
+}
+
+/** Starts a probe with `step(hz)`: one display frame at that rate, on a clock the test owns. */
+export async function startStepper(page: Page) {
+  const probe = await startProbe(page);
+  return probe.evaluateHandle((sim) => {
+    sim.setPaused(false);
+    let clock = 1000;
+    sim["last"] = clock;
+    return {
+      sim,
+      step(hz: number) {
+        clock += 1000 / hz;
+        sim["animate"](clock);
+        cancelAnimationFrame(sim["frame"]);
+      },
+    };
+  });
 }
 
 /** Buttons on screen whose accessible name leaves out words they show, which voice control needs. */

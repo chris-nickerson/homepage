@@ -1,6 +1,7 @@
 import * as T from "three";
 import { sunlightGLSL } from "../inlet/light";
 import { landscapeGLSL } from "../inlet/landscape";
+import { WORLD_SIZE } from "../inlet/terrain";
 import { detailRegionGLSL } from "./shore";
 import { noiseGLSL, slopeNormalGLSL } from "../glsl";
 import { seededRandom, clamp, smoothstep } from "../math";
@@ -116,7 +117,7 @@ const worldVaryings = "varying vec3 vWorldPos, vWorldNormal;\n";
 const declarations = `
 uniform sampler2D uLandscape, uShelter, uGranite, uCanopy, uMoisture;
 uniform vec3 uSun;
-uniform float uLandTime, uSurvey, uWorldSize, uNight, uWet, uStorm;
+uniform float uLandTime, uSurvey, uNight, uWet, uStorm;
 ${landscapeGLSL}
 ${detailRegionGLSL}
 ${sunlightGLSL}
@@ -150,7 +151,7 @@ const color = `
   vec3 p = vWorldPos;
   vec3 face = normalize(vWorldNormal);
   float steep = 1. - max(face.y, 0.);
-  vec3 woodland = landscapeAt(p.xz).rgb;
+  vec3 land = landscapeAt(p.xz).rgb;
   float shelter = worldMap(uShelter, p.xz).r;
   float grain = surfaceNoise(p.xz*.11 + p.y*.033);
   float bed = noise2(p.xz * .0019);
@@ -173,11 +174,11 @@ const color = `
 
   float peat = smoothstep(.30,.65,bed*.62+scree*.38);
   vec3 grass = mix(vec3(.067,.099,.043),vec3(.162,.134,.059),peat);
-  grass = mix(grass,vec3(.019,.058,.047),smoothstep(.13,.75,woodland.g)*.91);
+  grass = mix(grass,vec3(.019,.058,.047),smoothstep(.13,.75,land.g)*.91);
   grass *= .65 + .58*scree + .18*grain;
   float escarpment = steep*.96 + .20*mineral + .16*(1.-shelter) +
                      .20*smoothstep(320.,1100.,p.y);
-  float exposedRock = smoothstep(.245,.39,escarpment + (plates.g-.58)*.10 - woodland.g*.12);
+  float exposedRock = smoothstep(.245,.39,escarpment + (plates.g-.58)*.10 - land.g*.12);
   float rockRelief = 2.8*plates.r + 1.3*stratum - 1.3*split;
   vec3 ground = mix(grass, granite, exposedRock);
   vec3 wet = worldMap(uMoisture, p.xz).rgb;
@@ -195,13 +196,13 @@ const color = `
 
   float rockCoverage = exposedRock * (1.-snow);
   float crown = smoothstep(1120.,2210.,p.y+170.*(scree-.5));
-  float rim = smoothstep(-.32,.31,dot(face,uSun))*(1.-woodland.r);
+  float rim = smoothstep(-.32,.31,dot(face,uSun))*(1.-land.r);
   float ridge = crown*rim*(1.-.66*shelter);
   float littoral = (1.-smoothstep(2.,15.,p.y))*(.42+.26*scree);
   ground = mix(ground,vec3(.114,.121,.104),littoral);
-  float clearing = sunlightAt(p,uSun,uLandTime) * (1.-woodland.r*.76);
+  float clearing = sunlightAt(p,uSun,uLandTime) * (1.-land.r*.76);
   ground *= mix(vec3(.55,.68,.86),vec3(1.40,1.12,.88),clearing);
-  float underTrees = texture2D(uCanopy, p.xz/uWorldSize + .5).r * (1.-woodland.r*.5);
+  float underTrees = texture2D(uCanopy, p.xz/${WORLD_SIZE}. + .5).r * (1.-land.r*.5);
   ground *= mix(vec3(1.),vec3(.28,.39,.46),underTrees);
   float soaked = uWet*(1.-snow);
   ground *= 1.-.34*soaked;
@@ -233,8 +234,7 @@ type AlpineUniforms = Record<
   | "uLandTime"
   | "uDetailRadius"
   | "uIsDetail"
-  | "uSurvey"
-  | "uWorldSize",
+  | "uSurvey",
   T.IUniform
 >;
 
@@ -267,7 +267,7 @@ export function shadeAlpineSurface(
     // A film of water on the rock mirrors the low sun.
     vec3 toSun = normalize((viewMatrix*vec4(uSun,0.)).xyz);
     float sheen = pow(max(0.,dot(reflect(-normalize(vViewPosition),normal),toSun)),9.);
-    outgoingLight += vec3(1.,.56,.27)*sheen*soaked*(1.-uStorm)*(1.-uNight)*(.10+.55*exposedRock)*(1.-woodland.r)*(1.-uSurvey);
+    outgoingLight += vec3(1.,.56,.27)*sheen*soaked*(1.-uStorm)*(1.-uNight)*(.10+.55*exposedRock)*(1.-land.r)*(1.-uSurvey);
   }
   #include <opaque_fragment>
 `,

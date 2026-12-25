@@ -54,7 +54,7 @@ vec4 landscapeAt(vec2 p){return worldMap(uLandscape,p);}
 float groundHeight(vec4 land){return land.b*${HEIGHT_RANGE}.+(${LOWEST}.);}
 `;
 
-/** A CPU-baked map of sun shelter, forest cover, depth and wind exposure, one to a channel.
+/** A CPU-baked map of shade, forest cover, height and wind exposure, one to a channel.
  * The terrain, trees and water all sample it. */
 export function landscapeMap(seed: number) {
   const n = TEXELS,
