@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { collectErrors, ready, stats, touchscreen } from "./support";
+import { collectErrors, ready, stats, touchdown, touchscreen } from "./support";
 
 async function startRun(page: Page) {
   await page
@@ -61,14 +61,7 @@ test.describe("desktop", () => {
     await page
       .getByRole("button", { name: "Land at the field station", exact: true })
       .click();
-    await page.waitForFunction(
-      () => {
-        const arrival = window.__AFTER_RAIN__!.stats().arrival;
-        return arrival?.place === "memory" && arrival.stage === "water";
-      },
-      null,
-      { timeout: 45_000 },
-    );
+    await touchdown(page, "memory");
     expect(errors).toEqual([]);
   });
 });

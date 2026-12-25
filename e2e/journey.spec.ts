@@ -1,11 +1,17 @@
 import { expect, test } from "@playwright/test";
+import { Vector3 } from "three";
 import { profile } from "../src/page/profile";
 import {
+  aircraftBounds,
   collectErrors,
   expectNoHorizontalScroll,
+  flyFor,
+  onPage,
   ready,
   stats,
+  touchdown,
   touchscreen,
+  visit,
 } from "./support";
 
 test.describe("desktop", () => {
@@ -59,21 +65,14 @@ test.describe("desktop", () => {
       shiftKey: true,
     });
     const released = await stats(page);
-    await page.waitForFunction(
-      (at) => window.__AFTER_RAIN__!.stats().elapsed > at + 0.2,
-      released.elapsed,
-    );
+    await flyFor(page, 0.2);
     expect((await stats(page)).throttle).toBe(released.throttle);
 
     const water = page.locator("#water");
     await water.click();
     await scene.focus();
     await page.keyboard.press("Space");
-    const toggledAt = (await stats(page)).elapsed;
-    await page.waitForFunction(
-      (at) => window.__AFTER_RAIN__!.stats().elapsed > at + 0.4,
-      toggledAt,
-    );
+    await flyFor(page, 0.4);
     await expect(
       water,
       "Space alone does not stop a toggled release",
@@ -122,16 +121,8 @@ test.describe("desktop", () => {
     ).toBeVisible();
     await page.keyboard.press("Escape");
     // places.spec.ts covers every berth; one visit shows travel still works after flying and watering.
-    await page.getByRole("button", { name: "Meet Chris", exact: true }).click();
-    await page.locator('[data-visit="workshop"]').click();
-    await page.waitForFunction(
-      () => {
-        const arrival = window.__AFTER_RAIN__!.stats().arrival;
-        return arrival?.place === "workshop" && arrival.stage === "water";
-      },
-      null,
-      { timeout: 45_000 },
-    );
+    await visit(page, "workshop");
+    await touchdown(page, "workshop");
     await page
       .locator("#place-panel")
       .getByRole("button", { name: "Back to the sky", exact: true })
@@ -196,63 +187,39 @@ test.describe("phone", () => {
     expect((await stats(page)).assisted).toBe(true);
 
     await page.getByRole("button", { name: "Watershed", exact: true }).click();
-    const opened = (await stats(page)).elapsed;
-    await page.waitForFunction(
-      (t) => window.__AFTER_RAIN__!.stats().elapsed > t + 4,
-      opened,
-    );
-    const map = await page.evaluate(() => {
-      const s = window.__AFTER_RAIN__!.stats();
-      const { view, projection } = s.camera;
-      const apply = (m: number[], [x, y, z, w]: number[]) =>
-        [0, 1, 2, 3].map(
-          (i) => m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12] * w,
-        );
-      const screen = (x: number, y: number, z: number) => {
-        const clip = apply(projection, apply(view, [x, y, z, 1]));
-        return [
-          ((clip[0] / clip[3] + 1) / 2) * innerWidth,
-          ((1 - clip[1] / clip[3]) / 2) * innerHeight,
-        ];
-      };
-      // The trail records a point every 0.8 s; the last 13 span ten seconds.
-      const recent = s.route.recent.slice(-39),
-        route = [];
-      for (let i = 0; i < recent.length; i += 3)
-        route.push(screen(recent[i], recent[i + 1], recent[i + 2]));
-      return {
-        aircraftBottom: ((1 - s.aircraftBounds.bottom) / 2) * innerHeight,
-        route,
-        width: innerWidth,
-        routeVisible: s.route.visible,
-        panelTop: document
-          .getElementById("watershed-panel")!
-          .getBoundingClientRect().top,
-      };
-    });
-    expect(map.routeVisible).toBe(true);
-    expect(map.route.length).toBeGreaterThanOrEqual(5);
+    await flyFor(page, 4);
+    const { now, panelTop } = await page.evaluate(() => ({
+      now: window.__AFTER_RAIN__!.stats(),
+      panelTop: document
+        .getElementById("watershed-panel")!
+        .getBoundingClientRect().top,
+    }));
+    const { width, height } = page.viewportSize()!;
     expect(
-      map.aircraftBottom,
+      ((1 - aircraftBounds(now).bottom) / 2) * height,
       "the panel leaves the aircraft in view",
-    ).toBeLessThan(map.panelTop);
-    for (const [x, y] of map.route) {
+    ).toBeLessThan(panelTop);
+    // The trail records a point every 0.8 s; the last 13 span ten seconds.
+    const recent = now.route.recent.slice(-39),
+      route = [];
+    for (let i = 0; i < recent.length; i += 3)
+      route.push(onPage(page, now, new Vector3().fromArray(recent, i)));
+    expect(now.route.visible).toBe(true);
+    expect(route.length).toBeGreaterThanOrEqual(5);
+    for (const { x, y, depth } of route) {
+      expect(depth, "the trail is ahead of the camera").toBeLessThan(1);
       expect(x).toBeGreaterThanOrEqual(0);
-      expect(x).toBeLessThanOrEqual(map.width);
+      expect(x).toBeLessThanOrEqual(width);
       expect(y).toBeGreaterThanOrEqual(0);
-      expect(y).toBeLessThan(map.panelTop);
+      expect(y).toBeLessThan(panelTop);
     }
     await expect(page.locator("#persistence-note")).toBeInViewport({
       ratio: 1,
     });
 
     await page.getByRole("button", { name: "Back to flight" }).click();
-    await page.getByRole("button", { name: "Meet Chris", exact: true }).click();
-    await page.locator('[data-visit="dock"]').click();
-    await page.waitForFunction(() => {
-      const arrival = window.__AFTER_RAIN__!.stats().arrival;
-      return arrival?.place === "dock" && arrival.stage === "water";
-    });
+    await visit(page, "dock");
+    await touchdown(page, "dock");
     await page.getByRole("button", { name: "Read more", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Away from the keyboard." }),

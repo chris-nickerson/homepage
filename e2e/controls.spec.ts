@@ -40,6 +40,19 @@ test("each control says what it shows, and never contradicts its state", async (
   }
 });
 
+test("holding Spray does not select its label", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./?seed=42");
+  await ready(page);
+  await page.locator("#fly").click();
+  const spray = page.locator("#touch-water");
+  await expect(spray).toBeVisible();
+  // Safari would otherwise open a text menu over the controls after a long press.
+  expect(
+    await spray.evaluate((el) => getComputedStyle(el).webkitUserSelect),
+  ).toBe("none");
+});
+
 test("the map's growth button offers only what a click will do", async ({
   page,
 }) => {
