@@ -326,6 +326,8 @@ export class Simulation {
     this.pipeline.resize(size.x, size.y, this.low || this.quality === "low");
     this.world.resize(size.x, size.y);
     this.refreshReflection = true;
+    // A new window size crops the scene differently at once, which could show a flash a second time.
+    if (sizeChanged) this.endFlash();
     if (this.paused && this.ready) {
       if (sizeChanged) {
         this.view.settleMap(this.map);

@@ -146,6 +146,11 @@ test("a flash that has been held still, hidden or dimmed never shows again", asy
   expect(await flash()).toBeGreaterThan(0.5);
   await probe.evaluate((sim) => sim.depart());
   expect(await shown()).toBe(0);
+
+  expect(await flash()).toBeGreaterThan(0.5);
+  await page.setViewportSize({ width: 700, height: 900 });
+  await nextFrame();
+  expect(await shown()).toBe(0);
 });
 
 test("a bolt that the view has swung away from does not come back", async ({
@@ -245,6 +250,9 @@ test("a stroke stays dark while the camera makes a quick move of its own", async
       return Math.max(
         ...Array.from({ length: 15 }, () => {
           frame();
+          // A second frame at the same instant tells nothing about the turn, and changes nothing.
+          sim["animate"](now);
+          cancelAnimationFrame(sim["frame"]);
           return storm["inlet"].uniforms.uFlash.value;
         }),
       );
@@ -255,9 +263,6 @@ test("a stroke stays dark while the camera makes a quick move of its own", async
       move();
       let speed = 0;
       for (let i = 0; i < 300 && speed < 0.65; i++) speed = frame();
-      // A second frame at the same instant tells nothing about the turn.
-      sim["animate"](now);
-      cancelAnimationFrame(sim["frame"]);
       return { speed, light: flash() };
     };
     sim.setPaused(false);
