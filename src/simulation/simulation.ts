@@ -60,7 +60,7 @@ export class Simulation {
   );
   private readonly scene = new T.Scene();
   private readonly camera = createLens();
-  readonly view = new FlightCamera(this.camera, this.scene);
+  readonly view = new FlightCamera(this.camera);
   private readonly listener = new Listener(this.camera);
   private aircraft!: ReturnType<typeof createAircraft>;
   private readonly hangar = new Map<
@@ -203,7 +203,7 @@ export class Simulation {
       );
       // The window may have changed size while the programs compiled.
       this.resize();
-      this.updateCamera(1, true);
+      this.updateCamera();
       this.storage.refresh(this.watershed);
       // Draw the shadow map once now. Otherwise allocating it and compiling its programs lands in the
       // first frame below 45 m.
@@ -226,10 +226,7 @@ export class Simulation {
       this.host,
       signal,
       () => this.paused,
-      () => {
-        this.updateCamera(0, true);
-        this.render();
-      },
+      () => this.reframeIfPaused(),
     );
     this.host.addEventListener("dblclick", () => this.resetView(), options);
     window.addEventListener("resize", this.resize, options);
@@ -294,7 +291,7 @@ export class Simulation {
     this.flight.aircraftId = id;
     this.configureAircraft();
     this.updateAircraft(0);
-    this.updateCamera(0, true);
+    this.updateCamera();
     this.render();
   }
   private configureAircraft() {
@@ -330,7 +327,7 @@ export class Simulation {
     if (this.paused && this.ready) {
       if (sizeChanged) {
         this.view.settleMap(this.map);
-        this.updateCamera(0, true);
+        this.updateCamera();
       }
       this.render();
     }
@@ -352,16 +349,13 @@ export class Simulation {
     if (!this.canFlyby || this.paused) return;
     if (this.flyby) this.view.stopPass();
     else this.view.beginPass(this.presentation, this.flight, this.elapsed);
-    this.updateCamera(0, true);
+    this.updateCamera();
   }
   resetView() {
     const passing = this.flyby;
     this.view.reset();
-    if (passing && !this.paused) this.updateCamera(0, true);
-    if (this.paused) {
-      this.updateCamera(0, true);
-      this.render();
-    }
+    if (passing && !this.paused) this.updateCamera();
+    this.reframeIfPaused();
   }
   practiceLanding(id: PlaceId) {
     this.endLeg();
@@ -380,11 +374,8 @@ export class Simulation {
     // The storm comes back into view as the map closes.
     if (!value) this.endFlash();
     this.mapOverlay.show(value);
-    if (this.paused) {
-      this.view.settleMap(value);
-      this.updateCamera(1, true);
-      this.render();
-    }
+    if (this.paused) this.view.settleMap(value);
+    this.reframeIfPaused();
   }
   setPaused(value: boolean) {
     this.pausedByVisitor = value;
@@ -399,6 +390,11 @@ export class Simulation {
    * after. A flash ends in that frame, and a bow caught mid-fade settles in full. */
   private redrawIfPaused() {
     if (this.paused && this.ready) this.render();
+  }
+  /** Moves the camera of a paused flight straight to its new view, and draws it. */
+  private reframeIfPaused() {
+    if (this.paused) this.updateCamera();
+    this.redrawIfPaused();
   }
   setPilot(value: boolean) {
     this.flight.assisted = !value;
@@ -442,6 +438,8 @@ export class Simulation {
       this.world.whale.press(this.elapsed, water);
     water.tick();
   }
+  /** The storm sets the wind before the flight moves. The spray, the wake and the release then start from
+   * where the aircraft has got to, and the soil takes up what the release has just dropped. */
   private step(dt: number) {
     this.elapsed += dt;
     this.world.storm.step(dt);
@@ -477,6 +475,7 @@ export class Simulation {
   startRainRun(index: number, fresh: boolean) {
     this.endLeg();
     this.rainRun.start(this.flight, index, fresh);
+    this.rainRun.update(this.flight, this.release.predictImpact);
     this.release.clearWater();
     this.cutTo(this.rainRun.grove);
   }
@@ -532,7 +531,7 @@ export class Simulation {
     this.mapOverlay.restart();
     this.view.cut();
     this.resetPresentation();
-    this.updateCamera(1, true);
+    this.updateCamera();
   }
   private resetPresentation() {
     this.accumulator = 0;
@@ -541,8 +540,9 @@ export class Simulation {
     this.aircraft.root.quaternion.copy(this.presentation.quaternion);
     this.updateAircraft(0);
   }
-  private updateCamera(dt: number, instant = false) {
-    const jumped = this.view.update(dt, instant, {
+  /** Moves the camera on by `dt` seconds, or straight to where it is going without them. */
+  private updateCamera(dt?: number) {
+    const jumped = this.view.update(dt, {
       flight: this.flight,
       presentation: this.presentation,
       arrival: this.arrival,
@@ -556,6 +556,8 @@ export class Simulation {
       width: this.host.clientWidth,
       height: this.host.clientHeight,
     });
+    // The page can place its marks and sounds by the camera before the next frame is drawn.
+    this.camera.updateMatrixWorld();
     if (jumped) this.endFlash();
   }
   /** Puts out any lightning, in the reflection too. After a sudden change of view, or time in another
@@ -564,6 +566,8 @@ export class Simulation {
     this.world.storm.lightning.show(0);
     this.refreshReflection = true;
   }
+  /** Draws a frame, once the camera has moved. `world.show` comes first: it sets the scene for the
+   * reflection and the picture, and draws the live waves that the picture shows. */
   private render(drawShadows = false) {
     this.renderMetrics.begin();
     this.mapOverlay.follow(this.presentation.position);
@@ -589,6 +593,8 @@ export class Simulation {
         );
     }
     this.groves.update(this.elapsed, this.flight.jet);
+    const { lightning } = this.world.storm;
+    const hadBolt = lightning.mesh.visible;
     this.world.show(
       visualTime,
       {
@@ -604,12 +610,14 @@ export class Simulation {
       this.paused ||
       this.refreshReflection ||
       // A reflection that took up a flash late would brighten the view a second time.
-      this.world.storm.lightning.brightening
+      lightning.brightening ||
+      // One kept after the bolt has gone would show it again when the view swings back.
+      (hadBolt && !lightning.mesh.visible)
     ) {
       this.world.reflect();
       this.refreshReflection = false;
     }
-    this.pipeline.draw(this.scene, this.world.storm.lightning, {
+    this.pipeline.draw(this.scene, lightning, {
       time: visualTime,
       night: this.night,
       sunVisibility: this.world.sunVisibility(),

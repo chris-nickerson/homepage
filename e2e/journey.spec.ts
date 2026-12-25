@@ -9,6 +9,7 @@ import {
   onPage,
   ready,
   stats,
+  tabKey,
   touchdown,
   touchscreen,
   visit,
@@ -163,7 +164,14 @@ test.describe("phone", () => {
     hasTouch: true,
   });
 
-  test("touch flight, the watershed map and a visit", async ({ page }) => {
+  test("touch flight, the watershed map and a visit", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(
+      browserName !== "chromium",
+      "holding the stick by touch goes through Chromium's DevTools protocol",
+    );
     const errors = collectErrors(page);
     await page.goto("./");
     await ready(page);
@@ -239,6 +247,7 @@ test.describe("reduced motion", () => {
 
   test("the first frame holds still and the page works by keyboard", async ({
     page,
+    browserName,
   }) => {
     await page.goto("./");
     await ready(page);
@@ -246,7 +255,7 @@ test.describe("reduced motion", () => {
     await page.waitForTimeout(1000);
     expect(first.paused).toBe(true);
     expect((await stats(page)).elapsed).toBe(first.elapsed);
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(browserName));
     await page.keyboard.press("Enter");
     await expect(
       page.getByRole("heading", { name: "Hi, I’m Chris." }),

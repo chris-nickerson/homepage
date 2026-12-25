@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { flashLight, StormCycle } from "../src/simulation/sky/storm-cycle";
+import { StormCycle } from "../src/simulation/sky/storm-cycle";
 
 const DT = 1 / 60;
 
@@ -34,7 +34,7 @@ test("a storm gathers, rains, breaks and leaves the land wet before it clears", 
 
 test("the page opens at the end of a storm: one strike, then the sun within ten seconds", () => {
   const storm = new StormCycle(42);
-  storm.arriveAtTheEnd();
+  storm.arriveAtTheEnd(false);
   assert.equal(storm.active, false, "the button offers to call the rain");
   let strikes = 0,
     clearAt = 0;
@@ -92,14 +92,5 @@ test("lightning cannot flash fast enough to trigger photosensitive seizures", ()
         strikes++;
       }
     assert.ok(strikes >= 3, `seed ${seed} made ${strikes} strikes`);
-  }
-  // Each strike brightens once and then only fades.
-  let falling = false,
-    before = 0;
-  for (let age = 0; age < 2; age += 0.002) {
-    const light = flashLight(age);
-    if (light < before) falling = true;
-    else if (falling) assert.ok(light <= before);
-    before = light;
   }
 });

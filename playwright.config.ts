@@ -29,14 +29,12 @@ export default defineConfig({
     {
       name: "webkit",
       use: { browserName: "webkit" },
-      // These need Chromium: multi-touch and heap inspection go through its DevTools protocol, and the
-      // reference views and rainbow colours are calibrated on its renderer.
+      // Every camera test drags by touch, which goes through Chromium's DevTools protocol. The reference
+      // views and rainbow colours are calibrated on its renderer. In any other file, a test that needs
+      // Chromium skips itself and says why.
       testIgnore: [
         "camera.spec.ts",
-        "graphics-loss.spec.ts",
         "inlet-views.spec.ts",
-        "journey.spec.ts",
-        "rain-run.spec.ts",
         "rainbow.spec.ts",
         "arrival-time.spec.ts",
       ],

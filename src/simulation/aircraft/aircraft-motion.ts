@@ -58,7 +58,7 @@ export class PropellerMotion {
 
   constructor(
     private readonly id: PropellerId,
-    private readonly side = 0,
+    private readonly side: number,
   ) {}
 
   update(dt: number, state: AircraftState) {

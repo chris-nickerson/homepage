@@ -52,6 +52,24 @@ export async function createGround(
   /** Set once the trees that cast it have been planted. */
   const canopy = { value: null as T.Texture | null };
   const rockTexture = graniteRelief();
+  const geometry = new T.PlaneGeometry(
+    WORLD_SIZE,
+    WORLD_SIZE,
+    low ? 300 : 640,
+    low ? 300 : 640,
+  );
+  geometry.rotateX(-Math.PI / 2);
+  const positions = geometry.getAttribute("position");
+  for (let i = 0; i < positions.count; i++) {
+    positions.setY(i, terrainHeight(positions.getX(i), positions.getZ(i)));
+    if (i % 65536 === 65535) await pause();
+  }
+  await pause();
+  const shelter = cirqueShelter(
+    positions,
+    geometry.parameters.widthSegments + 1,
+    WORLD_SIZE,
+  );
   const material = new T.MeshStandardMaterial({
     color: 0xffffff,
     roughness: 1,
@@ -74,28 +92,9 @@ export async function createGround(
       uShelter: { value: shelter },
       uMoisture: { value: moisture },
       uSurvey: survey,
-      uWorldSize: { value: WORLD_SIZE },
     });
   // Coarse and focused ground differ only by a uniform; share their compiled program.
-  material.customProgramCacheKey = () => "filtered-terrain-v2";
-  const geometry = new T.PlaneGeometry(
-    WORLD_SIZE,
-    WORLD_SIZE,
-    low ? 300 : 640,
-    low ? 300 : 640,
-  );
-  geometry.rotateX(-Math.PI / 2);
-  const positions = geometry.getAttribute("position");
-  for (let i = 0; i < positions.count; i++) {
-    positions.setY(i, terrainHeight(positions.getX(i), positions.getZ(i)));
-    if (i % 65536 === 65535) await pause();
-  }
-  await pause();
-  const shelter = cirqueShelter(
-    positions,
-    geometry.parameters.widthSegments + 1,
-    WORLD_SIZE,
-  );
+  material.customProgramCacheKey = () => "filtered-terrain";
   geometry.computeVertexNormals();
   const terrain = terrainTiles(geometry, material, low ? 50 : 80);
   for (const tile of terrain.children as T.Mesh[])
