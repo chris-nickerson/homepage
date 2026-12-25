@@ -493,8 +493,6 @@ export class Simulation {
     };
   }
   project(point: T.Vector3) {
-    // The camera may have cut to a new place since the last frame was drawn.
-    this.camera.updateMatrixWorld();
     const p = point.clone().project(this.camera);
     return {
       x: (p.x * 0.5 + 0.5) * this.host.clientWidth,
@@ -558,6 +556,8 @@ export class Simulation {
       width: this.host.clientWidth,
       height: this.host.clientHeight,
     });
+    // The page can place its marks and sounds by the camera before the next frame is drawn.
+    this.camera.updateMatrixWorld();
     if (jumped) this.endFlash();
   }
   /** Puts out any lightning, in the reflection too. After a sudden change of view, or time in another
