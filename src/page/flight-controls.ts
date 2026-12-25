@@ -14,6 +14,8 @@ interface FlightControls {
   spray: HTMLElement;
 }
 
+const shows = (el: Element | null) => !!el?.getClientRects().length;
+
 export function bindFlightControls({
   simulation,
   dialogOpen,
@@ -39,6 +41,13 @@ export function bindFlightControls({
     "arrowright",
   ];
   const controlKeys = [...steeringKeys, "=", "-"];
+  const shortcuts = new Map([
+    ["m", toggleView],
+    ["p", togglePause],
+    ["r", () => simulation()?.resetView()],
+    ["t", toggleStorm],
+    ["v", flyby],
+  ]);
   let stick: { pointer: number; roll: number; pitch: number } | undefined;
   let sprayPointer: number | undefined;
   let spaceDown = false;
@@ -102,31 +111,27 @@ export function bindFlightControls({
       !sim.map
     )
       setPilot(true);
-    if (document.activeElement !== scene) return;
-    if (sim.arrival && k !== "p" && k !== "r") return;
+    const focused = document.activeElement;
+    if (focused !== scene && !focused?.closest("button")) return;
+    const shortcut = shortcuts.get(k);
+    if (shortcut) {
+      // A letter stands in for its button, so it works only while the button shows. R also ends a flyby,
+      // which has no Reset view button.
+      const button = document.querySelector(
+        `[aria-keyshortcuts="${e.key.toUpperCase()}"]`,
+      );
+      if (e.repeat || (k !== "r" && !shows(button))) return;
+      shortcut();
+      // The key can hide the button that has the focus.
+      if (!shows(focused)) scene.focus({ preventScroll: true });
+      return;
+    }
+    // Steering takes the controls, so it needs the scene. A visitor moving through the buttons keeps their
+    // place, and Space presses the button.
+    if (focused !== scene || sim.arrival) return;
     if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k))
       e.preventDefault();
     if (e.repeat) return;
-    if (k === "v") {
-      flyby();
-      return;
-    }
-    if (k === "t") {
-      toggleStorm();
-      return;
-    }
-    if (k === "r") {
-      sim.resetView();
-      return;
-    }
-    if (k === "p") {
-      togglePause();
-      return;
-    }
-    if (k === "m") {
-      toggleView();
-      return;
-    }
     if (k === " ") {
       spaceDown = true;
       updateRelease();

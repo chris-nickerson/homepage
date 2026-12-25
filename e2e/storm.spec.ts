@@ -257,7 +257,6 @@ test("rain gathers when it is called and clears when it is dismissed", async ({
     .poll(async () => (await stats(page)).storm.rain, { timeout: 60_000 })
     .toBeGreaterThan(0.7);
   expect(rgbDifference(calm, await sceneSamples(page))).toBeGreaterThan(20);
-  // Letter shortcuts work only while the flight has focus.
   await page.locator("#scene").focus();
   await page.keyboard.press("t");
   await expect(storm).toHaveAccessibleName("Call the rain");
