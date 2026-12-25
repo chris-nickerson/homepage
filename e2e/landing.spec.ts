@@ -155,3 +155,26 @@ test("letting the aircraft fly itself ends a practice approach before the next t
   expect(during).toEqual(["dock", false]);
   expect(after).toEqual([undefined, true]);
 });
+
+test("letting go on the water idles the engine and leaves the pilot in control", async ({
+  page,
+}) => {
+  const probe = await startProbe(page);
+  const [takingOff, after] = await probe.evaluate((sim) => {
+    const look = () => ({
+      landed: sim.landed,
+      assisted: sim.flight.assisted,
+      throttle: sim.flight.throttle,
+    });
+    sim.practiceLanding("dock");
+    sim.setPilot(true);
+    sim.input.pitch = -0.3;
+    for (let i = 0; i < 3600 && !sim.landed; i++) sim["step"](1 / 60);
+    sim.flight.requestTakeoff();
+    const takingOff = look();
+    sim.setPilot(false);
+    return [takingOff, look()];
+  });
+  expect(takingOff).toEqual({ landed: true, assisted: false, throttle: 1 });
+  expect(after).toEqual({ landed: true, assisted: false, throttle: 0 });
+});

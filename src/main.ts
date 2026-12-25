@@ -142,13 +142,6 @@ $("rain-retry").addEventListener("click", () => {
 $("end-run").addEventListener("click", () => setPilot(false));
 function setPilot(pilot: boolean) {
   if (!sim) return;
-  if (sim.landed && !pilot) {
-    sim.flight.setThrottle(0);
-    letGoAndStopRelease();
-    sim.resetView();
-    updateUI();
-    return;
-  }
   if (sim.arrival) {
     depart();
     return;
