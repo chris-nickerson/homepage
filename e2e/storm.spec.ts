@@ -39,7 +39,8 @@ test("resizing while a bolt shows keeps the scene on screen", async ({
     undefined,
     { polling: "raf", timeout: 30_000 },
   );
-  // The bolt shows from about a third of a second after the discharge until two seconds after it.
+  // The bolt shows from about a quarter of a second after the strike is counted, and lands a third of a
+  // second later. A new size then puts it out, so these sizes come while it grows, lands and goes.
   const { width, height } = page.viewportSize()!;
   for (let i = 1; i <= 6; i++) {
     await page.setViewportSize({ width: width - i * 20, height });
