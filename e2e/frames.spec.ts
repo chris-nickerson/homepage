@@ -1,25 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
-import { startProbe } from "./support";
+import { expect, test } from "@playwright/test";
+import { startProbe, startStepper } from "./support";
 
 test.use({ viewport: { width: 1440, height: 900 } });
-
-/** Starts a probe with `step(hz)`: one display frame at that rate, on a clock the test owns. */
-async function startStepper(page: Page) {
-  const probe = await startProbe(page);
-  return probe.evaluateHandle((sim) => {
-    sim.setPaused(false);
-    let clock = 1000;
-    sim["last"] = clock;
-    return {
-      sim,
-      step(hz: number) {
-        clock += 1000 / hz;
-        sim["animate"](clock);
-        cancelAnimationFrame(sim["frame"]);
-      },
-    };
-  });
-}
 
 test("the aircraft moves on every displayed frame at 60, 120 and 144 Hz", async ({
   page,
@@ -158,7 +140,7 @@ test("a cut draws the aircraft at its new place on the first frame", async ({
     sim.setPaused(true);
     const before = sim["aircraft"].root.position.toArray();
     sim.view.look.drag(0.7, 0.2, 1);
-    sim["updateCamera"](0, true);
+    sim["updateCamera"]();
     const orbited = sim["aircraft"].root.position.toArray();
     sim.setMap(true);
     const mapped = sim["aircraft"].root.position.toArray();
