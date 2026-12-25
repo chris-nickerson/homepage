@@ -119,7 +119,7 @@ function travel(move: (simulation: Simulation) => void) {
   );
   travelTimer = timer;
 }
-function startRainRun(index = 0, fresh = false) {
+function startRainRun(index: number, fresh = false) {
   return travel((simulation) => {
     simulation.startRainRun(index, fresh);
     setPilot(true);

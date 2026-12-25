@@ -472,7 +472,7 @@ export class Simulation {
       this.saveClock = 0;
     }
   }
-  startRainRun(index = 0, fresh = false) {
+  startRainRun(index: number, fresh: boolean) {
     this.endLeg();
     this.rainRun.start(this.flight, index, fresh);
     this.rainRun.update(this.flight, this.release.predictImpact);
