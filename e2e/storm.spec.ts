@@ -304,6 +304,47 @@ test("a stroke stays dark while the view turns quickly, whatever turns it", asyn
   }
 });
 
+test("a stroke stays dark while a closing sheet slides the scene back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const probe = await startProbe(page);
+  const { slides, sliding, still } = await probe.evaluate((sim) => {
+    const { storm } = sim.world,
+      scene = document.querySelector<HTMLElement>("#scene")!;
+    let now = 1000;
+    /** The most light on the cloud in the quarter of a second after a stroke that lands now. */
+    const flash = () => {
+      storm.lightning["stroke"]();
+      return Math.max(
+        ...Array.from({ length: 15 }, () => {
+          sim["animate"]((now += 1000 / 60));
+          cancelAnimationFrame(sim["frame"]);
+          return storm["inlet"].uniforms.uFlash.value;
+        }),
+      );
+    };
+    // The page slides its own scene, and only once a flight is ready.
+    sim["host"] = scene;
+    scene.hidden = false;
+    document.querySelector("#experience")!.className = "flight-ready";
+    document.querySelector<HTMLElement>('[data-open="about"]')!.click();
+    for (const slide of scene.getAnimations()) slide.finish();
+    document.querySelector<HTMLElement>("#about .close")!.click();
+    sim.setPaused(false);
+    const slides = scene.getAnimations();
+    for (const slide of slides) slide.pause();
+    const sliding = flash();
+    for (const slide of slides) slide.finish();
+    return { slides: slides.length, sliding, still: flash() };
+  });
+  // Where a closed sheet can't stay on top while it leaves, the scene is back at once.
+  const slidesBack = await page.evaluate(() => CSS.supports("overlay", "auto"));
+  expect(slides).toBe(slidesBack ? 1 : 0);
+  if (slidesBack) expect(sliding).toBe(0);
+  expect(still).toBeGreaterThan(0.3);
+});
+
 test("pausing and resuming never makes the storm run ahead of the clock", async ({
   page,
 }) => {

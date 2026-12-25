@@ -661,8 +661,12 @@ export class Simulation {
           this.resize();
         }
       }
+      // As a sheet closes, the page slides the scene back into place. To the eye that is a quick turn too.
+      const sliding = this.host.getAnimations().length > 0;
       if (delta)
-        this.world.storm.lightning.turn(before.angleTo(quaternion) / delta);
+        this.world.storm.lightning.turn(
+          sliding ? Infinity : before.angleTo(quaternion) / delta,
+        );
       this.render();
       const tick = Math.floor(Math.round(this.elapsed / TICK) / 2);
       if (tick !== this.instrumentTick) {
