@@ -271,7 +271,6 @@ $("reset-world").addEventListener("click", () => {
 });
 function readStory(id: PlaceId) {
   renderStory(id);
-  $("story-visit").onclick = () => visit(id);
   openSheet("story");
 }
 function visit(id: PlaceId) {

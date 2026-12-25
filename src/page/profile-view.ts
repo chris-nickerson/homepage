@@ -133,5 +133,6 @@ export function renderStory(id: PlaceId) {
   const body = $("story-body");
   body.replaceChildren();
   storyBodies[id](body);
+  $("story-visit").dataset.visit = id;
   $("story-visit").textContent = `Fly to ${content.name.toLowerCase()}`;
 }

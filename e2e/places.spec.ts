@@ -108,7 +108,12 @@ for (const [width, height] of [
             .click();
         await page.locator(`[data-story="${id}"]`).first().click();
         const story = page.locator("#story");
+        const { name } = placeContent[id];
+        await expect(page.locator("#story-kicker")).toHaveText(name);
         await expect(page.locator("#story-heading")).toHaveText(heading);
+        await expect(page.locator("#story-visit")).toHaveText(
+          `Fly to ${name.toLowerCase()}`,
+        );
         const print = story.locator("#story-print use:not([hidden])");
         await expect(print).toHaveAttribute("href", `./places.svg#${id}`);
         await expect
@@ -238,6 +243,18 @@ for (const [width, height] of [
     });
   });
 }
+
+test("a story's button flies to the place it is about", async ({ page }) => {
+  await page.goto("./");
+  await ready(page);
+  await page.getByRole("button", { name: "Meet Chris", exact: true }).click();
+  await page.locator('[data-story="memory"]').click();
+  await page.getByRole("button", { name: "All stories" }).click();
+  await page.locator('[data-story="dock"]').click();
+  await page.locator("#story-visit").click();
+  await page.waitForFunction(() => window.__AFTER_RAIN__!.stats().arrival);
+  expect((await stats(page)).arrival!.place).toBe("dock");
+});
 
 for (const [width, height] of [
   [1440, 900],
