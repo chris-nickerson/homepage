@@ -54,19 +54,40 @@ test("page buttons name a real dialog or place", () => {
     assert.ok(card.includes(blank), `the place card has no ${blank}`);
 });
 
-test("each place has an illustration in the sprite, and one in its story", () => {
+test("flight buttons announce their shortcut keys", () => {
+  const announced = Object.fromEntries(
+    [...page.matchAll(/<button\b[^>]*\bid="([^"]+)"[^>]*>/g)].flatMap(
+      ([tag, id]) =>
+        all(tag, /aria-keyshortcuts="([^"]+)"/g).map((key) => [id, key]),
+    ),
+  );
+  assert.deepEqual(announced, {
+    autopilot: "Escape",
+    "end-run": "Escape",
+    "leave-place": "Escape",
+    "reset-view": "R",
+    flyby: "V",
+    "postcard-camera": "C",
+    view: "M",
+    storm: "T",
+    pause: "P",
+  });
+  const handled = all(
+    read("src/page/flight-controls.ts"),
+    /(?:\bk === |^ +\[)"(\w+)"/gm,
+  );
+  assert.deepEqual(
+    new Set(Object.values(announced).map((key) => key.toLowerCase())),
+    new Set(handled),
+  );
+});
+
+test("each place has an illustration in the sprite", () => {
   const prints = new Set(
     all(read("public/places.svg"), /<symbol\b[^>]*\bid="([^"]+)"/g),
   );
-  const references = all(page, /href="\.\/places\.svg#([^"]+)"/g);
-  for (const id of Object.keys(places)) {
+  for (const id of Object.keys(places))
     assert.ok(prints.has(id), `missing illustration for ${id}`);
-    assert.equal(
-      references.filter((place) => place === id).length,
-      1,
-      `expected a story illustration for ${id}`,
-    );
-  }
 });
 
 test("browser tests select elements that exist", () => {

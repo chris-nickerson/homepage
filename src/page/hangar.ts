@@ -19,7 +19,7 @@ function aircraftCard(id: AircraftId) {
   card.type = "button";
   card.dataset.aircraft = id;
   const preview = document.createElement("img");
-  preview.src = `${import.meta.env.BASE_URL}images/aircraft-${id}.webp`;
+  preview.src = `./images/aircraft-${id}.webp`;
   preview.alt = "";
   preview.loading = "lazy";
   preview.width = 560;

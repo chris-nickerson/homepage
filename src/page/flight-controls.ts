@@ -39,6 +39,13 @@ export function bindFlightControls({
     "arrowright",
   ];
   const controlKeys = [...steeringKeys, "=", "-"];
+  const shortcuts = new Map([
+    ["m", toggleView],
+    ["p", togglePause],
+    ["r", () => simulation()?.resetView()],
+    ["t", toggleStorm],
+    ["v", flyby],
+  ]);
   let stick: { pointer: number; roll: number; pitch: number } | undefined;
   let sprayPointer: number | undefined;
   let spaceDown = false;
@@ -61,7 +68,7 @@ export function bindFlightControls({
     const sim = simulation();
     sim?.release.hold(spaceDown || sprayPointer !== undefined, sim.paused);
   }
-  function releaseHeldControls() {
+  function letGoOfControls() {
     keys.clear();
     spaceDown = false;
     if (stick && joystick.hasPointerCapture(stick.pointer))
@@ -82,8 +89,7 @@ export function bindFlightControls({
       e.ctrlKey ||
       e.metaKey ||
       e.altKey ||
-      e.target instanceof HTMLInputElement ||
-      e.target instanceof HTMLSelectElement
+      e.target instanceof HTMLInputElement
     )
       return;
     const k = e.key.toLowerCase();
@@ -103,31 +109,25 @@ export function bindFlightControls({
       !sim.map
     )
       setPilot(true);
-    if (document.activeElement !== scene) return;
-    if (sim.arrival && k !== "p" && k !== "r") return;
+    const focused = document.activeElement;
+    if (focused !== scene && !focused?.closest("button")) return;
+    const shortcut = shortcuts.get(k);
+    if (shortcut) {
+      // Each of these refuses when it can't act. R and V also work while their buttons are hidden: R ends a
+      // flyby, and V can start one after the view is turned.
+      if (e.repeat) return;
+      shortcut();
+      // The map hides the introduction through CSS, which updateUI's check for hidden buttons misses.
+      if (!focused.getClientRects().length)
+        scene.focus({ preventScroll: true });
+      return;
+    }
+    // Steering takes the controls, so it needs the scene. A visitor moving through the buttons keeps their
+    // place, and Space presses the button.
+    if (focused !== scene || sim.arrival) return;
     if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k))
       e.preventDefault();
     if (e.repeat) return;
-    if (k === "v") {
-      flyby();
-      return;
-    }
-    if (k === "t") {
-      toggleStorm();
-      return;
-    }
-    if (k === "r") {
-      sim.resetView();
-      return;
-    }
-    if (k === "p") {
-      togglePause();
-      return;
-    }
-    if (k === "m") {
-      toggleView();
-      return;
-    }
     if (k === " ") {
       spaceDown = true;
       updateRelease();
@@ -165,13 +165,13 @@ export function bindFlightControls({
       updateRelease();
     }
   });
-  function releaseControls() {
-    releaseHeldControls();
+  function letGoAndStopRelease() {
+    letGoOfControls();
     simulation()?.release.stop();
   }
-  window.addEventListener("blur", releaseControls);
+  window.addEventListener("blur", letGoAndStopRelease);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) releaseControls();
+    if (document.hidden) letGoAndStopRelease();
   });
 
   function moveStick(event: PointerEvent) {
@@ -218,5 +218,5 @@ export function bindFlightControls({
       updateRelease();
     });
   }
-  return { releaseControls, releaseHeldControls };
+  return { letGoAndStopRelease, letGoOfControls };
 }
